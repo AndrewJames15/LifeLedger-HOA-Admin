@@ -52,8 +52,15 @@
   function link(route,label,className='ll-link',text){
     const button=e('button',className,text||label);button.type='button';
     button.disabled=!routeAvailable(route);
-    if(!button.disabled)button.addEventListener('click',()=>window.LLNavigation.open(route));
-    else button.title='Module unavailable for this role';
+    // Always attach a handler: permissions can change after the initial render.
+    button.addEventListener('click',()=>{
+      if(!routeAvailable(route)){button.disabled=true;return;}
+      if(!window.LLNavigation?.open?.(route)){
+        const warning=$('message');
+        if(warning){warning.textContent='This HOA section is unavailable. Please retry.';warning.hidden=false;}
+      }
+    });
+    if(button.disabled)button.title='Module unavailable for this role';
     return button;
   }
   let api=null,root=null,contextKey='',generation=0,calendarSerial=0,chartSerial=0,alertsSerial=0;
@@ -278,18 +285,7 @@
     header?.insertBefore(bell,header.firstChild);
     for(const day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])
       $('llWeekdays').append(e('span','',day));
-    for(const button of [
-      ['Review bookings','services'],
-      ['New announcement','announcements'],
-      ['Review payments','payments'],
-      ['Maintenance requests','services'],
-      ['Delivery gate passes','deliveryPasses'],
-      ['Verify residents','members']
-    ]){
-      const b=link(button[1],button[0],'ll-quick-button',button[0]);
-      const box=e('span','ll-quick-icon');box.append(icon('grid'));b.prepend(box);
-      $('llQuickActions').append(b);
-    }
+    drawQuickActions();
     return true;
   }
   function current(){
@@ -766,15 +762,68 @@
   }
   function drawQuickActions(){
     const box=$('llQuickActions');if(!box)return;
-    [...box.querySelectorAll('button')].forEach(b=>{
-      const text=b.textContent.trim();
-      const match={
-        'Review bookings':'services','New announcement':'announcements',
-        'Review payments':'payments','Maintenance requests':'services',
-        'Verify residents':'members'
-      }[text];
-      if(match)b.disabled=!routeAvailable(match);
-    });
+    box.replaceChildren();
+    const role=current()?.role;
+    const definitions=[
+      {id:'review-bookings',label:'Review Bookings',route:'services'},
+      {id:'post-announcement',label:'Post Announcement',route:'announcements',focus:'.ll-announcement-preview'},
+      {id:'review-payments',label:'Review Payments',route:role==='admin'?'paymentVerification':'payments'},
+      {id:'maintenance-requests',label:'Maintenance Requests',route:'services'},
+      {id:'delivery-gate-passes',label:'Delivery Gate Passes',route:'deliveryPasses'},
+      {id:'verify-residents',label:'Verify Residents',route:'members'}
+    ];
+    const reportError=message=>{
+      const notice=$('message');
+      if(notice){notice.textContent=message;notice.hidden=false;notice.classList.add('error');}
+    };
+    const focusAfterRender=(selector)=>{
+      if(!selector)return;
+      const content=$('content');if(!content)return;
+      let complete=false;
+      const find=()=>{
+        const node=content.querySelector(selector);
+        if(!node||complete)return;
+        complete=true;observer.disconnect();
+        const target=content.querySelector('.llx-field input')||node;
+        if(!target.hasAttribute('tabindex')&&target===node)target.setAttribute('tabindex','-1');
+        target.scrollIntoView?.({block:'center',behavior:'smooth'});
+        target.focus?.();
+      };
+      const observer=new MutationObserver(find);
+      observer.observe(content,{childList:true,subtree:true});
+      find();
+      setTimeout(()=>observer.disconnect(),6000);
+    };
+    for(const action of definitions){
+      if(!routeAvailable(action.route))continue;
+      const b=e('button','ll-quick-button',action.label);
+      b.type='button';b.dataset.quickAction=action.id;
+      const boxIcon=e('span','ll-quick-icon');
+      boxIcon.append(icon('grid'));b.prepend(boxIcon);
+      b.addEventListener('click',()=>{
+        if(b.disabled)return;
+        if(!routeAvailable(action.route)){
+          reportError('This action is not authorized for your current role.');return;
+        }
+        b.disabled=true;b.setAttribute('aria-busy','true');
+        const label=b.lastChild;
+        const original=label?.textContent||action.label;
+        if(label)label.textContent='Opening…';
+        try{
+          if(action.id==='post-announcement')window.LLAnnouncementTab='active';
+          const opened=window.LLNavigation?.open?.(action.route);
+          if(!opened)throw Error('Unable to open '+action.label);
+          focusAfterRender(action.focus);
+        }catch(error){
+          reportError(error?.message||'Quick Action failed.');
+        }finally{
+          if(label)label.textContent=original;
+          b.disabled=false;b.removeAttribute('aria-busy');
+        }
+      });
+      box.append(b);
+    }
+    if(!box.children.length)box.append(e('p','ll-widget-empty','No Quick Actions are available for your HOA role.'));
   }
   async function loadNewsAndAudit(token){
     const results=await Promise.allSettled([api.announcements(4),api.audit(8)]);
