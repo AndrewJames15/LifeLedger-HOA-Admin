@@ -25,8 +25,7 @@
     module('dashboard','home','Original Dashboard','Existing detailed HOA statistics','grid','legacy original overview summary'),
     module('members','community','Residents','Review resident records','users','households people members applications'),
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
-    module('announcements','community','Announcements','Publish and schedule HOA notices','bell','messages alerts updates'),
-    module('announcementArchive','community','Announcement Archive','Restore, repost and extend notices','bell','expired archived notices'),
+    module('announcements','community','Announcement Management','Publish, schedule, archive and restore HOA notices','bell','messages alerts updates archived announcements archive restore'),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
     module('services','facilities','Services & Facilities','Reports, work orders, contacts and facilities','calendar','tracking priority assign staff tickets emergency contacts booking repairs facilities'),
     module('amenityRentals','facilities','Amenity Rentals','Pricing, calendars and booking review','calendar','basketball court clubhouse pool reservation'),
@@ -415,6 +414,11 @@
     }
   }
   function navigate(view,group=null,id=null,push=true){
+    // Preserve old bookmarks and navigation calls after merging the Archive workspace.
+    if(view==='module'&&id==='announcementArchive'){
+      window.LLAnnouncementTab='archived';
+      id='announcements';
+    }
     const available=accessible();
     if(view==='module'){
       const m=available.find(x=>x.id===id);
