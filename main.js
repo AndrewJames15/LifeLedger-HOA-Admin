@@ -1323,20 +1323,52 @@ async function hoaServiceAndFacilities(){
  root.append(E('h3','Maintenance & complaint tickets'));
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
   c.append(status(t.status),E('p',`Priority: ${t.priority}`));if(t.staff_note)c.append(E('p',t.staff_note,'muted'));
-  for(const f of evidence.data.filter(x=>x.reference_id===t.id))c.append(action(`View evidence: ${f.display_name}`,()=>openPrivateFile(f.object_path),'outline'));
+  const items=evidence.data.filter(x=>x.reference_id===t.id);
+  const gallery=E('div',null,'ll-evidence-gallery');
+  gallery.append(E('h4',`Evidence files (${items.length})`));
+  if(!items.length)gallery.append(E('p','No evidence attached.','muted'));
+  for(const f of items){
+   const tile=E('div',null,'ll-evidence-item');
+   tile.append(E('strong',f.display_name||'Evidence'),action('View original',()=>openPrivateFile(f.object_path),'outline'));
+   if(/\.(jpe?g|png)$/i.test(f.object_path)){
+    const photo=E('img');photo.alt='Inspection or maintenance evidence';photo.loading='lazy';photo.className='ll-evidence-image';
+    db.storage.from('hoa-private').createSignedUrl(f.object_path,60).then(({data,error})=>{
+     if(!error&&data?.signedUrl&&photo.isConnected)photo.src=data.signedUrl;
+    }).catch(()=>{});
+    tile.prepend(photo);
+   }
+   gallery.append(tile);
+  }c.append(gallery);
   if(['submitted','in_progress','resolved'].includes(t.status)){
-   const uploader=E('input');uploader.type='file';uploader.accept='image/jpeg,image/png,application/pdf';
+   const uploader=E('input');uploader.type='file';uploader.accept='image/jpeg,image/png,application/pdf';uploader.multiple=true;
    uploader.setAttribute('aria-label',`Attach staff completion evidence to ${t.title}`);
-   c.append(E('p','Staff may attach a completion photo/PDF as supporting evidence.','muted'),uploader);
-   c.append(action('Upload staff evidence',async()=>{
-    const file=uploader.files?.[0];if(!file)throw new Error('Choose a JPG, PNG or PDF first.');
-    if(!['image/jpeg','image/png','application/pdf'].includes(file.type)||file.size>10*1024*1024||file.size===0)throw new Error('Supported files: JPG, PNG or PDF up to 10 MB.');
-    const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
-    const random=crypto.randomUUID();const path=`service/${id}/${user.id}/${t.id}/${random}.${ext}`;
-    const {error:uploadError}=await db.storage.from('hoa-private').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
-    const {error:metaError}=await db.from('hoa_private_attachments').insert({subdivision_id:id,uploader_id:user.id,kind:'service',reference_id:t.id,object_path:path,display_name:file.name.slice(0,200)});
-    if(metaError)throw metaError;await openTab('services');notice('Private staff evidence added.');
-   }));
+   c.append(E('p','Attach inspection and repair evidence (before, during and after). JPG, PNG or PDF; up to 10 MB per file, 5 files per batch. Add an evidence description when uploading.','muted'),uploader);
+   c.append(action('Upload evidence files',async()=>{
+    const files=[...(uploader.files||[])];if(!files.length)throw new Error('Select evidence files.');
+    if(files.length>5)throw new Error('Choose a maximum of 5 files.');
+    const note=prompt('Evidence description: inspection findings and work performed (at least 10 characters)');
+    if(note===null)return;
+    if(note.trim().length<10)throw new Error('Evidence description must be at least 10 characters.');
+    for(const file of files){
+     if(!['image/jpeg','image/png','application/pdf'].includes(file.type)||file.size>10*1024*1024||file.size===0)
+       throw new Error('JPG, PNG or PDF only, up to 10 MB each.');
+     const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());
+     const valid=file.type==='application/pdf'&&String.fromCharCode(...bytes.slice(0,5))==='%PDF-'
+        ||file.type==='image/png'&&bytes.every((v,i)=>v===[137,80,78,71,13,10,26,10][i])
+        ||file.type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+     if(!valid)throw new Error('File content does not match the selected format.');
+     const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
+     const path=`service/${id}/${user.id}/${t.id}/${crypto.randomUUID()}.${ext}`;
+     const {error:uploadError}=await db.storage.from('hoa-private').upload(path,file,{contentType:file.type,upsert:false});
+     if(uploadError)throw uploadError;
+     const {error:metaError}=await db.from('hoa_private_attachments').insert({
+      subdivision_id:id,uploader_id:user.id,kind:'service',reference_id:t.id,
+      object_path:path,display_name:`${note.trim().slice(0,70)} — ${file.name}`.slice(0,200)
+     });
+     if(metaError){await db.storage.from('hoa-private').remove([path]);throw metaError;}
+    }
+    await openTab('services');notice('Inspection and maintenance evidence uploaded.');
+   }));;
   }
   if(t.status!=='closed')c.append(action('Update ticket',async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
@@ -1355,7 +1387,14 @@ async function hoaServiceAndFacilities(){
   c.append(form);root.append(c);
  }
  root.append(E('h3','Facilities'));
- root.append(table(['Name','Fee','Description','Active'],facilities.data.map(f=>[f.name,money(f.booking_fee),f.description,f.active?'Yes':'No'])));
+ for(const f of facilities.data){
+  const card=makeCard(f.name,`Booking fee: ${money(f.booking_fee)} · ${f.active?'Open for reservation requests':'Unavailable for new bookings'}`);
+  card.append(E('p',f.description||'No facility description provided.','muted'));
+  const related=bookings.data.filter(b=>b.facility_id===f.id);
+  const details=E('details');details.append(E('summary','View facility information and recent bookings'),
+   table(['Date / time','Purpose','Status'],related.map(b=>[`${fmt(b.starts_at)} – ${fmt(b.ends_at)}`,b.purpose||'—',status(b.status)])));
+  card.append(details);root.append(card);
+ }
  root.append(E('h3','Facility reservation approvals'));
  root.append(table(['Facility','Date/time','Purpose','Status','Actions'],bookings.data.map(b=>{
   const acts=actions();if(b.status==='pending'){
