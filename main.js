@@ -4,11 +4,19 @@ import {
   renderVehicleSearch,
   renderMediaReview
 } from './modules10to15.js';
+
+import {
+  renderDeliveryAdmin,
+  renderDeliveryInvoiceLedger
+} from './delivery-passes.js';
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
 // Never use the Supabase service_role key in this website.
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const el = id => document.getElementById(id);
+
 const E = (tag, text='', className='') => {
   const e = document.createElement(tag);
   if (text !== null && text !== undefined) e.textContent = String(text);
@@ -408,14 +416,6 @@ async function openTab(tab){
     else if(tab==='announcementArchive'){
       window.LLAnnouncementTab='archived';
       await renderAnnouncementLifecycle({
-        db,
-        root:el('content'),
-        subdivisionId:selectedId()
-      });
-    }
-
-    else if(tab==='amenityRentals'){
-      await renderAmenityManagement({
         db,
         root:el('content'),
         subdivisionId:selectedId()
