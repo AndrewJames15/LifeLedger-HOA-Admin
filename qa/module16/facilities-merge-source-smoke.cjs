@@ -29,7 +29,7 @@ must(source.includes('splitLegacy([...root.childNodes])'),'Existing event handle
 must(source.includes('renderAmenity({db,root:panes.rates,subdivisionId})'),'Optional rentals not preserved.');
 must(source.includes("db.from('hoa_facility_bookings')"),'Calendar must use existing bookings.');
 must(styles.includes('.ll-facilities-calendar-grid'),'Calendar styles missing.');
-must(page.includes('module16-facilities.css?v=m16-facilities-20261113'),'Workspace stylesheet missing.');
+must(page.includes('module16-facilities.css?v=m16-calendar-ui-20261113'),'Workspace stylesheet missing.');
 must(amenities.includes('const optionalFailures='),'Optional table fallback missing.');
 console.log('PASS One Facilities & Bookings sidebar menu and eight tabs.');
 console.log('PASS Existing services and optional rental workflows preserved.');
