@@ -234,37 +234,18 @@ export async function renderAmenityManagement({db,root,subdivisionId}){
  );
  const optionalFailures=[configResult,bookingResult].filter(result=>result.status==='rejected');
  if(optionalFailures.length&&optionalFailures.every(missingSchema)){
-  // Fallback uses the EXISTING facility and reservation tables. Read-only.
-  // Do not claim that the optional Amenity Rentals workflow is functional.
-  root.replaceChildren(el('h2','Facilities and Bookings'),
-   el('p','The optional Amenity Rentals tables are not available in this staging database. Existing HOA facility reservations are preserved. Configure the optional module only after a separate database review and approval.','warning'));
-  const summary=card('Existing Facilities');
-  if(!facilities.length)summary.append(el('p','No registered facilities.','muted'));
-  for(const f of facilities){
-   summary.append(el('p',f.name+' · '+(f.active?'Active':'Inactive')+
-    ' · Booking Fee: ₱'+Number(f.booking_fee||0).toFixed(2)));
-  }
-  root.append(summary);
-  try{
-   const legacy=await read(db.from('hoa_facility_bookings')
-    .select('id,facility_id,starts_at,ends_at,status,purpose')
-    .eq('subdivision_id',subdivisionId).order('starts_at',{ascending:false}).limit(75));
-   const pending=card('Existing Facility Reservations (Read Only)');
-   if(!legacy.length)pending.append(el('p','No recorded facility reservations.','muted'));
-   for(const b of legacy){
-    const facility=facilities.find(f=>f.id===b.facility_id);
-    pending.append(el('p',(facility?.name||'Facility')+' · '+format(b.starts_at)+
-     ' to '+format(b.ends_at)+' · '+String(b.status||'Unknown')));
-   }
-   root.append(pending);
-  }catch(err){
-   root.append(el('p','Existing reservation list is unavailable: '+(err?.message||err),'llx-error'));
-  }
-  const nav=button('Open Existing Services and Facilities',async()=>{
-   if(!window.LLNavigation?.allowed?.().includes('services'))throw Error('This module is not available to your role.');
-   if(!window.LLNavigation.open('services'))throw Error('Could not open the existing Facilities module.');
+  // Keep one management screen; avoid a second, duplicated facility/booking list.
+  // The canonical Bookings and Facilities tabs already show the existing records.
+  root.replaceChildren(el('h2','Rules & Rates'),
+   el('p','Optional Amenity Rentals settings are not available in this staging database. Existing facilities and reservations remain accessible in their tabs.','warning'));
+  const explanation=card('Amenity Configuration Unavailable');
+  explanation.append(el('p','This screen cannot configure amenity rates, deposits, operating hours or approve optional rental requests until their tables and secured RPCs are verified. No data migration or database change has been performed.','muted'));
+  const nav=button('Open Existing Bookings',async()=>{
+    if(!window.LLNavigation?.allowed?.().includes('services'))throw Error('This module is not available to your role.');
+    window.LLFacilitiesTab='bookings';
+    if(!window.LLNavigation.open('services'))throw Error('Could not open the Bookings tab.');
   },true);
-  root.append(area(nav),el('p','No new amenity configuration or approval actions are available in this fallback. Existing backend records and permissions were not changed.','muted'));
+  explanation.append(area(nav));root.append(explanation);
   return;
  }
  if(configResult.status==='rejected')throw configResult.reason;
