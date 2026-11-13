@@ -250,13 +250,30 @@
     side.append(attention);
     const utility=$('llUtilityGrid');
     const actions=card('Quick actions','llQuickActions');
+    actions.classList.add('ll-quick-actions-card');
     utility.append(actions);
     const announcements=card('Latest announcements','llAnnouncements');
     utility.append(announcements);
     // Announcement records remain available in their existing module; no duplicate dashboard feed.
     announcements.hidden=true;
     const activity=card('Recent activity','llActivity');
+    activity.classList.add('ll-recent-activity-card');
+    const activityFeed=activity.querySelector('#llActivity');
+    activityFeed.setAttribute('role','region');
+    activityFeed.setAttribute('aria-label','Recent Activity History');
+    activityFeed.tabIndex=0; // Keyboard users can scroll the activity history.
     utility.append(activity);
+    // Keep Recent Activity equal to the rendered Quick Actions card height.
+    // Only the activity list scrolls; its content no longer stretches the dashboard.
+    const syncActivityHeight=()=>{
+      const height=Math.round(actions.getBoundingClientRect().height);
+      if(height>0&&activity.style.height!==height+'px')activity.style.height=height+'px';
+    };
+    if(typeof ResizeObserver==='function'){
+      const observer=new ResizeObserver(syncActivityHeight);
+      observer.observe(actions);
+    }else window.addEventListener('resize',syncActivityHeight);
+    requestAnimationFrame(syncActivityHeight);
     $('llQuickActions').replaceChildren();
 
     const charts=$('llCharts');
@@ -286,6 +303,7 @@
     for(const day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])
       $('llWeekdays').append(e('span','',day));
     drawQuickActions();
+    requestAnimationFrame(syncActivityHeight);
     return true;
   }
   function current(){
