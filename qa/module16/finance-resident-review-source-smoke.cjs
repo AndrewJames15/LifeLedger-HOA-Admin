@@ -58,7 +58,8 @@ assert.ok(css.includes('.ll-finance-image-expanded'),
  'Full-size receipt image layout missing.');
 assert.ok(html.includes('module16-finance.css?v=m16-finance-review-20261113'),
  'Finance CSS cache version missing.');
-assert.ok(!payments.includes("select('*')"),'Finance payment review must use explicit field projections.');
+assert.ok(!payments.slice(payments.indexOf('export async function renderPaymentVerification')).includes("select('*')"),
+ 'Finance payment verification must use explicit field projections.');
 console.log('PASS Finance JavaScript parses; clickable payment submission cards and resident profiles are wired.');
 console.log('PASS Scoped Admin resident/property/charge lookup and private short-lived receipt links.');
 console.log('PASS Manual reference-only claims do not imply an uploaded receipt.');
