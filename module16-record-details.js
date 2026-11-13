@@ -207,6 +207,28 @@ async function photosForProperty(db,propertyId,scope){
  return data.filter(f=>f.kind==='property'&&f.reference_id===propertyId&&
   propertyPath(f.object_path,scope,propertyId));
 }
+export async function renderPropertyThumbnail({db,host,scope,propertyId,photo}){
+ authorized(scope);
+ const placeholder=e('div','ll-property-thumbnail-empty','Property photo not available');
+ host.replaceChildren(placeholder);
+ if(!photo)return;
+ if(photo.reference_id!==propertyId||!propertyPath(photo.object_path,scope,propertyId))return;
+ try{
+  const url=await privateLink(db,photo.object_path,scope);
+  if(!host.isConnected)return;
+  const image=e('img','ll-property-thumbnail');
+  image.alt='Private property exterior reference photo';
+  image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+  image.addEventListener('error',()=>{
+   if(image.isConnected)image.replaceWith(e('div','ll-property-thumbnail-empty','Property photo unavailable'));
+  });
+  image.src=url;
+  host.replaceChildren(image);
+ }catch(error){
+  if(host.isConnected)host.replaceChildren(e('div','ll-property-thumbnail-empty','Property photo unavailable'));
+ }
+}
+
 export async function renderPropertyPhotos({db,host,propertyId,scope}){
  authorized(scope);
  const box=e('section','ll-record-detail-section ll-property-photo-section');
