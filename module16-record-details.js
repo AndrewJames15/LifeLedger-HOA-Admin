@@ -20,7 +20,8 @@ const supportedFile=path=>/\.(?:jpg|jpeg|png|webp|pdf)$/i.test(path);
 const allowedRoles=new Set(['admin','secretary']);
 function allowedContext(scope){
  const ctx=window.LLHomeAPI?.context?.();
- return !!ctx&&allowedRoles.has(ctx.role)&&
+ return !!ctx&&!!ctx.userId&&!!scope.userId&&!!scope.subdivisionId&&
+  allowedRoles.has(ctx.role)&&
   ctx.subdivisionId===scope.subdivisionId&&
   ctx.userId===scope.userId&&
   document.getElementById('app')?.hidden!==true;
@@ -108,7 +109,7 @@ function validPrivatePath(path,kind,subdivisionId,referenceId){
  const parts=p.split('/');
  if(parts.length<4||parts[0]!==kind||parts[1]!==subdivisionId)return false;
  // Supports verified existing paths kind/subdivision/user/reference/object.
- return parts.slice(2,-1).includes(String(referenceId))&&
+ return parts.length===5&&parts[3]===String(referenceId)&&
   parts.every(part=>part.length>0);
 }
 function propertyPath(path,scope,propertyId){
