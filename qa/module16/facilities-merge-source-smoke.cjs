@@ -1,0 +1,38 @@
+// Module 16 C1 source-only regression checks. Run after local patch.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const main=read('main.js');
+const page=read('index.html');
+const navigation=read('launcher.js');
+const source=read('module16-facilities.js');
+const styles=read('module16-facilities.css');
+const amenities=read('modules10to15.js');
+new Function(source.replace(/\bexport\s+(?=async function|function|const|let|class)/g,''));
+new Function(navigation);
+new Function(amenities.replace(/\bexport\s+(?=async function|function|const|let|class)/g,''));
+const must=(condition,message)=>assert.ok(condition,message);
+must(main.includes("rpc('hoa_announcement_change',{p_action:'create'"),'Protected 038A announcement RPC missing.');
+must(main.includes('renderFacilitiesBookings'),'Run qa/module16/apply-facilities-merge.ps1 before testing.');
+must(main.includes('renderLegacy:hoaServiceAndFacilities'),'Legacy service renderer not preserved.');
+must(main.includes('renderAmenity:renderAmenityManagement'),'Amenity management renderer not preserved.');
+must(!main.includes("else if(tab==='amenityRentals')await renderAmenityManagement"),'Old separate amenity route remains.');
+must(page.includes('data-tab="services">Facilities &amp; Bookings'),'Canonical menu missing.');
+must(!page.includes('data-tab="amenityRentals"'),'Duplicate Amenity Rentals button still present.');
+must(navigation.includes("module('services','facilities','Facilities & Bookings'"),'Canonical sidebar entry missing.');
+must(!navigation.includes("module('amenityRentals'"),'Duplicate sidebar entry remains.');
+must(navigation.includes("id==='amenityRentals'"),'Legacy bookmarks must redirect.');
+for(const tab of ['overview','calendar','bookings','facilities','rates','payments','inspections','maintenance'])
+  must(source.includes("['"+tab+"'"),'Missing tab: '+tab);
+must(source.includes('splitLegacy([...root.childNodes])'),'Existing event handlers must survive.');
+must(source.includes('renderAmenity({db,root:panes.rates,subdivisionId})'),'Optional rentals not preserved.');
+must(source.includes("db.from('hoa_facility_bookings')"),'Calendar must use existing bookings.');
+must(styles.includes('.ll-facilities-calendar-grid'),'Calendar styles missing.');
+must(page.includes('module16-facilities.css?v=m16-facilities-20261113'),'Workspace stylesheet missing.');
+must(amenities.includes('const optionalFailures='),'Optional table fallback missing.');
+console.log('PASS One Facilities & Bookings sidebar menu and eight tabs.');
+console.log('PASS Existing services and optional rental workflows preserved.');
+console.log('PASS Legacy Amenity Rentals URLs redirect to one route.');
+console.log('PASS Protected 038A announcement publishing integration present.');
+console.log('PENDING Authenticated browser and backend migration/permission checks.');
