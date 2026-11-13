@@ -57,3 +57,14 @@ Status: **Draft only; not approved for production**.
 - The new media migration and browser code have not been run against the user's live Supabase instance.
 - The current branches may not include the user's recent uncommitted local work.
 - Require a tested upload-processing pipeline and approved audit policies before production release.
+
+## Scanner handoff contract (required, not yet implemented)
+- New media metadata starts with `scan_status='pending'` and `scanned_at=NULL`.
+- A separate trusted server worker, not a website/mobile client, must retrieve pending objects with service-role credentials.
+- Worker must verify authentic image encoding, reject malformed/polyglot content, enforce pixel/dimension limits, remove EXIF/GPS metadata, re-encode to a supported safe format, scan for malware, then record clean/rejected outcome with audit details.
+- **Do not set `clean` based solely on browser validation, MIME, extension, or a successful storage upload.**
+- Approve only if processed object is the one served at the media object's recorded path; use an atomic replacement/verification procedure and never trust mutable filename paths as proof of scan.
+- Pending and rejected images must not produce resident-facing signed URLs. Only staff can see pending metadata, with no object bytes until approval.
+- An administrator must see a pending/rejected badge, and no UI should incorrectly claim pending images are already live.
+- Decide and implement a retention period, quarantine cleanup job, rejection reason model and audit event before launching.
+- Existing private resident receipts and maintenance attachments require their own security review; this new scan workflow does not automatically cover those buckets.
