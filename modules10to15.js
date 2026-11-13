@@ -34,6 +34,14 @@ export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
  const isScheduled=x=>!isArchived(x)&&(x.status==='scheduled'||(!!x.published_at&&new Date(x.published_at).getTime()>now));
  const isDraft=x=>x.status==='draft';
  const isActive=x=>!isArchived(x)&&!isScheduled(x)&&!isDraft(x)&&x.status==='published';
+ const publishedDayPH=x=>{
+  if(!x)return '';
+  const parts=new Intl.DateTimeFormat('en-US',{
+   timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(new Date(x));
+  const get=k=>parts.find(p=>p.type===k)?.value||'';
+  return get('year')+'-'+get('month')+'-'+get('day');
+ };
  let rows=[];
  const formCard=card('Create Announcement');
  const title=input('Title','text','',{required:true,maxLength:150,minLength:5});
@@ -129,7 +137,7 @@ export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
     state.tab==='drafts'?isDraft(x):isArchived(x);
    if(!match)return false;
    if(state.priority!=='all'&&x.priority!==state.priority)return false;
-   if(state.date&&(x.published_at||'').slice(0,10)!==state.date)return false;
+   if(state.date&&publishedDayPH(x.published_at)!==state.date)return false;
    if(searchTerm&&!(String(x.title||'')+' '+String(x.body||'')).toLocaleLowerCase().includes(searchTerm))return false;
    return true;
   });
