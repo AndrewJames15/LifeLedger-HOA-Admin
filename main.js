@@ -794,7 +794,11 @@ async function announcements(){
  form.addEventListener('submit',async ev=>{ev.preventDefault();btn.disabled=true;
    try{
     const image=visual.input.files?.[0];
-    if(image)await validateVisualImage(image);
+    if(image){
+     await validateVisualImage(image);
+     const {error:mediaError}=await db.from('hoa_visual_assets').select('id').limit(1);
+     if(mediaError)throw new Error('Announcement images are not configured yet. Apply and test migration 032 before publishing with an image.');
+    }
     const {data,error}=await db.from('hoa_announcements')
      .insert({subdivision_id:id,title:title.input.value.trim(),body:body.input.value.trim()}).select('id').single();
     if(error)throw error;
@@ -1450,7 +1454,7 @@ async function hoaServiceAndFacilities(){
      if(metaError){await db.storage.from('hoa-private').remove([path]);throw metaError;}
     }
     await openTab('services');notice('Inspection and maintenance evidence uploaded.');
-   }));;
+   }));
   }
   if(t.status!=='closed')c.append(action('Update ticket',async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
