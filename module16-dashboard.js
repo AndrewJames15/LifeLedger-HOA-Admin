@@ -54,10 +54,12 @@
     $('llM16Close')?.focus();
   }
   function toggle(){if(isOpen)close();else open();}
-  function openModule(route){
+  function openModule(route,type=''){
     if(!permitted(route)){message('You do not have access to this section.',true);return;}
     close();
     try{
+      if(route==='services'&&type==='maintenance')window.LLFacilitiesTab='maintenance';
+      else if(route==='services'&&type==='booking')window.LLFacilitiesTab='bookings';
       const ok=window.LLNavigation?.open?.(route);
       if(ok===false)message('The requested section could not be opened.',true);
     }catch(error){message('Navigation failed. Please retry.',true);}
@@ -95,7 +97,7 @@
     content.append(make('strong','',top.title),make('p','',top.body));
     const view=make('button','ll-m16-banner-action','Review');
     view.type='button';view.disabled=!permitted(top.route);
-    view.addEventListener('click',()=>openModule(top.route));
+    view.addEventListener('click',()=>openModule(top.route,top.type));
     const dismiss=make('button','ll-m16-banner-dismiss','Dismiss');
     dismiss.type='button';dismiss.setAttribute('aria-label','Dismiss urgent banner for this session');
     dismiss.addEventListener('click',()=>{dismissed.add(top.id);renderBanner(items);});
@@ -117,7 +119,7 @@
     const actions=make('div','ll-m16-item-actions');
     const target=make('button','','Open Module');
     target.type='button';target.disabled=!permitted(item.route);
-    target.addEventListener('click',()=>openModule(item.route));
+    target.addEventListener('click',()=>openModule(item.route,item.type));
     actions.append(target);
     if(!item.read){
       const read=make('button','','Mark as Read');
