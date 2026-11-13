@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>LifeLedger HOA | Verify a Document</title>
+  <script>
+  (() => {
+    try {
+      const saved=localStorage.getItem('lifeledger-hoa-admin-appearance-v1');
+      document.documentElement.dataset.appearance =
+        saved==='light'||saved==='dark' ? saved :
+        (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    } catch {
+      document.documentElement.dataset.appearance =
+        matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+    }
+  })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo">LL</div>
+      <div><strong>Verify HOA Document</strong><span>Public reference check — no sign-in required</span></div>
+    </div>
+    <div class="header-controls">
+      <button type="button" id="themeToggle" class="theme-toggle" role="switch" aria-checked="false"
+        aria-label="Enable dark mode" title="Toggle light and dark mode">
+        <span class="theme-toggle-track" aria-hidden="true">
+          <svg class="theme-icon theme-sun" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>
+          </svg>
+          <svg class="theme-icon theme-moon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+          </svg>
+          <span class="theme-thumb"></span>
+        </span>
+      </button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="panel login-panel">
+    <h1>Verify an HOA document</h1>
+    <p class="muted">Enter the authenticity code printed on an HOA-issued document, or scan its verification QR. This checks only the current code status; it does not establish the holder's identity.</p>
+    <form id="verifyForm">
+      <label>Verification reference code
+        <input id="verifyCode" autocomplete="off" inputmode="text"
+          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxlength="36" required>
+      </label>
+      <button type="submit">Check document</button>
+    </form>
+    <div id="verifyResult" role="status" aria-live="polite"></div>
+    <p class="muted">A revoked, unknown or missing code is not valid. Contact the issuing HOA directly if the information differs from the original document.</p>
+  </section>
+</main>
+<script type="module" src="./verify.js"></script>
+<script type="module" src="./verify-appearance.js"></script>
+</body>
+</html>
