@@ -212,11 +212,63 @@ export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
 export async function renderAmenityManagement({db,root,subdivisionId}){
  root.replaceChildren(el('h2','Amenity Rentals'),el('p','Staging module. Existing facility bookings are retained. New rentals remain disabled until policies, scanning, payment review and HOA approval are complete.','muted'));
  try{
- const [facilities,configs,bookings]=await Promise.all([
-  read(db.from('hoa_facilities').select('id,name,description,booking_fee,active').eq('subdivision_id',subdivisionId)),
-  read(db.from('hoa_amenity_config').select('*').eq('subdivision_id',subdivisionId)),
-  read(db.from('hoa_amenity_bookings').select('id,facility_id,property_id,starts_at,ends_at,purpose,status,rental_fee,deposit_due,payment_status').eq('subdivision_id',subdivisionId).order('starts_at',{ascending:false}).limit(150))
+ // The optional Amenity Rentals backend is not part of the legacy HOA Facilities
+ // schema. A 404/PGRST205 means the optional schema is unavailable through
+ // PostgREST. Never replace it with guessed tables or send an unapproved write.
+ const getFacilities=read(db.from('hoa_facilities')
+  .select('id,name,description,booking_fee,active').eq('subdivision_id',subdivisionId));
+ const getConfig=read(db.from('hoa_amenity_config').select('*')
+  .eq('subdivision_id',subdivisionId));
+ const getAmenityBookings=read(db.from('hoa_amenity_bookings')
+  .select('id,facility_id,property_id,starts_at,ends_at,purpose,status,rental_fee,deposit_due,payment_status')
+  .eq('subdivision_id',subdivisionId).order('starts_at',{ascending:false}).limit(150));
+ const [facilityResult,configResult,bookingResult]=await Promise.allSettled([
+  getFacilities,getConfig,getAmenityBookings
  ]);
+ if(facilityResult.status==='rejected')throw facilityResult.reason;
+ const facilities=facilityResult.value;
+ const missingSchema=(result)=>result.status==='rejected'&&(
+  result.reason?.code==='PGRST205'||result.reason?.code==='42P01'||
+  Number(result.reason?.status)===404||
+  /could not find the table|does not exist|schema cache/i.test(String(result.reason?.message||''))
+ );
+ if(missingSchema(configResult)||missingSchema(bookingResult)){
+  // Fallback uses the EXISTING facility and reservation tables. Read-only.
+  // Do not claim that the optional Amenity Rentals workflow is functional.
+  root.replaceChildren(el('h2','Facilities and Bookings'),
+   el('p','The optional Amenity Rentals tables are not available in this staging database. Existing HOA facility reservations are preserved. Configure the optional module only after a separate database review and approval.','warning'));
+  const summary=card('Existing Facilities');
+  if(!facilities.length)summary.append(el('p','No registered facilities.','muted'));
+  for(const f of facilities){
+   summary.append(el('p',f.name+' · '+(f.active?'Active':'Inactive')+
+    ' · Booking Fee: ₱'+Number(f.booking_fee||0).toFixed(2)));
+  }
+  root.append(summary);
+  try{
+   const legacy=await read(db.from('hoa_facility_bookings')
+    .select('id,facility_id,starts_at,ends_at,status,purpose')
+    .eq('subdivision_id',subdivisionId).order('starts_at',{ascending:false}).limit(75));
+   const pending=card('Existing Facility Reservations (Read Only)');
+   if(!legacy.length)pending.append(el('p','No recorded facility reservations.','muted'));
+   for(const b of legacy){
+    const facility=facilities.find(f=>f.id===b.facility_id);
+    pending.append(el('p',(facility?.name||'Facility')+' · '+format(b.starts_at)+
+     ' to '+format(b.ends_at)+' · '+String(b.status||'Unknown')));
+   }
+   root.append(pending);
+  }catch(err){
+   root.append(el('p','Existing reservation list is unavailable: '+(err?.message||err),'llx-error'));
+  }
+  const nav=button('Open Existing Services and Facilities',async()=>{
+   if(!window.LLNavigation?.allowed?.().includes('services'))throw Error('This module is not available to your role.');
+   if(!window.LLNavigation.open('services'))throw Error('Could not open the existing Facilities module.');
+  },true);
+  root.append(area(nav),el('p','No new amenity configuration or approval actions are available in this fallback. Existing backend records and permissions were not changed.','muted'));
+  return;
+ }
+ if(configResult.status==='rejected')throw configResult.reason;
+ if(bookingResult.status==='rejected')throw bookingResult.reason;
+ const configs=configResult.value,bookings=bookingResult.value;
  const setup=card('Configure an Existing Facility');const fselect=select('Facility',facilities.map(x=>[x.id,x.name]));const category=select('Category',[
   ['basketball_court','Basketball Court'],['clubhouse','Clubhouse'],['pool','Pool'],['function_hall','Function Hall'],['other','Other']]);
  const cap=input('Capacity','number','20',{min:1,max:5000});const owner=input('Homeowner rate (PHP)','number','0',{min:0,step:0.01});
