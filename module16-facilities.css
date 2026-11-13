@@ -41,7 +41,7 @@
 #content .ll-calendar-introduction h3{font-size:clamp(18px,2.1vw,23px);line-height:1.2;letter-spacing:-.025em;margin:0 0 7px}
 #content .ll-calendar-introduction p{font-size:13px;margin:0;line-height:1.45}
 #content .ll-calendar-shell .ll-facilities-cal-nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:0;min-width:0}
-#content .ll-calendar-shell .ll-facilities-calendar-month{flex:0 1 auto;min-width:176px;font-size:17px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;color:var(--ll-text,#173a2a)}
+#content .ll-calendar-shell .ll-facilities-calendar-month{order:0;flex:0 1 auto;min-width:176px;font-size:17px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;color:var(--ll-text,#173a2a)}
 #content .ll-calendar-nav-button,#content .ll-calendar-today{min-height:42px;border:1px solid var(--ll-border,#dce9e0)!important;border-radius:10px;background:var(--ll-surface,#fff)!important;color:var(--ll-text,#173a2a)!important}
 #content .ll-calendar-nav-button{min-width:42px;padding:0 8px;font-size:22px;line-height:1}
 #content .ll-calendar-today{padding:8px 14px;font-size:12px;font-weight:750}
