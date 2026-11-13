@@ -1,4 +1,5 @@
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
+import { renderAnnouncementLifecycle, renderAmenityManagement, renderVehicleSearch, renderMediaReview } from './modules10to15.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
@@ -133,7 +134,7 @@ const tourSteps=[
   ['Manage staff and permissions','Administrators invite secretaries and guards to a specific subdivision. Secretaries have limited privileges.','Open Staff & guards; create an invitation and share the one-time code securely.'],
   ['Register trucks and QR codes','Registered garbage trucks have permanent QR credentials until an admin revokes or replaces them.','Open Truck QR to create and securely print a credential.'],
   ['Manage resident vehicle stickers','Review applications and private proof, verify sticker payments, then issue and print a physical sticker QR.','Open Vehicle Stickers. Only administrators can issue, replace or revoke stickers.'],
-  ['Election governance & officer history','Set election notices, appoint an Election Committee, review eligibility and maintain the historical officers registry.','Open Election Governance to appoint committee members and review voter eligibility. No online ballots are accepted.'],
+  ['Election governance & officer history','Set election notices, appoint an Election Committee, review eligibility and maintain the historical officers registry.','Open Election Governance to appoint committee members and review voter eligibility. Online voting remains disabled unless independently authorized and tested.'],
   ['On-site paper ballots','At the election venue, the committee freezes a ballot layout, verifies eligible members, and prints one paper ballot per checked-in member.','Open On-site Ballots. Printed ballots never contain voter identity or an individual tracking code.'],
   ['Issue and verify HOA documents','Add PDF templates and requirements; release completed PDFs and generate public authenticity checks.','Open Documents; verification codes never disclose resident addresses or private files.'],
   ['Billing, receipts and reporting','Create HOA charges, verify payment claims, view receipts and audit correction entries.','Open HOA Dues for payments; Reports has monthly trends and HOA summaries.'],
@@ -146,7 +147,7 @@ const committeeTourSteps=[
  ['Welcome to the HOA Election Committee','Your committee access is limited to elections assigned to you. It does not give general HOA administration rights.','Choose Election Governance to view your assigned election and roster.'],
  ['Check the voter register','Verify each member’s eligibility against the association bylaws and authorized voter records.','For each decision, select an eligibility state and enter a documented reason.'],
  ['Keep a correction trail','Every voter-roll correction is recorded, and previous values remain available for authorized audit review.','Use the updated eligibility status to avoid duplicate and inconsistent voter records.'],
- ['Election notices and past officers','Read published and committee-assigned election notices. Past officer records are for historical reference.','Official electronic ballots, tallying and winner certification are not enabled.'],
+ ['Election notices and past officers','Read published and committee-assigned election notices. Past officer records are for historical reference.','An optional, independently authorized online voting pilot is available; official winner certification is not provided.'],
  ['Paper ballots and independent counting','Freeze the candidate list and issue confidential blank paper ballots after in-person voter checks.','Open On-site Ballots to enter physical ballot counts; a separate appointed committee member reviews them. Neither action certifies winners.'],
 ];
 let tourIndex=0;
@@ -353,13 +354,13 @@ async function init(){
   el('app').hidden=false;
   current=memberships.find(m=>m.id===el('subdivisionSelect').value)||memberships[0];
   document.querySelectorAll('[data-tab]').forEach(b=>{
-    if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','officers'].includes(b.dataset.tab);
+    if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','onlineVoting','officers'].includes(b.dataset.tab);
     else if(['paymentMethods','paymentVerification'].includes(b.dataset.tab))b.hidden=!isAdmin();
     else if(b.dataset.tab==='audit')b.hidden=!isAdmin();
-    else if(['electionRoll','onSiteBallots'].includes(b.dataset.tab))b.hidden=!isAdmin()&&!committeeAssignments.some(c=>c.subdivision_id===selectedId());
+    else if(['electionRoll','onSiteBallots','onlineVoting'].includes(b.dataset.tab))b.hidden=!isAdmin()&&!committeeAssignments.some(c=>c.subdivision_id===selectedId());
     else b.hidden=false;
   });
-  if(isCommittee()&&!['elections','electionRoll','onSiteBallots','officers'].includes(currentTab))currentTab='electionRoll';
+  if(isCommittee()&&!['elections','electionRoll','onSiteBallots','onlineVoting','officers'].includes(currentTab))currentTab='electionRoll';
   if(currentTab==='audit'&&!isAdmin())currentTab='dashboard';
   if(['paymentMethods','paymentVerification'].includes(currentTab)&&!isAdmin())currentTab='dashboard';
   const selector=el('subdivisionSelect');selector.replaceChildren();
@@ -379,7 +380,13 @@ function setMobileNav(open){
 }
 el('mobileNavToggle').addEventListener('click',()=>setMobileNav(el('mobileNavToggle').getAttribute('aria-expanded')!=='true'));
 async function openTab(tab){
-  if(!current)return;currentTab=tab;clearNotice();setMobileNav(false);
+  if(!current)return;
+  const routeButton=[...document.querySelectorAll('[data-tab]')].find(b=>b.dataset.tab===tab);
+  if(!routeButton || routeButton.hidden){
+    notice('This section is not available to your current HOA role.',true);
+    return;
+  }
+  currentTab=tab;clearNotice();setMobileNav(false);
   document.querySelectorAll('[data-tab]').forEach(b=>{
     const selected=b.dataset.tab===tab;
     b.classList.toggle('selected',selected);
@@ -395,10 +402,16 @@ async function openTab(tab){
     else if(tab==='vehicles')await vehicles();
     else if(tab==='elections')await elections();
     else if(tab==='electionRoll')await electionGovernance();
+    else if(tab==='onlineVoting')await onlineVoting();
     else if(tab==='onSiteBallots'){await onSiteBallots();await paperTallyExtension();}
     else if(tab==='officers')await officers();
     else if(tab==='visitors'){await visitors();await guardAdminExtension();}
     else if(tab==='announcements')await announcements();
+    // Keep legacy Announcements operational; the new lifecycle workspace is separate.
+    else if(tab==='announcementArchive')await renderAnnouncementLifecycle({db,root:el('content'),subdivisionId:selectedId()});
+    else if(tab==='amenityRentals')await renderAmenityManagement({db,root:el('content'),subdivisionId:selectedId()});
+    else if(tab==='vehicleSearch')await renderVehicleSearch({db,root:el('content'),subdivisionId:selectedId()});
+    else if(tab==='mediaLibrary')await renderMediaReview({db,root:el('content'),subdivisionId:selectedId()});
     else if(tab==='documents'){await documents();await documentVerificationExtension();}
     else if(tab==='payments'){await payments();await billingExtension();await renderDeliveryInvoiceLedger({db,subdivisionId:selectedId()});}
     else if(tab==='deliveryPasses')await renderDeliveryAdmin({db,subdivisionId:selectedId(),role:current?.role});
@@ -939,7 +952,7 @@ async function collections(){
 // Phase 12: election information only. These forms never collect ballots or certify winners.
 async function elections(){
  const id=selectedId();
- const root=section('HOA elections & candidates','Schedule an election notice and publish candidate information. Official electronic ballots, tallies and election certification are NOT enabled. Follow HOA bylaws and DHSUD election requirements.');
+ const root=section('HOA elections & candidates','Schedule election notices and candidate information. The separate online-voting pilot requires independent authorization and does not certify winners.');
  const [electionsResult,candidatesResult]=await Promise.all([
   query(db.from('hoa_elections').select('id,title,description,scheduled_on,status,created_at').eq('subdivision_id',id).order('scheduled_on',{ascending:false}).limit(100)),
   query(db.from('hoa_election_candidates').select('id,election_id,full_name,position,profile,status').eq('subdivision_id',id).order('position').limit(400))
@@ -1017,7 +1030,7 @@ async function elections(){
 async function electionGovernance(){
  const id=selectedId();
  const root=section('Election Committee & voter register',
-   'Create an auditable voter register based on HOA bylaws. Active residency alone does not create voting eligibility. Online ballot submission and official tallying remain disabled.');
+   'Create an auditable voter register based on HOA bylaws. Active residency alone does not establish voting eligibility. The optional online-voting pilot requires separate authorization; online and paper voting cannot be mixed in this pilot.');
  const {data:electionRows}=await query(db.from('hoa_elections')
    .select('id,title,scheduled_on,status').eq('subdivision_id',id)
    .order('scheduled_on',{ascending:false}).limit(100));
@@ -1075,6 +1088,108 @@ async function electionGovernance(){
   root.append(card);
  }
  if(!electionRows.length)root.append(E('p','Create an election notice before appointing a committee.','muted'));
+}
+
+// Module 11: online voting pilot. This page NEVER has an "Enable Voting" control.
+// Independent authorization is deliberately restricted to a database custodian
+// after bylaws/legal review, Board approval and external security testing.
+async function onlineVoting(){
+ const id=selectedId();
+ const root=section('Online Voting — Pilot & Election Committee',
+  'Official online voting is disabled by default. Committee MFA, Board resolution, bylaws authority, and independently approved election method are required. This does not certify election results.');
+ const {data:electionsList}=await query(db.from('hoa_elections').select('id,title,scheduled_on,status')
+  .eq('subdivision_id',id).order('scheduled_on',{ascending:false}).limit(100));
+ const {data:settings,error:settingsError}=await db.from('hoa_online_election_settings')
+  .select('election_id,opens_at,closes_at,notice_sent_at,position_limits,board_resolution_ref,bylaws_authority_ref,extraordinary_circumstance_reason,allow_abstain,frozen,authorized,closed')
+  .eq('subdivision_id',id).limit(100);
+ if(settingsError){root.append(E('p','Online voting migration 037 is not available or your role is not authorized: '+settingsError.message,'warning'));return;}
+ const {data:allCandidates}=await query(db.from('hoa_election_candidates')
+  .select('id,election_id,position,full_name,status').eq('subdivision_id',id).limit(500));
+ for(const election of electionsList||[]){
+  const configured=(settings||[]).find(c=>c.election_id===election.id);
+  const editable=assignedToElection(election.id);
+  const qualified=(allCandidates||[]).filter(c=>c.election_id===election.id&&c.status==='qualified');
+  const card=makeCard(`${election.title} · ${election.scheduled_on}`,
+   `Notice: ${election.status}. Mode: online-only pilot, one ballot per reviewed member account. No proxy or mixed paper+online voting in this release.`);
+  card.append(E('p',configured?
+   `Setup: ${configured.frozen?'Candidate list frozen':'Draft'} · ${configured.authorized?'Independent authorization recorded':'NOT ENABLED'} · ${configured.closed?'Closed':'Not closed'}`:
+   'Online ballot not configured. This election retains its existing paper-first process.','muted'));
+  if(configured){
+    card.append(E('p',`Opening: ${fmt(configured.opens_at)} · Closing: ${fmt(configured.closes_at)} · Notice delivered: ${fmt(configured.notice_sent_at)}`,'muted'));
+    card.append(E('p',`Board authority: ${configured.board_resolution_ref} · Bylaws: ${configured.bylaws_authority_ref}`,'muted'));
+    card.append(E('p',`Extraordinary circumstances: ${configured.extraordinary_circumstance_reason}`,'muted'));
+    card.append(E('p',`Rules: ${JSON.stringify(configured.position_limits)} · Abstain allowed: ${configured.allow_abstain?'Yes':'No'}`,'muted'));
+  }
+  if(editable&&election.status==='announced'&&!configured?.frozen){
+   const form=E('form',null,'form-grid ll-election-editor');
+   const opened=field('Voting opens (Philippine time)',{type:'datetime-local',required:true});
+   const closed=field('Voting closes (Philippine time)',{type:'datetime-local',required:true});
+   const noticeSent=field('Notice delivered (Philippine time)',{type:'datetime-local',required:true});
+   const board=field('Board resolution reference',{required:true,maxLength:500});
+   const bylaws=field('Bylaws / legal authority reference',{required:true,maxLength:500});
+   const why=field('Extraordinary circumstance justification',{tag:'textarea',required:true,maxLength:1000});
+   const abstain=field('Allow full-ballot abstention',{tag:'select',options:[['no','No'],['yes','Yes']]});
+   const officeControls=new Map();
+   const positions=[...new Set(qualified.map(c=>c.position))].sort();
+   const rules=E('div',null,'card');rules.append(E('h3','Seats permitted per position'));
+   for(const position of positions){
+    const f=field(position,{type:'number',required:true});f.input.min='1';f.input.max='10';f.input.step='1';
+    f.input.value=String(configured?.position_limits?.[position]||1);officeControls.set(position,f.input);rules.append(f.wrap);
+   }
+   const inputDate=iso=>iso?new Date(iso).toLocaleString('sv-SE',{timeZone:'Asia/Manila',hour12:false}).replace(' ','T').slice(0,16):'';
+   if(configured){opened.input.value=inputDate(configured.opens_at);closed.input.value=inputDate(configured.closes_at);
+    noticeSent.input.value=inputDate(configured.notice_sent_at);board.input.value=configured.board_resolution_ref;
+    bylaws.input.value=configured.bylaws_authority_ref;why.input.value=configured.extraordinary_circumstance_reason;
+    abstain.input.value=configured.allow_abstain?'yes':'no';}
+   form.append(opened.wrap,closed.wrap,noticeSent.wrap,board.wrap,bylaws.wrap,why.wrap,abstain.wrap,rules);
+   const save=E('button',configured?'Update draft':'Save draft');save.type='submit';form.append(save);
+   form.addEventListener('submit',async ev=>{ev.preventDefault();save.disabled=true;
+    try{
+     const positionsConfig={};for(const [position,input] of officeControls)positionsConfig[position]=Number(input.value);
+     if(!Object.keys(positionsConfig).length)throw new Error('Add qualified candidates before configuring an online ballot.');
+     const phDate=v=>{const d=new Date(v+'+08:00');if(Number.isNaN(d.getTime()))throw new Error('Choose a valid date/time.');return d.toISOString();};
+     await rpc('hoa_online_configure',{p_election:election.id,p_opens_at:phDate(opened.input.value),
+      p_closes_at:phDate(closed.input.value),p_notice_sent_at:phDate(noticeSent.input.value),
+      p_position_limits:positionsConfig,p_board_reference:board.input.value.trim(),
+      p_bylaws_reference:bylaws.input.value.trim(),p_extraordinary_reason:why.input.value.trim(),
+      p_allow_abstain:abstain.input.value==='yes'});
+     await onlineVoting();notice('Draft saved. No online voting has been enabled.');
+    }catch(err){notice(err.message,true);}finally{save.disabled=false;}
+   });
+   card.append(form);
+   if(configured){
+    card.append(action('Freeze qualified candidates and voter roll',async()=>{
+     if(!confirm('Freeze this candidate slate and voter roll permanently? This does not enable online voting.'))return;
+     await rpc('hoa_online_freeze',{p_election:election.id});await onlineVoting();notice('Ballot frozen. Independent approval is still required.');
+    }));
+   }
+  }
+  if(editable&&configured){
+   card.append(action('Refresh turnout (no partial tally)',async()=>{
+    const d=await rpc('hoa_online_turnout',{p_election:election.id});
+    notice(`Election turnout: ${d.cast} ballots of ${d.eligible} reviewed eligible voters. No candidate votes shown.`);
+   }));
+   if(configured.frozen&&configured.authorized&&!configured.closed){
+    card.append(action('Close after scheduled end',async()=>{
+      const reason=prompt('Closure reason (at least 10 characters):');if(reason==null)return;
+      await rpc('hoa_online_close',{p_election:election.id,p_reason:reason.trim()});
+      await onlineVoting();notice('Voting closed. Candidate tallies remain unofficial.');
+    }));
+   }
+   if(configured.closed){
+    card.append(action('Review UNOFFICIAL tally after closure',async()=>{
+     const result=await rpc('hoa_online_tally_preview',{p_election:election.id});
+     const panel=makeCard('Uncertified election count',
+       'These figures are NOT certified results or a legal winner declaration. ELECOM must independently audit turnout, quorum, election records and complaints.');
+     panel.append(table(['Position','Candidate','Votes'],(result.counts||[]).map(x=>[x.position,x.candidate,String(x.votes)])));
+     card.append(panel);
+    }));
+   }
+  }
+  if(!editable)card.append(E('p','Read-only. Only an assigned Election Committee member with verified MFA may change online ballot setup.','muted'));
+  root.append(card);
+ }
+ if(!electionsList?.length)root.append(E('p','Create and announce an election in Elections before configuring the online ballot pilot.','muted'));
 }
 
 // Phase 14: on-site paper ballots. The printer receives a blank, identical
@@ -1617,10 +1732,10 @@ el('claimForm').addEventListener('submit',async ev=>{
 el('subdivisionSelect').addEventListener('change',async ev=>{current=memberships.find(m=>m.id===ev.target.value)||current;
  document.querySelector('[data-tab="audit"]').hidden=!isAdmin();
  document.querySelectorAll('[data-tab]').forEach(b=>{
-  if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','officers'].includes(b.dataset.tab);
+  if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','onlineVoting','officers'].includes(b.dataset.tab);
   else if(['paymentMethods','paymentVerification'].includes(b.dataset.tab))b.hidden=!isAdmin();
     else if(b.dataset.tab==='audit')b.hidden=!isAdmin();
-  else if(['electionRoll','onSiteBallots'].includes(b.dataset.tab))b.hidden=!isAdmin()&&!committeeAssignments.some(c=>c.subdivision_id===selectedId());
+  else if(['electionRoll','onSiteBallots','onlineVoting'].includes(b.dataset.tab))b.hidden=!isAdmin()&&!committeeAssignments.some(c=>c.subdivision_id===selectedId());
   else b.hidden=false;
  });
  el('roleText').textContent=`Signed in as ${current.role}. All actions are checked by the server.`;

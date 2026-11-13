@@ -1,0 +1,15 @@
+/* Module 0.7 consistent action footer; container-wrapping responsive form layout */
+.llx-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;margin:16px 0;align-items:start}
+.llx-card {margin:20px 0;padding:20px}
+.llx-field {display:flex;flex-direction:column;gap:8px;font-weight:600;min-width:0}
+.llx-field input,.llx-field textarea,.llx-field select {width:100%;min-height:44px;box-sizing:border-box;max-width:100%}
+.llx-field textarea {min-height:100px;resize:vertical}
+.llx-actions {border-top:1px solid var(--border,#ddd);margin-top:20px;padding-top:16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.llx-actions button {min-height:44px;flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:break-word}
+.llx-item {border-bottom:1px solid var(--border,#ddd);padding:18px 0;overflow-wrap:anywhere}
+.llx-error {color:#b42318}
+@media(max-width:600px){.llx-grid{grid-template-columns:1fr}.llx-actions{flex-direction:column;align-items:stretch}.llx-actions button{width:100%}.llx-actions button:first-child{order:-1}}
+
+.llx-dialog{border:1px solid var(--border,#ddd);border-radius:12px;padding:24px;max-width:min(92vw,480px);width:100%;box-sizing:border-box}
+.llx-dialog::backdrop{background:rgba(0,0,0,.45)}
+.llx-dialog>.llx-field{margin:12px 0}

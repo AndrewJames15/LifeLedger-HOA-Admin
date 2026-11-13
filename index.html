@@ -29,6 +29,7 @@
   }
   </script>
   <link rel="stylesheet" href="./styles.css?v=qr-election-20261109">
+  <link rel="stylesheet" href="./modules10to15.css?v=admin-safe-merge-20261113">
 </head>
 <body>
 <header>
@@ -183,8 +184,11 @@
       <button type="button" data-tab="properties">Properties</button>
       <button type="button" data-tab="trucks">Truck QR</button>
       <button type="button" data-tab="vehicles">Vehicle Stickers</button>
+      <button type="button" data-tab="vehicleSearch">Vehicle &amp; Parking Search</button>
+      <button type="button" data-tab="mediaLibrary">Verified Media Library</button>
       <button type="button" data-tab="elections">Elections</button>
       <button type="button" data-tab="electionRoll">Election Governance</button>
+      <button type="button" data-tab="onlineVoting">Online Voting (Pilot)</button>
       <button type="button" data-tab="onSiteBallots">On-site Ballots</button>
       <button type="button" data-tab="officers">Past HOA Officers</button>
       <button type="button" data-tab="visitors">Visitor Logs</button>
@@ -196,6 +200,8 @@
       <button type="button" data-tab="services">Services & Facilities</button>
       <button type="button" data-tab="collections">Garbage Collection</button>
       <button type="button" data-tab="announcements">Announcements</button>
+      <button type="button" data-tab="announcementArchive">Announcement Archive</button>
+      <button type="button" data-tab="amenityRentals">Amenity Rentals</button>
       <button type="button" data-tab="reports">Reports</button>
       <button type="button" data-tab="audit">Audit Trail</button>
     </nav>
@@ -255,8 +261,8 @@
   </div>
 </div>
 <!-- Navigation stays mounted so existing module handlers and permissions remain authoritative. -->
-<script defer src="./launcher.js?v=qr-election-20261109"></script>
-<script type="module" src="./main.js?v=qr-election-20261109"></script>
+<script defer src="./launcher.js?v=admin-safe-merge-20261113"></script>
+<script type="module" src="./main.js?v=admin-safe-merge-20261113"></script>
 <script defer src="./operations-home.js?v=qr-election-20261109"></script>
 </body>
 </html>

@@ -25,25 +25,32 @@
     module('dashboard','home','Original Dashboard','Existing detailed HOA statistics','grid','legacy original overview summary'),
     module('members','community','Residents','Review resident records','users','households people members applications'),
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
-    module('announcements','community','Announcements','Publish HOA notices','bell','messages alerts updates'),
+    module('announcements','community','Announcements','Publish and schedule HOA notices','bell','messages alerts updates'),
+    module('announcementArchive','community','Announcement Archive','Restore, repost and extend notices','bell','expired archived notices'),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
-    module('services','facilities','Services & Facilities','Maintenance and reservations','calendar','booking pool clubhouse court event repairs schedule'),
+    module('services','facilities','Services & Facilities','Reports, work orders, contacts and facilities','calendar','tracking priority assign staff tickets emergency contacts booking repairs facilities'),
+    module('amenityRentals','facilities','Amenity Rentals','Pricing, calendars and booking review','calendar','basketball court clubhouse pool reservation'),
     module('payments','finance','HOA Dues','Billing and verified payments','wallet','finance charges payments invoices collection receipts'),
     module('paymentMethods','finance','Payment Methods','Configure official bank and e-wallet QR accounts','wallet','qr gcash maya bank payment account setup',['admin']),
     module('paymentVerification','finance','Payment Verification','Independently verify resident receipt uploads','check','receipt online payment proof approve transfer verification',['admin']),
     module('reports','finance','Reports','Financial and operational insights','chart','analytics statements monthly statistics'),
     module('trucks','operations','Truck QR','Manage collection truck access','truck','garbage entry credential'),
     module('vehicles','operations','Vehicle Stickers','Vehicles and HOA stickers','car','parking vehicle permits'),
+    module('vehicleSearch','operations','Vehicle & Parking Search','Audited plate and owner lookup','car','parking vehicle quick lookup'),
+    module('mediaLibrary','operations','Verified Media Library','Scanner-cleared file metadata','file','images profile facility attachments'),
     module('visitors','operations','Visitor Logs','Visitor and security activity','shield','gate guards incidents'),
     module('deliveryPasses','operations','Delivery & Construction Gate Pass','Temporary contractor trucks, materials, approvals and trip QR','truck','truck delivery construction materials gate pass elf hauling permits',STAFF),
     module('collections','operations','Garbage Collection','Phase collection schedules','truck','waste pickup trash'),
     module('staff','administration','Staff & Guards','Manage staff invitations','users','users roles security accounts'),
     module('elections','administration','Elections','Election notices and candidates','vote','voting candidates',GOVERNANCE),
     module('electionRoll','administration','Election Governance','Committees and voter eligibility','check','voter roll',GOVERNANCE),
+    module('onlineVoting','administration','Online Voting (Pilot)','Committee-controlled online ballot setup, turnout and post-election tally preview','vote','electronic voting election ballot online pilot',GOVERNANCE),
     module('onSiteBallots','administration','On-site Ballots','Paper-ballot administration','file','poll counting',GOVERNANCE),
     module('officers','administration','Past HOA Officers','Historical officers registry','users','board history',GOVERNANCE),
     module('audit','administration','Audit Trail','Administrator activity records','shield','logs changes compliance',['admin'])
   ];
+  // Non-sensitive module descriptors for the role-filtered help UI.
+  window.LLHelpModules=MODULES.map(({id,title,description,requiredRoles})=>({id,title,description,requiredRoles:[...requiredRoles]}));
 
   const PATHS = {
     grid:'M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z',
