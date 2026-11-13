@@ -724,7 +724,7 @@ async function visitors(){
 // Private visual media for residents and administrators. Requires migration 032 and server-side scanning.
 async function loadVisualMedia(subdivisionId,kind,targetIds){
  if(!targetIds.length)return {ready:true,rows:[]};
- const {data,error}=await db.from('hoa_visual_assets').select('id,target_id,object_path,caption,created_at')
+ const {data,error}=await db.from('hoa_visual_assets').select('id,target_id,object_path,caption,scan_status,created_at')
   .eq('subdivision_id',subdivisionId).eq('target_type',kind).in('target_id',targetIds).order('created_at',{ascending:false}).limit(250);
  if(error)return {ready:false,rows:[],error};
  return {ready:true,rows:data||[]};
@@ -756,8 +756,12 @@ function visualMediaGallery(rows){
  const grid=E('div',null,'ll-visual-gallery');
  for(const row of rows){
   const figure=E('figure',null,'ll-visual-tile'),img=E('img');
-  img.alt=row.caption||'Community photo';img.loading='lazy';img.decoding='async';
   const caption=E('figcaption',row.caption||'Photo');
+  if(row.scan_status!=='clean'){
+   figure.append(E('p',row.scan_status==='rejected'?'Image rejected by safety review.':'Image pending safety review.','muted'),caption);
+   grid.append(figure);continue;
+  }
+  img.alt=row.caption||'Community photo';img.loading='lazy';img.decoding='async';
   figure.append(img,caption);grid.append(figure);
   db.storage.from('hoa-visual-assets').createSignedUrl(row.object_path,300).then(({data,error})=>{
    if(!error&&data?.signedUrl&&img.isConnected)img.src=data.signedUrl;
@@ -806,7 +810,7 @@ async function announcements(){
      try{await uploadVisualImage(id,'announcement',data.id,image,caption.input.value);}
      catch(uploadError){await announcements();notice('Announcement published, but image upload failed: '+uploadError.message,true);return;}
     }
-    await announcements();notice('Announcement published.');
+    await announcements();notice(image?'Announcement published. Image submitted for safety review.':'Announcement published.');
    }catch(err){notice(err.message,true);}finally{btn.disabled=false;}
  });card.append(form);root.append(card);
  const posts=await query(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',id).order('published_at',{ascending:false}).limit(50));
@@ -1489,7 +1493,7 @@ async function hoaServiceAndFacilities(){
     ev.preventDefault();save.disabled=true;
     try{const file=upload.input.files?.[0];if(!file)throw new Error('Choose a photo.');
      await uploadVisualImage(id,'facility',f.id,file,photoCaption.input.value);
-     await openTab('services');notice('Facility photo saved.');
+     await openTab('services');notice('Facility photo uploaded and awaiting safety review.');
     }catch(err){notice(err.message,true);}finally{save.disabled=false;}
    });
    const editor=E('details');editor.append(E('summary','Add facility photos'),form);card.append(editor);
