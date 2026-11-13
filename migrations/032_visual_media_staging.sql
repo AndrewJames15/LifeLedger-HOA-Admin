@@ -60,15 +60,33 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 on conflict(id) do update set public=false,file_size_limit=5242880,
 allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp'];
 
+-- Storage reads are restricted to media rows that the database explicitly recognizes.
+-- UUID casting is performed against trusted table values, never on arbitrary object paths.
 drop policy if exists hoa_visual_assets_storage_read on storage.objects;
 create policy hoa_visual_assets_storage_read on storage.objects for select to authenticated
-using (bucket_id='hoa-visual-assets' and
- public.hoa_visual_media_authorized((storage.foldername(name))[1]::uuid,false));
+using (bucket_id='hoa-visual-assets' and exists (
+ select 1 from public.hoa_visual_assets m
+ where m.object_path = name
+   and public.hoa_visual_media_authorized(m.subdivision_id,false)
+   and public.hoa_visual_media_target_valid(m.subdivision_id,m.target_type,m.target_id)
+));
+-- A database association must be added promptly after uploading; until then the
+-- object is unreadable to residents. The uploader needs insert-only access.
 drop policy if exists hoa_visual_assets_storage_upload on storage.objects;
 create policy hoa_visual_assets_storage_upload on storage.objects for insert to authenticated
 with check (bucket_id='hoa-visual-assets'
- and (storage.foldername(name))[2] in ('announcement','facility')
- and public.hoa_visual_media_authorized((storage.foldername(name))[1]::uuid,true));
+ and exists (
+ select 1 from public.hoa_memberships m
+ where m.status='active' and m.role in ('admin','secretary')
+   and m.user_id=(select auth.uid())
+   and name like m.subdivision_id::text||'/%'
+ )
+ and split_part(name,'/',2) in ('announcement','facility')
+ and split_part(name,'/',3) <> ''
+ and split_part(name,'/',4) <> ''
+);
+-- No storage delete policy is granted to browser clients. Failed inserts leave
+-- orphans for privileged scheduled cleanup, not client-side deletion.
 
 -- Do not add client-side delete policies: remove/replace through audited RPCs only.
 -- Files must be scanned server-side before being exposed; a SQL MIME allowlist
