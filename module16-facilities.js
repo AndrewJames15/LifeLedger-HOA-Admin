@@ -59,88 +59,292 @@ function splitLegacy(nodes){
   return panels;
 }
 function calendarUI({db,subdivisionId,panel}){
-  let month=datePH(new Date()).slice(0,7),selected=datePH(new Date());
-  let loadedMonth='',records=[],facilities=new Map(),loading=false,loadSerial=0;
-  const header=mk('div','ll-facilities-cal-nav');
-  const previous=mk('button','secondary','Previous Month');previous.type='button';
-  const next=mk('button','secondary','Next Month');next.type='button';
+  // Read-only month view of authorized, existing HOA facility bookings.
+  // This is a record browser, NOT live slot availability or a booking lock.
+  const today=datePH(new Date());
+  let month=today.slice(0,7),selected=today,loadedMonth='';
+  let records=[],facilities=new Map(),loadSerial=0,loading=false;
+  let facilityFilter='all',statusFilter='all';
+  const statusGroup=status=>{
+    const s=String(status||'').trim().toLowerCase();
+    if(['approved','confirmed','booked','completed'].includes(s))return 'approved';
+    if(['pending','pending_approval','submitted','held','requested'].includes(s))return 'pending';
+    if(['cancelled','canceled','rejected','expired','declined'].includes(s))return 'inactive';
+    return 'other';
+  };
+  const labelStatus=value=>String(value||'Unknown').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const labelMonth=ym=>new Intl.DateTimeFormat('en-PH',{
+    timeZone:'Asia/Manila',month:'long',year:'numeric'
+  }).format(new Date(zonedISO(ym+'-01')));
+  const displayDay=ymd=>new Intl.DateTimeFormat('en-PH',{
+    timeZone:'Asia/Manila',weekday:'long',month:'long',day:'numeric',year:'numeric'
+  }).format(new Date(zonedISO(ymd)));
+  const inDay=(booking,ymd)=>{
+    const start=new Date(booking.starts_at).getTime();
+    const end=new Date(booking.ends_at).getTime();
+    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return false;
+    return datePH(start)<=ymd && datePH(end-1)>=ymd;
+  };
+  const visible=()=>records.filter(b=>
+    (facilityFilter==='all'||String(b.facility_id)===facilityFilter)&&
+    (statusFilter==='all'||String(b.status||'')===statusFilter)
+  );
+  const ui=mk('div','ll-calendar-shell');
+  const top=mk('div','ll-calendar-top');
+  const introduction=mk('div','ll-calendar-introduction');
+  introduction.append(mk('h3','','Booking Calendar'),
+    mk('p','muted','Review recorded reservations by date, facility and status · Philippine Time (PHT)'));
+  const navigation=mk('div','ll-facilities-cal-nav');
+  const previous=mk('button','ll-calendar-nav-button','‹');
+  previous.type='button';previous.setAttribute('aria-label','Previous month');
   const monthLabel=mk('strong','ll-facilities-calendar-month');
-  const grid=mk('div','ll-facilities-calendar-grid');
-  grid.setAttribute('role','group');grid.setAttribute('aria-label','Facility reservations calendar');
-  const dayList=section('Reservations for the Selected Date');
-  const results=mk('div','ll-facilities-day-list');
-  const note=mk('p','muted','This calendar displays existing reservations only. It does not guarantee a free time slot or permit double-booking.');
-  dayList.append(results,note);
-  header.append(previous,monthLabel,next);
-  panel.append(header,grid,dayList);
-  const error=text=>{results.replaceChildren(mk('p','llx-error',text));};
-  async function load(){
-    // Allow a later month selection to supersede an older in-flight response.
-    const serial=++loadSerial;
-    const requestedMonth=month;
-    loading=true;
-    monthLabel.textContent=requestedMonth;
-    grid.replaceChildren(mk('p','muted','Loading authorized reservations…'));
-    try{
-      const start=zonedISO(requestedMonth+'-01');
-      const end=zonedISO(monthMove(requestedMonth,1)+'-01');
-      const [r,f]=await Promise.all([
-        db.from('hoa_facility_bookings').select('id,facility_id,starts_at,ends_at,status,purpose')
-          .eq('subdivision_id',subdivisionId).lt('starts_at',end).gt('ends_at',start)
-          .order('starts_at').limit(300),
-        db.from('hoa_facilities').select('id,name').eq('subdivision_id',subdivisionId).limit(150)
-      ]);
-      if(serial!==loadSerial)return; // Stale response from previous month.
-      if(r.error)throw r.error;
-      if(f.error)throw f.error;
-      records=r.data||[];
-      facilities=new Map((f.data||[]).map(x=>[x.id,x.name]));
-      loadedMonth=requestedMonth;
-      draw();
-    }catch(e){
-      if(serial===loadSerial){grid.replaceChildren();error('Unable to load calendar: '+(e.message||e));}
-    }
-    finally{if(serial===loadSerial)loading=false;}
+  monthLabel.setAttribute('aria-live','polite');
+  const next=mk('button','ll-calendar-nav-button','›');
+  next.type='button';next.setAttribute('aria-label','Next month');
+  const goToday=mk('button','ll-calendar-today','Today');goToday.type='button';
+  navigation.append(previous,monthLabel,next,goToday);
+  top.append(introduction,navigation);
+  const filters=mk('div','ll-calendar-filters');
+  const makeSelect=(label,id)=>{
+    const holder=mk('label','ll-calendar-filter');
+    holder.append(mk('span','',label));
+    const select=mk('select');select.id=id;holder.append(select);filters.append(holder);
+    return select;
+  };
+  const facilitySelect=makeSelect('Facility','llCalendarFacility');
+  const statusSelect=makeSelect('Status','llCalendarStatusFilter');
+  const resetFilters=mk('button','ll-calendar-reset','Clear filters');
+  resetFilters.type='button';
+  const reload=mk('button','ll-calendar-reload','Refresh');reload.type='button';
+  filters.append(resetFilters,reload);
+  const summary=mk('div','ll-calendar-summary');
+  summary.setAttribute('aria-live','polite');
+  const stage=mk('div','ll-calendar-stage');
+  const left=mk('section','ll-calendar-month-card');
+  const monthHead=mk('div','ll-calendar-month-head');
+  const monthSubtitle=mk('p','muted','Select any date to review reservations');
+  const legend=mk('div','ll-calendar-legend');
+  for(const [key,label] of [
+    ['approved','Approved'],['pending','Pending'],
+    ['inactive','Cancelled / rejected'],['other','Other']
+  ]){
+    const item=mk('span','ll-calendar-legend-item');
+    item.append(mk('i','ll-calendar-dot ll-calendar-dot-'+key),mk('span','',label));
+    legend.append(item);
   }
-  function draw(){
-    monthLabel.textContent=new Date(zonedISO(month+'-01')).toLocaleDateString('en-PH',{
-      timeZone:'Asia/Manila',month:'long',year:'numeric'
-    });
+  monthHead.append(monthSubtitle,legend);
+  const grid=mk('div','ll-facilities-calendar-grid');
+  grid.setAttribute('role','group');grid.setAttribute('aria-label','Facility reservations by date');
+  const info=mk('p','ll-calendar-info');
+  left.append(monthHead,grid,info);
+  const right=mk('aside','ll-calendar-day-card');
+  const dayHeader=mk('div','ll-calendar-day-heading');
+  const dayDate=mk('h4','');
+  const dayCount=mk('span','ll-calendar-day-count');
+  dayHeader.append(dayDate,dayCount);
+  const dayList=mk('div','ll-facilities-day-list');
+  const bookingsLink=mk('button','ll-calendar-view-bookings','Open Booking Management');
+  bookingsLink.type='button';
+  bookingsLink.addEventListener('click',()=>{
+    const target=panel.parentElement?.querySelector('[data-facilities-tab="bookings"]');
+    if(target)target.click();
+  });
+  right.append(dayHeader,dayList,bookingsLink);
+  stage.append(left,right);
+  const disclaimer=mk('p','ll-calendar-disclaimer',
+    'Shows existing authorized bookings only. Empty dates do not guarantee availability. New reservations and conflict checks must use the approved server workflow.');
+  ui.append(top,filters,summary,stage,disclaimer);
+  panel.append(ui);
+  function option(select,value,text){
+    const o=mk('option','',text);o.value=value;select.append(o);
+  }
+  function updateOptions(){
+    const pickedFacility=facilityFilter,pickedStatus=statusFilter;
+    facilitySelect.replaceChildren();option(facilitySelect,'all','All facilities');
+    for(const [id,name] of [...facilities.entries()].sort((a,b)=>a[1].localeCompare(b[1])))
+      option(facilitySelect,String(id),name);
+    if(![...facilitySelect.options].some(o=>o.value===pickedFacility))facilityFilter='all';
+    facilitySelect.value=facilityFilter;
+    statusSelect.replaceChildren();option(statusSelect,'all','All statuses');
+    const statuses=[...new Set(records.map(b=>String(b.status||'Unknown')))]
+      .sort((a,b)=>a.localeCompare(b));
+    for(const status of statuses)option(statusSelect,status,labelStatus(status));
+    if(![...statusSelect.options].some(o=>o.value===pickedStatus))statusFilter='all';
+    statusSelect.value=statusFilter;
+  }
+  function updateSummary(items){
+    summary.replaceChildren();
+    const numbers=[
+      [items.length,'Recorded bookings'],
+      [items.filter(b=>statusGroup(b.status)==='approved').length,'Approved'],
+      [items.filter(b=>statusGroup(b.status)==='pending').length,'Pending']
+    ];
+    for(const [count,label] of numbers){
+      const metric=mk('div','ll-calendar-metric');
+      metric.append(mk('strong','',String(count)),mk('span','',label));
+      summary.append(metric);
+    }
+  }
+  function draw({focusDay=false}={}){
+    if(loadedMonth!==month)return;
+    monthLabel.textContent=labelMonth(month);
+    monthLabel.setAttribute('aria-label','Viewing '+labelMonth(month));
+    const items=visible();
+    updateSummary(items);
     grid.replaceChildren();
-    for(const label of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])grid.append(mk('span','ll-facilities-weekday',label));
+    for(const text of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']){
+      const item=mk('span','ll-facilities-weekday',text);
+      item.setAttribute('aria-hidden','true');grid.append(item);
+    }
     const [year,mon]=month.split('-').map(Number);
     const first=new Date(Date.UTC(year,mon-1,1)).getUTCDay();
-    const numDays=new Date(Date.UTC(year,mon,0)).getUTCDate();
-    for(let pad=0;pad<first;pad++)grid.append(mk('span','ll-facilities-empty-day'));
-    for(let d=1;d<=numDays;d++){
-      const date=month+'-'+String(d).padStart(2,'0');
-      const bookings=records.filter(row=>
-        datePH(row.starts_at)<=date&&
-        datePH(new Date(new Date(row.ends_at).getTime()-1000))>=date);
-      const b=mk('button','ll-facilities-day'+(bookings.length?' has-reservations':'')+(date===selected?' is-selected':''),String(d));
-      b.type='button';b.setAttribute('aria-label',date+' — '+bookings.length+' recorded reservations');
-      b.setAttribute('aria-pressed',String(date===selected));
-      if(bookings.length)b.append(mk('small','',String(bookings.length)));
-      b.addEventListener('click',()=>{selected=date;draw();});
-      grid.append(b);
+    const days=new Date(Date.UTC(year,mon,0)).getUTCDate();
+    const totalCells=Math.ceil((first+days)/7)*7;
+    for(let index=0;index<totalCells;index++){
+      const n=index-first+1;
+      if(n<1||n>days){
+        const blank=mk('span','ll-facilities-empty-day');
+        blank.setAttribute('aria-hidden','true');grid.append(blank);continue;
+      }
+      const day=month+'-'+String(n).padStart(2,'0');
+      const bookings=items.filter(b=>inDay(b,day));
+      const button=mk('button','ll-facilities-day',String(n));
+      button.type='button';button.dataset.date=day;
+      if(day===today)button.classList.add('is-today');
+      if(day===selected)button.classList.add('is-selected');
+      if(bookings.length)button.classList.add('has-reservations');
+      button.setAttribute('aria-pressed',String(day===selected));
+      const counts=[...new Set(bookings.map(b=>statusGroup(b.status)))];
+      button.setAttribute('aria-label',
+        displayDay(day)+': '+bookings.length+' recorded booking'+(bookings.length===1?'':'s'));
+      const number=mk('span','ll-calendar-date-number',String(n));
+      button.replaceChildren(number);
+      if(bookings.length){
+        button.append(mk('span','ll-calendar-booking-count',String(bookings.length)));
+        const dots=mk('span','ll-calendar-day-dots');
+        for(const kind of counts.slice(0,3))
+          dots.append(mk('i','ll-calendar-dot ll-calendar-dot-'+kind));
+        button.append(dots);
+      }
+      button.addEventListener('click',()=>{selected=day;draw();});
+      button.addEventListener('keydown',event=>{
+        const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+        if(step===undefined)return;
+        event.preventDefault();
+        const value=new Date(day+'T12:00:00+08:00');
+        value.setUTCDate(value.getUTCDate()+step);
+        const destination=datePH(value);
+        selected=destination;
+        if(destination.slice(0,7)!==month){
+          month=destination.slice(0,7);load({focusDay:true});
+        }else draw({focusDay:true});
+      });
+      grid.append(button);
     }
-    results.replaceChildren();
-    const todays=records.filter(row=>datePH(row.starts_at)<=selected&&
-      datePH(new Date(new Date(row.ends_at).getTime()-1000))>=selected);
-    if(!todays.length)results.append(mk('p','muted','No reservations recorded for this date.'));
-    else for(const x of todays){
-      const item=mk('div','ll-facilities-reservation');
-      item.append(mk('strong','',facilities.get(x.facility_id)||'Facility'),
-        mk('span','',fmtPH(x.starts_at)+' – '+fmtPH(x.ends_at)),
-        mk('small','',String(x.status||'Unknown')+' · '+String(x.purpose||'')));
-      results.append(item);
+    dayDate.textContent=displayDay(selected);
+    const selectedBookings=items.filter(b=>inDay(b,selected))
+      .sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+    dayCount.textContent=selectedBookings.length+' booking'+(selectedBookings.length===1?'':'s');
+    dayList.replaceChildren();
+    if(!selectedBookings.length){
+      const empty=mk('div','ll-calendar-empty');
+      empty.append(mk('strong','','No recorded bookings'),
+        mk('p','','No matching reservations for this date. This does not confirm availability.'));
+      dayList.append(empty);
+    }else{
+      for(const booking of selectedBookings){
+        const record=mk('article','ll-facilities-reservation');
+        const recordTop=mk('div','ll-facilities-reservation-top');
+        const category=statusGroup(booking.status);
+        const tag=mk('span','ll-calendar-status ll-calendar-status-'+category,
+          labelStatus(booking.status));
+        recordTop.append(mk('strong','',facilities.get(booking.facility_id)||'Facility'),tag);
+        const times=mk('p','ll-calendar-times');
+        times.textContent=fmtPH(booking.starts_at)+' – '+fmtPH(booking.ends_at);
+        record.append(recordTop,times);
+        if(booking.purpose)record.append(mk('p','ll-calendar-purpose',booking.purpose));
+        dayList.append(record);
+      }
     }
-    if(records.length>=300)results.append(mk('p','llx-error','Calendar reached the 300-record display limit. It may be incomplete.'));
+    if(records.length>=300){
+      info.textContent='Showing the first 300 matching monthly booking records. This calendar may be incomplete.';
+      info.classList.add('is-warning');
+    }else{
+      info.textContent='Booking counts reflect the current filters and authorized records.';
+      info.classList.remove('is-warning');
+    }
+    if(focusDay)grid.querySelector('[data-date="'+selected+'"]')?.focus();
   }
-  previous.addEventListener('click',()=>{month=monthMove(month,-1);selected=month+'-01';load();});
-  next.addEventListener('click',()=>{month=monthMove(month,1);selected=month+'-01';load();});
-  return {load,show:()=>{if(month!==loadedMonth)load();else draw();}};
+  async function load({focusDay=false}={}){
+    const token=++loadSerial,requestedMonth=month;
+    loading=true;reload.disabled=true;
+    monthLabel.textContent=labelMonth(requestedMonth);
+    summary.replaceChildren();
+    grid.replaceChildren(mk('p','ll-calendar-loading','Loading booking calendar…'));
+    dayList.replaceChildren(mk('p','ll-calendar-loading','Loading reservations…'));
+    try{
+      const from=zonedISO(requestedMonth+'-01');
+      const to=zonedISO(monthMove(requestedMonth,1)+'-01');
+      const [result,facilityResult]=await Promise.all([
+        db.from('hoa_facility_bookings')
+          .select('id,facility_id,starts_at,ends_at,status,purpose')
+          .eq('subdivision_id',subdivisionId)
+          .lt('starts_at',to).gt('ends_at',from)
+          .order('starts_at').limit(300),
+        db.from('hoa_facilities')
+          .select('id,name').eq('subdivision_id',subdivisionId).limit(150)
+      ]);
+      if(token!==loadSerial)return;
+      if(result.error)throw result.error;
+      if(facilityResult.error)throw facilityResult.error;
+      records=result.data||[];
+      facilities=new Map((facilityResult.data||[]).map(f=>[f.id,f.name]));
+      loadedMonth=requestedMonth;
+      updateOptions();draw({focusDay});
+    }catch(error){
+      if(token!==loadSerial)return;
+      loadedMonth='';
+      summary.replaceChildren();
+      grid.replaceChildren();
+      const alert=mk('div','ll-calendar-error');
+      alert.setAttribute('role','alert');
+      alert.append(mk('strong','','Could not load booking calendar'),
+        mk('p','',error?.message||'Please check your connection and try again.'));
+      const retry=mk('button','secondary','Try again');retry.type='button';
+      retry.addEventListener('click',()=>load());
+      alert.append(retry);grid.append(alert);
+      dayList.replaceChildren(mk('p','muted','Reservations are unavailable until the calendar loads.'));
+      info.textContent='';
+    }finally{
+      if(token===loadSerial){loading=false;reload.disabled=false;}
+    }
+  }
+  function changeMonth(delta){
+    month=monthMove(month,delta);
+    selected=month+'-01';load();
+  }
+  previous.addEventListener('click',()=>changeMonth(-1));
+  next.addEventListener('click',()=>changeMonth(1));
+  goToday.addEventListener('click',()=>{
+    const now=datePH(new Date());
+    selected=now;month=now.slice(0,7);
+    if(loadedMonth===month&&!loading)draw({focusDay:true});
+    else load({focusDay:true});
+  });
+  facilitySelect.addEventListener('change',()=>{facilityFilter=facilitySelect.value;draw();});
+  statusSelect.addEventListener('change',()=>{statusFilter=statusSelect.value;draw();});
+  resetFilters.addEventListener('click',()=>{
+    facilityFilter='all';statusFilter='all';
+    facilitySelect.value=facilityFilter;statusSelect.value=statusFilter;
+    draw();
+  });
+  reload.addEventListener('click',()=>load());
+  return {load,show:()=>{
+    if(loadedMonth!==month&&!loading)load();
+    else if(loadedMonth===month)draw();
+  }};
 }
+
 export async function renderFacilitiesBookings({
   db,root,subdivisionId,renderLegacy,renderAmenity
 }){
