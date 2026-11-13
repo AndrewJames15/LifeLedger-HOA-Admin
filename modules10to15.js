@@ -19,7 +19,8 @@ const confirmAction=(message)=>window.confirm(message);
 const showError=(root,e)=>{const msg=el('p',`Unable to load this module: ${e?.message||e}`,'llx-error');root.append(msg);};
 
 export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
- root.replaceChildren(el('h2','Announcements & Archive'),el('p','Published notices are visible only within their dates. Expired notices are hidden from residents on the database side.','muted'));
+ root.replaceChildren(el('h2','Announcement Management'),el('p','Create, schedule, review, archive, restore and repost HOA notices in one workspace. Visibility is enforced by existing server policies.','muted'));
+ const activeTab=window.LLAnnouncementTab||'active';
  const create=card('Publish or Schedule Notice');
  const title=input('Title','text','',{required:true,maxLength:150});
  const body=input('Announcement text','textarea','',{required:true,maxLength:6000});
@@ -46,9 +47,35 @@ export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
  try{
   const rows=await read(db.from('hoa_announcements').select('id,title,body,status,priority,published_at,expires_at,archived_at')
    .eq('subdivision_id',subdivisionId).order('published_at',{ascending:false}).limit(200));
-  for(const heading of ['Published & Scheduled','Archive']){
-   const list=card(heading);const archive=heading==='Archive';
-   const items=rows.filter(x=>archive?(x.status==='archived'||(x.expires_at&&new Date(x.expires_at)<=new Date())):x.status!=='archived'&&(!x.expires_at||new Date(x.expires_at)>new Date()));
+  const tabs=el('div',null,'llx-actions ll-announcement-tabs');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Announcement status');
+  const tabOptions=[['active','Active'],['scheduled','Scheduled'],['archived','Archived'],['all','All']];
+  for(const [key,label] of tabOptions){
+   const tab=button(label,async()=>{
+    window.LLAnnouncementTab=key;
+    await renderAnnouncementLifecycle({db,root,subdivisionId});
+   });
+   tab.setAttribute('aria-pressed',String(activeTab===key));
+   if(activeTab===key)tab.classList.add('ll-announcement-selected');
+   tabs.append(tab);
+  }
+  root.append(tabs);
+  {
+   const list=card(tabOptions.find(([key])=>key===activeTab)?.[1]||'Announcements');
+   const now=Date.now();
+   const items=rows.filter(x=>{
+    const expired=!!x.expires_at&&new Date(x.expires_at).getTime()<=now;
+    const archived=x.status==='archived'||expired;
+    const scheduled=!archived&&(x.status==='scheduled'||(x.published_at&&new Date(x.published_at).getTime()>now));
+    const active=!archived&&!scheduled;
+    if(activeTab==='archived')return archived;
+    if(activeTab==='scheduled')return scheduled;
+    if(activeTab==='active')return active;
+    return true;
+   });
+   const archive=activeTab==='archived';
+   const summary=el('p',items.length+' announcement(s) in this view.','muted');
+   list.append(summary);
    if(!items.length)list.append(el('p','No matching announcements.','muted'));
    for(const x of items){const item=el('article',null,'llx-item');item.append(el('strong',x.title),el('p',`Published: ${format(x.published_at)} · Expires: ${format(x.expires_at)} · ${x.status}`,'muted'),el('p',x.body));
     const change=async(action,expiration=null)=>{
@@ -57,7 +84,7 @@ export async function renderAnnouncementLifecycle({db,root,subdivisionId}){
      await renderAnnouncementLifecycle({db,root,subdivisionId});
     };
     const buttons=[];
-    if(archive){buttons.push(button('Repost',async()=>{
+    if(x.status==='archived'||(x.expires_at&&new Date(x.expires_at)<=new Date())){buttons.push(button('Repost',async()=>{
       const at=localISO(todayPH(),'08:00'),until=new Date(new Date(at).getTime()+7*86400000).toISOString();
       await rpc(db,'hoa_announcement_change',{p_action:'repost',p_subdivision:subdivisionId,p_announcement:x.id,p_publish_at:at,p_expires_at:until});
       await renderAnnouncementLifecycle({db,root,subdivisionId});
