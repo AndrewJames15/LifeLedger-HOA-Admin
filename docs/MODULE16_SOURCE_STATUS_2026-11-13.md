@@ -83,7 +83,7 @@ Admin/Secretary RLS and regression of the existing Resident announcement feed.
 - Category, staff/block audience, pinned status, secure attachments, read count,
   and permanent deletion for Announcements are not enabled without the
   relevant verified schema, RLS/RPC, scanning, and separate approvals.
-- B1/B2/B4, C1/C2, D1/D2, E1/E2/E5 remain pending implementation.
+- B1/B2/B4, C1 backend data consolidation and C2 mobile experience, D1/D2, E1/E2/E5 remain pending implementation.
 - E3 Parking record disposition (archive or export) must be chosen by the user
   before retiring anything. E4 Media Library asset reconciliation likewise
   requires inventory and sign-off.
@@ -96,3 +96,44 @@ GitHub source parsing and static matching passed. No real authenticated browser
 session, mobile QA, network-scanner deployment, payment settlement, full RLS
 negative testing, or cross-device synchronization has been verified by these
 commits. No new environment variable was introduced.
+
+
+## New C1 implementation: Facilities & Bookings source consolidation
+
+- Sidebar and module search show one **Facilities & Bookings** route (`services`).
+  Standalone `amenityRentals` navigation is no longer presented.
+- Old `?ll=module&llModule=amenityRentals` URLs and module navigation calls
+  redirect to the canonical `services` route and its Rules & Rates tab.
+- The new `module16-facilities.js` screen provides Overview, Calendar,
+  Bookings, Facilities, Rules & Rates, Payments & Deposits, Inspections, and
+  Maintenance & Reports. The Manila-local calendar displays existing booking
+  records; it **does not** assert or reserve free slots.
+- Legacy maintenance, facility creation and booking approval controls are
+  reused with their original server-side RPC authorization. Optional amenity
+  configuration/approval controls remain the same original workflow. No record
+  is copied, deleted, merged or relabeled in Supabase.
+- Known staging backend 404s for `hoa_amenity_config` and
+  `hoa_amenity_bookings` are surfaced as an explicit configuration-unavailable
+  state on Rules & Rates; the fallback no longer duplicates canonical booking
+  lists. These HTTP failures must still be diagnosed via the read-only schema
+  inventory before proposing a migration.
+- Payments & Deposits and Inspections tabs are read-only explanatory states
+  pending verified atomic deposit/inspection backend support. Do not interpret
+  them as production-ready workflows.
+- The existing Quick Actions and Notification Center are now directed to
+  Bookings or Maintenance & Reports tabs as appropriate.
+
+**Local integration:** GitHub `main.js` is intentionally not modified.
+After protected fast-forward sync, run
+`qa/module16/apply-facilities-merge.ps1` locally. It preserves the 038A V2
+announcement publishing RPC, backs up `main.js`, uses only known routing
+substitutions, and rolls back automatically on syntax-check failure. Re-run
+`qa/module16/phase1-source-smoke.cjs`,
+`qa/module16/phase2-source-smoke.cjs` and
+`qa/module16/facilities-merge-source-smoke.cjs`.
+
+**Still requires a separate approval:** Select one authoritative booking schema,
+map `hoa_facility_bookings` and `hoa_amenity_bookings`, inventory foreign
+keys, identify duplicates, reconcile deposits and transaction ledger rows,
+implement idempotent migration and server-side collision prevention, and test
+Admin/Secretary/Resident RLS. No database migration was made.
