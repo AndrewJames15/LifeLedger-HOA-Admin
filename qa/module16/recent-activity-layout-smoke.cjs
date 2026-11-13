@@ -1,0 +1,21 @@
+/* Module 16 recent-activity layout source smoke. No browser, DB or writes. */
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const js=read('operations-home.js'),css=read('module16-dashboard.css'),html=read('index.html');
+new Function(js);
+assert.match(js,/activity\.classList\.add\('ll-recent-activity-card'\)/,'Activity card class missing');
+assert.match(js,/actions\.classList\.add\('ll-quick-actions-card'\)/,'Quick Actions sizing reference missing');
+assert.match(js,/new ResizeObserver\(syncActivityHeight\)/,'Responsive equal-height sizing missing');
+assert.match(js,/activity\.style\.height=height\+'px'/,'Equal-height assignment missing');
+assert.match(js,/activityFeed\.tabIndex=0/,'Keyboard scrolling not enabled');
+assert.match(css,/\.ll-recent-activity-card #llActivity\s*\{[\s\S]*?overflow-y:auto;/,'Scrollable activity body missing');
+assert.match(css,/@media \(min-width: 701px\)[\s\S]*?grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/,'Desktop two-column utility grid missing');
+assert.match(css,/@media \(max-width: 700px\)[\s\S]*?grid-template-columns: minmax\(0,1fr\)/,'Mobile single-column layout missing');
+assert.match(html,/module16-dashboard\.css\?v=m16-activity-scroll-20261113/,'CSS cache version missing');
+assert.match(html,/operations-home\.js\?v=m16-activity-scroll-20261113/,'JS cache version missing');
+console.log('PASS Recent Activity uses scrollable content with keyboard access.');
+console.log('PASS Recent Activity height tracks Quick Actions using ResizeObserver.');
+console.log('PASS Desktop utility row uses two columns and mobile uses one.');
+console.log('PASS Updated assets are cache-busted in index.html.');
+console.log('REQUIRES MANUAL QA: screen-width changes, no-activity empty state, keyboard scroll, and live dashboard.');
