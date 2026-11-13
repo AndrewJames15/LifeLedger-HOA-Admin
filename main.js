@@ -721,18 +721,100 @@ async function visitors(){
  })));
  root.append(E('p','Lists are limited to the latest 150 records. Use exported reports or pagination before relying on counts for compliance or security audits.','muted'));
 }
+// Private visual media for residents and administrators. Requires migration 032 and server-side scanning.
+async function loadVisualMedia(subdivisionId,kind,targetIds){
+ if(!targetIds.length)return {ready:true,rows:[]};
+ const {data,error}=await db.from('hoa_visual_assets').select('id,target_id,object_path,caption,created_at')
+  .eq('subdivision_id',subdivisionId).eq('target_type',kind).in('target_id',targetIds).order('created_at',{ascending:false}).limit(250);
+ if(error)return {ready:false,rows:[],error};
+ return {ready:true,rows:data||[]};
+}
+async function validateVisualImage(file){
+ if(!file||file.size<16||file.size>5*1024*1024)throw new Error('Choose an image smaller than 5 MB.');
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use JPG, PNG or WebP.');
+ const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const png=b.slice(0,8).every((v,i)=>v===[137,80,78,71,13,10,26,10][i]);
+ const jpg=b[0]===255&&b[1]===216&&b[2]===255;
+ const webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';
+ if(!(file.type==='image/png'&&png||file.type==='image/jpeg'&&jpg||file.type==='image/webp'&&webp))
+  throw new Error('The image content does not match its format.');
+}
+async function uploadVisualImage(subdivisionId,kind,targetId,file,caption=''){
+ await validateVisualImage(file);
+ const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+ const path=`${subdivisionId}/${kind}/${targetId}/${crypto.randomUUID()}.${ext}`;
+ const bucket=db.storage.from('hoa-visual-assets');
+ const {error}=await bucket.upload(path,file,{contentType:file.type,upsert:false,cacheControl:'60'});
+ if(error)throw error;
+ const {error:metadataError}=await db.from('hoa_visual_assets').insert({
+  subdivision_id:subdivisionId,target_type:kind,target_id:targetId,object_path:path,
+  caption:caption.trim().slice(0,500),uploaded_by:user.id
+ });
+ if(metadataError){await bucket.remove([path]);throw metadataError;}
+}
+function visualMediaGallery(rows){
+ const grid=E('div',null,'ll-visual-gallery');
+ for(const row of rows){
+  const figure=E('figure',null,'ll-visual-tile'),img=E('img');
+  img.alt=row.caption||'Community photo';img.loading='lazy';img.decoding='async';
+  const caption=E('figcaption',row.caption||'Photo');
+  figure.append(img,caption);grid.append(figure);
+  db.storage.from('hoa-visual-assets').createSignedUrl(row.object_path,300).then(({data,error})=>{
+   if(!error&&data?.signedUrl&&img.isConnected)img.src=data.signedUrl;
+  }).catch(()=>{});
+ }
+ return grid;
+}
+function visualImageField(labelText){
+ const fieldWrap=E('label',null,'ll-visual-upload');
+ fieldWrap.append(E('span',labelText));
+ const file=E('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';
+ const hint=E('small','Recommended: 1600 × 900 px (16:9), JPG/PNG/WebP, max 5 MB. Avoid embedding sensitive information in public notices.','muted');
+ const preview=E('img');preview.className='ll-visual-preview';preview.hidden=true;preview.alt='New image preview';
+ let oldUrl=null;
+ file.addEventListener('change',async()=>{
+  if(oldUrl){URL.revokeObjectURL(oldUrl);oldUrl=null;}
+  preview.hidden=true;preview.removeAttribute('src');
+  const chosen=file.files?.[0];if(!chosen)return;
+  try{await validateVisualImage(chosen);oldUrl=URL.createObjectURL(chosen);preview.src=oldUrl;preview.hidden=false;}
+  catch(err){file.value='';notice(err.message,true);}
+ });
+ fieldWrap.append(file,hint,preview);
+ return {wrap:fieldWrap,input:file};
+}
+
 async function announcements(){
  const id=selectedId();const root=section('HOA announcements','Publish notices to verified residents in this subdivision.');
  const card=makeCard('New announcement');const title=field('Title',{required:true,maxLength:150});
- const body=field('Message',{tag:'textarea',required:true});const form=E('form',null,'stack'),btn=E('button','Publish announcement');btn.type='submit';
- form.append(title.wrap,body.wrap,btn);
+ const body=field('Message',{tag:'textarea',required:true});
+ const visual=visualImageField('Optional announcement cover image');
+ const caption=field('Image description / accessibility text',{maxLength:500});
+ const form=E('form',null,'stack'),btn=E('button','Publish announcement');btn.type='submit';
+ form.append(title.wrap,body.wrap,visual.wrap,caption.wrap,btn);
  form.addEventListener('submit',async ev=>{ev.preventDefault();btn.disabled=true;
-   try{const {error}=await db.from('hoa_announcements').insert({subdivision_id:id,title:title.input.value.trim(),body:body.input.value.trim()});if(error)throw error;
-      await announcements();notice('Announcement published.');}catch(err){notice(err.message,true);}finally{btn.disabled=false;}
+   try{
+    const image=visual.input.files?.[0];
+    if(image)await validateVisualImage(image);
+    const {data,error}=await db.from('hoa_announcements')
+     .insert({subdivision_id:id,title:title.input.value.trim(),body:body.input.value.trim()}).select('id').single();
+    if(error)throw error;
+    if(image){
+     try{await uploadVisualImage(id,'announcement',data.id,image,caption.input.value);}
+     catch(uploadError){await announcements();notice('Announcement published, but image upload failed: '+uploadError.message,true);return;}
+    }
+    await announcements();notice('Announcement published.');
+   }catch(err){notice(err.message,true);}finally{btn.disabled=false;}
  });card.append(form);root.append(card);
  const posts=await query(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',id).order('published_at',{ascending:false}).limit(50));
+ const visuals=await loadVisualMedia(id,'announcement',posts.data.map(p=>p.id));
+ if(!visuals.ready)root.append(E('p','Image gallery requires migration 032 and authorized storage access. Text announcements remain available.','muted'));
  root.append(E('h3','Recent announcements'));
- for(const p of posts.data){const c=makeCard(p.title,`Published ${fmt(p.published_at)}`);c.append(E('p',p.body));root.append(c);}
+ for(const p of posts.data){
+  const c=makeCard(p.title,`Published ${fmt(p.published_at)}`);
+  const photos=visuals.rows.filter(v=>v.target_id===p.id);
+  if(photos.length)c.append(visualMediaGallery(photos));
+  c.append(E('p',p.body));root.append(c);
+ }
  if(!posts.data.length)root.append(E('p','No announcements yet.','muted'));
 }
 async function documents(){
@@ -1387,9 +1469,27 @@ async function hoaServiceAndFacilities(){
   c.append(form);root.append(c);
  }
  root.append(E('h3','Facilities'));
+ const facilityVisuals=await loadVisualMedia(id,'facility',facilities.data.map(f=>f.id));
+ if(!facilityVisuals.ready)root.append(E('p','Facility image gallery requires migration 032. Descriptions and bookings remain accessible.','muted'));
  for(const f of facilities.data){
   const card=makeCard(f.name,`Booking fee: ${money(f.booking_fee)} · ${f.active?'Open for reservation requests':'Unavailable for new bookings'}`);
   card.append(E('p',f.description||'No facility description provided.','muted'));
+  const photos=facilityVisuals.rows.filter(v=>v.target_id===f.id);
+  if(photos.length)card.append(visualMediaGallery(photos));
+  if(isAdmin()&&facilityVisuals.ready){
+   const upload=visualImageField('Add facility photo (1600 × 900 px recommended)');
+   const photoCaption=field('Photo description',{maxLength:500});
+   const form=E('form',null,'stack'),save=E('button','Upload facility photo');
+   save.type='submit';form.append(upload.wrap,photoCaption.wrap,save);
+   form.addEventListener('submit',async ev=>{
+    ev.preventDefault();save.disabled=true;
+    try{const file=upload.input.files?.[0];if(!file)throw new Error('Choose a photo.');
+     await uploadVisualImage(id,'facility',f.id,file,photoCaption.input.value);
+     await openTab('services');notice('Facility photo saved.');
+    }catch(err){notice(err.message,true);}finally{save.disabled=false;}
+   });
+   const editor=E('details');editor.append(E('summary','Add facility photos'),form);card.append(editor);
+  }
   const related=bookings.data.filter(b=>b.facility_id===f.id);
   const details=E('details');details.append(E('summary','View facility information and recent bookings'),
    table(['Date / time','Purpose','Status'],related.map(b=>[`${fmt(b.starts_at)} – ${fmt(b.ends_at)}`,b.purpose||'—',status(b.status)])));
