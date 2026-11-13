@@ -20,17 +20,27 @@ $new = @"
       await renderAnnouncementLifecycle({db,root:el('content'),subdivisionId:selectedId()});
     }
 "@
-if ($original.Contains($new)) {
-  Write-Host 'PASS: Announcement Management integration already applied.' -ForegroundColor Green
-  exit 0
-}
-if (-not $original.Contains($old)) {
+$patched = $original
+if ($patched.Contains($old)) {
+  $patched = $patched.Replace($old,$new)
+} elseif (-not $patched.Contains($new)) {
   throw 'STOP: Expected main.js routing block differs. No changes applied.'
 }
-$patched = $original.Replace($old,$new)
-if ($patched -eq $original) { throw 'STOP: No source changes made.' }
+# Extend the existing read-only announcement query so the Notification Center can
+# filter archived, scheduled, and expired notices correctly. No new write operation.
+$oldQuery = "announcements:(limit=4)=>llRead(db.from('hoa_announcements').select('id,title,body,published_at')"
+$newQuery = "announcements:(limit=4)=>llRead(db.from('hoa_announcements').select('id,title,body,published_at,status,priority,expires_at')"
+if ($patched.Contains($oldQuery)) {
+  $patched = $patched.Replace($oldQuery,$newQuery)
+} elseif (-not $patched.Contains($newQuery)) {
+  throw 'STOP: Announcement read query differs; no changes applied.'
+}
+if ($patched -eq $original) {
+  Write-Host 'PASS: Unified announcement route and eligible-notice read query are already installed.' -ForegroundColor Green
+  exit 0
+}
 if (-not $patched.Contains("rpc('hoa_announcement_change',{p_action:'create'")) {
-  throw 'STOP: Protected announcement RPC would be missing.'
+  throw 'STOP: Protected announcement publishing RPC would be missing.'
 }
 $backupDir = 'C:\LifeLedgerAnnouncement038V2\Backups\Module16-AnnouncementMerge'
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
