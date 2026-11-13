@@ -411,7 +411,13 @@ async function openTab(tab){
     else if(tab==='onSiteBallots'){await onSiteBallots();await paperTallyExtension();}
     else if(tab==='officers')await officers();
     else if(tab==='visitors'){await visitors();await guardAdminExtension();}
-    else if(tab==='announcements')await announcements();
+    else if(tab==='announcements'){
+  await renderAnnouncementLifecycle({
+    db,
+    root:el('content'),
+    subdivisionId:selectedId()
+  });
+}
 
     else if(tab==='announcementArchive'){
       window.LLAnnouncementTab='archived';
@@ -872,7 +878,8 @@ async function loadVisualMedia(subdivisionId,kind,targetIds){
  return {ready:true,rows:data||[]};
 }
 async function validateVisualImage(file){
- if(!file||file.size<16||file.size>5*1024*1024)throw new Error('Choose an image smaller than 5 MB.');
+ if(!file||file.size<16||file.size>25*1024*1024)
+  throw new Error('Choose an image smaller than 25 MB.');
  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use JPG, PNG or WebP.');
  const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
  const png=b.slice(0,8).every((v,i)=>v===[137,80,78,71,13,10,26,10][i]);
@@ -915,7 +922,7 @@ function visualImageField(labelText){
  const fieldWrap=E('label',null,'ll-visual-upload');
  fieldWrap.append(E('span',labelText));
  const file=E('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';
- const hint=E('small','Recommended: 1600 × 900 px (16:9), JPG/PNG/WebP, max 5 MB. Avoid embedding sensitive information in public notices.','muted');
+ const hint=E('small','Recommended: 1600 × 900 px (16:9), JPG/PNG/WebP, max 25 MB. Avoid embedding sensitive information in public notices.','muted');
  const preview=E('img');preview.className='ll-visual-preview';preview.hidden=true;preview.alt='New image preview';
  let oldUrl=null;
  file.addEventListener('change',async()=>{

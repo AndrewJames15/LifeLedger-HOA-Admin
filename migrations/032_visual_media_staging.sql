@@ -73,8 +73,8 @@ with check (
  and object_path like subdivision_id::text||'/'||target_type||'/'||target_id::text||'/%'
 );
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
- values ('hoa-visual-assets','hoa-visual-assets',false,5242880,ARRAY['image/jpeg','image/png','image/webp'])
-on conflict(id) do update set public=false,file_size_limit=5242880,
+ values ('hoa-visual-assets','hoa-visual-assets',false,26214400,ARRAY['image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=false,file_size_limit=26214400,
 allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp'];
 
 -- Storage reads are restricted to media rows that the database explicitly recognizes.
