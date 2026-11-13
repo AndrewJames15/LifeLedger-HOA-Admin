@@ -60,7 +60,7 @@ function splitLegacy(nodes){
 }
 function calendarUI({db,subdivisionId,panel}){
   let month=datePH(new Date()).slice(0,7),selected=datePH(new Date());
-  let loadedMonth='',records=[],facilities=new Map(),loading=false;
+  let loadedMonth='',records=[],facilities=new Map(),loading=false,loadSerial=0;
   const header=mk('div','ll-facilities-cal-nav');
   const previous=mk('button','secondary','Previous Month');previous.type='button';
   const next=mk('button','secondary','Next Month');next.type='button';
@@ -75,27 +75,32 @@ function calendarUI({db,subdivisionId,panel}){
   panel.append(header,grid,dayList);
   const error=text=>{results.replaceChildren(mk('p','llx-error',text));};
   async function load(){
-    if(loading)return;
+    // Allow a later month selection to supersede an older in-flight response.
+    const serial=++loadSerial;
+    const requestedMonth=month;
     loading=true;
-    monthLabel.textContent=month;
+    monthLabel.textContent=requestedMonth;
     grid.replaceChildren(mk('p','muted','Loading authorized reservations…'));
     try{
-      const start=zonedISO(month+'-01');
-      const end=zonedISO(monthMove(month,1)+'-01');
+      const start=zonedISO(requestedMonth+'-01');
+      const end=zonedISO(monthMove(requestedMonth,1)+'-01');
       const [r,f]=await Promise.all([
         db.from('hoa_facility_bookings').select('id,facility_id,starts_at,ends_at,status,purpose')
           .eq('subdivision_id',subdivisionId).lt('starts_at',end).gt('ends_at',start)
           .order('starts_at').limit(300),
         db.from('hoa_facilities').select('id,name').eq('subdivision_id',subdivisionId).limit(150)
       ]);
+      if(serial!==loadSerial)return; // Stale response from previous month.
       if(r.error)throw r.error;
       if(f.error)throw f.error;
       records=r.data||[];
       facilities=new Map((f.data||[]).map(x=>[x.id,x.name]));
-      loadedMonth=month;
+      loadedMonth=requestedMonth;
       draw();
-    }catch(e){grid.replaceChildren();error('Unable to load calendar: '+(e.message||e));}
-    finally{loading=false;}
+    }catch(e){
+      if(serial===loadSerial){grid.replaceChildren();error('Unable to load calendar: '+(e.message||e));}
+    }
+    finally{if(serial===loadSerial)loading=false;}
   }
   function draw(){
     monthLabel.textContent=new Date(zonedISO(month+'-01')).toLocaleDateString('en-PH',{
