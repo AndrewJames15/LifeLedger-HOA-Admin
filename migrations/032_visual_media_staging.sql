@@ -57,8 +57,13 @@ grant execute on function public.hoa_visual_media_target_valid(uuid,text,uuid) t
 
 drop policy if exists hoa_visual_assets_read on public.hoa_visual_assets;
 create policy hoa_visual_assets_read on public.hoa_visual_assets for select to authenticated
-using (scan_status='clean' and public.hoa_visual_media_authorized(subdivision_id,false)
- and public.hoa_visual_media_target_valid(subdivision_id,target_type,target_id));
+using (
+ public.hoa_visual_media_target_valid(subdivision_id,target_type,target_id)
+ and (
+  (scan_status='clean' and public.hoa_visual_media_authorized(subdivision_id,false))
+  or public.hoa_visual_media_authorized(subdivision_id,true)
+ )
+);
 drop policy if exists hoa_visual_assets_write on public.hoa_visual_assets;
 create policy hoa_visual_assets_write on public.hoa_visual_assets for insert to authenticated
 with check (
