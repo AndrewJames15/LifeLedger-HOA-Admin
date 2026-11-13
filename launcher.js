@@ -27,7 +27,7 @@
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
     module('announcements','community','Announcements','Publish HOA notices','bell','messages alerts updates'),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
-    module('services','facilities','Services & Facilities','Maintenance and reservations','calendar','booking pool clubhouse court event repairs schedule'),
+    module('services','facilities','Facilities & Bookings','Maintenance and reservations','calendar','booking pool clubhouse court event repairs schedule'),
     module('payments','finance','HOA Dues','Billing and verified payments','wallet','finance charges payments invoices collection receipts'),
     module('paymentMethods','finance','Payment Methods','Configure official bank and e-wallet QR accounts','wallet','qr gcash maya bank payment account setup',['admin']),
     module('paymentVerification','finance','Payment Verification','Independently verify resident receipt uploads','check','receipt online payment proof approve transfer verification',['admin']),
@@ -204,6 +204,12 @@
     const url=new URL(window.location.href),type=url.searchParams.get('ll');
     if(type==='module'){
       const id=url.searchParams.get('llModule');
+      if(id==='amenityRentals'){
+        window.LLFacilitiesTab='rates';
+        url.searchParams.set('llModule','services');
+        history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+        return {view:'module',module:'services',group:'facilities'};
+      }
       if(moduleById(id))return {view:'module',module:id,group:moduleById(id).group};
     }
     if(type==='group'){
@@ -408,6 +414,10 @@
     }
   }
   function navigate(view,group=null,id=null,push=true){
+    if(view==='module'&&id==='amenityRentals'){
+      window.LLFacilitiesTab='rates';
+      id='services';
+    }
     const available=accessible();
     if(view==='module'){
       const m=available.find(x=>x.id===id);

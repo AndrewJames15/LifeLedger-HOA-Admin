@@ -1,4 +1,9 @@
-import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
+import {
+  renderAnnouncementLifecycle,
+  renderAmenityManagement,
+  renderVehicleSearch,
+  renderMediaReview
+} from './modules10to15.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
@@ -300,7 +305,7 @@ window.LLHomeAPI=Object.freeze({
     .eq('subdivision_id',selectedId()).eq('status','pending')),
  deliveryInside:()=>llCount(db.from('hoa_delivery_trips').select('id',{head:true,count:'exact'})
     .eq('subdivision_id',selectedId()).is('exited_at',null)),
- announcements:(limit=4)=>llRead(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',selectedId()).order('published_at',{ascending:false}).limit(limit)),
+ announcements:(limit=4)=>llRead(db.from('hoa_announcements').select('id,title,body,published_at,status,priority,expires_at').eq('subdivision_id',selectedId()).order('published_at',{ascending:false}).limit(limit)),
  audit:(limit=8)=>{
   if(!isAdmin())return Promise.resolve({rows:[],count:0});
   return llRead(db.from('hoa_audit_log').select('id,action,occurred_at').eq('subdivision_id',selectedId()).order('occurred_at',{ascending:false}).limit(limit));
@@ -399,19 +404,58 @@ async function openTab(tab){
     else if(tab==='officers')await officers();
     else if(tab==='visitors'){await visitors();await guardAdminExtension();}
     else if(tab==='announcements')await announcements();
+
+    else if(tab==='announcementArchive'){
+      window.LLAnnouncementTab='archived';
+      await renderAnnouncementLifecycle({
+        db,
+        root:el('content'),
+        subdivisionId:selectedId()
+      });
+    }
+
+    else if(tab==='amenityRentals'){
+      await renderAmenityManagement({
+        db,
+        root:el('content'),
+        subdivisionId:selectedId()
+      });
+    }
+
+    else if(tab==='vehicleSearch'){
+      await renderVehicleSearch({
+        db,
+        root:el('content'),
+        subdivisionId:selectedId()
+      });
+    }
+
+    else if(tab==='mediaLibrary'){
+      await renderMediaReview({
+        db,
+        root:el('content'),
+        subdivisionId:selectedId()
+      });
+    }
     else if(tab==='documents'){await documents();await documentVerificationExtension();}
     else if(tab==='payments'){await payments();await billingExtension();await renderDeliveryInvoiceLedger({db,subdivisionId:selectedId()});}
     else if(tab==='deliveryPasses')await renderDeliveryAdmin({db,subdivisionId:selectedId(),role:current?.role});
     else if(tab==='paymentMethods'){
-      const {renderPaymentMethods}=await import('./online-payments.js?v=qr-election-20261109');
+      const {renderPaymentMethods}=await import('./online-payments.js?v=m16-finance-review-20261113');
       await renderPaymentMethods({db,subdivisionId:selectedId(),role:current?.role});
     }
     else if(tab==='paymentVerification'){
-      const {renderPaymentVerification}=await import('./online-payments.js?v=qr-election-20261109');
+      const {renderPaymentVerification}=await import('./online-payments.js?v=m16-finance-review-20261113');
       await renderPaymentVerification({db,subdivisionId:selectedId(),role:current?.role});
     }
     else if(tab==='collections')await collections();
-    else if(tab==='services')await hoaServiceAndFacilities();
+    else if(tab==='services'){
+      const {renderFacilitiesBookings}=await import('./module16-facilities.js?v=m16-facilities-20261113');
+      await renderFacilitiesBookings({
+        db,root:el('content'),subdivisionId:selectedId(),
+        renderLegacy:hoaServiceAndFacilities,renderAmenity:renderAmenityManagement
+      });
+    }
     else if(tab==='reports')await reports();
     else if(tab==='audit')await auditTrail();
   }catch(err){root.replaceChildren(E('h2','Unable to load section'));notice(err.message,true);}
@@ -480,6 +524,7 @@ async function auditTrail(){
 }
 
 async function residents(){
+ const {attachRecordCard,openResidentDetails}=await import('./module16-record-details.js?v=m16-records-20261113');
  const id=selectedId();const [people,props,phases]=await Promise.all([
   query(db.from('hoa_memberships').select('id,user_id,full_name,phone,status,property_id,created_at,reviewed_at,verification_note').eq('subdivision_id',id).eq('role','resident').order('created_at',{ascending:false})),
   query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id)),
@@ -488,6 +533,25 @@ async function residents(){
  const locations=new Map(props.data.map(p=>[p.id,`${phases.data.find(f=>f.id===p.phase_id)?.name||'No phase'} · Block ${p.block}, Lot ${p.lot}`]));
  const root=section('Resident verification','Approve residents only after independently checking authorized property/occupancy records and supporting evidence.');
  const allEvidence=await query(db.from('hoa_private_attachments').select('id,object_path,display_name,uploaded_at,reference_id').eq('kind','residency').eq('subdivision_id',id).order('uploaded_at',{ascending:false}).limit(1000));
+ const filterBar=E('div',null,'ll-review-filterbar');
+ const residentSearch=E('input');residentSearch.type='search';
+ residentSearch.placeholder='Search resident name, phase, block or lot';
+ residentSearch.setAttribute('aria-label','Search residents');
+ const residentStatus=E('select');
+ residentStatus.setAttribute('aria-label','Filter resident status');
+ for(const [value,label] of [['all','All statuses'],['pending','Pending'],['active','Active'],['rejected','Rejected']]){
+  const option=E('option',label);option.value=value;residentStatus.append(option);
+ }
+ filterBar.append(residentSearch,residentStatus);root.append(filterBar);
+ const residentCards=[];
+ const filterResidentCards=()=>{
+  const phrase=residentSearch.value.trim().toLocaleLowerCase();
+  for(const item of residentCards)item.card.hidden=
+   (residentStatus.value!=='all'&&item.status!==residentStatus.value)||
+   !!phrase&&!item.search.includes(phrase);
+ };
+ residentSearch.addEventListener('input',filterResidentCards);
+ residentStatus.addEventListener('change',filterResidentCards);
  if(!people.data.length)root.append(E('p','No resident applications.','muted'));
  for(const r of people.data){const c=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
   c.append(E('div',`Status: ${r.status} · Phone: ${r.phone||'not supplied'} · Applied ${fmt(r.created_at)}`,'muted'));
@@ -506,8 +570,19 @@ async function residents(){
     };
     c.append(actions(action('Approve',()=>review('active')),action('Reject',()=>review('rejected'),'danger')));
   }
+  attachRecordCard(c,()=>openResidentDetails({
+   db,subdivisionId:id,userId:user?.id,resident:r,
+   property:props.data.find(p=>p.id===r.property_id)||null,
+   phase:phases.data.find(p=>p.id===props.data.find(x=>x.id===r.property_id)?.phase_id)?.name||null,
+   evidence:allEvidence.data.filter(f=>f.reference_id===r.id)
+  }),'View resident details for '+(r.full_name||'applicant'));
   root.append(c);
+  residentCards.push({
+   card:c,status:r.status,
+   search:((r.full_name||'')+' '+(locations.get(r.property_id)||'')).toLocaleLowerCase()
+  });
  }
+ filterResidentCards();
 }
 async function staff(){
  const id=selectedId();const root=section('Staff & security guards','The admin issues staff invitations. Staff claim them using their confirmed sign-in email.');
@@ -553,6 +628,7 @@ async function staff(){
  }
 }
 async function properties(){
+ const {attachRecordCard,openPropertyDetails,renderPropertyThumbnail}=await import('./module16-record-details.js?v=m16-records-20261113');
  const id=selectedId(),root=section('Subdivision properties','Register phases, blocks, and lots before residents apply for HOA membership.');
  const phases=await query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id).order('name'));
  if(isAdmin()){
@@ -572,7 +648,58 @@ async function properties(){
  }
  const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));
  root.append(E('h3',`Properties (${list.data.length} shown)`));
- root.append(table(['Phase','Block','Lot'],list.data.map(p=>[phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot])));
+ const catalogBar=E('div',null,'ll-review-filterbar');
+ const propSearch=E('input');propSearch.type='search';
+ propSearch.placeholder='Search phase, block or lot';
+ propSearch.setAttribute('aria-label','Search subdivision properties');
+ const phasePick=E('select');
+ phasePick.setAttribute('aria-label','Filter by property phase');
+ const allPhases=E('option','All phases');allPhases.value='all';phasePick.append(allPhases);
+ for(const f of phases.data){
+  const option=E('option',f.name);option.value=f.id;phasePick.append(option);
+ }
+ catalogBar.append(propSearch,phasePick);root.append(catalogBar);
+ const cardGrid=E('div',null,'ll-property-grid');root.append(cardGrid);
+ let indexedPhotos=[];
+ try{
+  const {data,error}=await db.from('hoa_private_attachments')
+   .select('id,kind,reference_id,object_path,display_name')
+   .eq('subdivision_id',id).eq('kind','property').limit(500);
+  if(error)throw error;
+  indexedPhotos=data||[];
+ }catch(error){
+  root.append(E('p','Private property-photo indexing is not enabled for this HOA. Properties remain available without photographs.','muted'));
+ }
+ const propertyCards=[];
+ for(const property of list.data){
+  const title=(phases.data.find(f=>f.id===property.phase_id)?.name||'Phase not recorded')+
+   ' Â· Block '+property.block+' Â· Lot '+property.lot;
+  const c=makeCard(title,'Select to see authorized resident information and exterior reference photographs.');
+  c.classList.add('ll-property-card');
+  const thumbnail=E('div',null,'ll-property-thumbnail-box');c.insertBefore(thumbnail,c.firstChild);
+  const photo=indexedPhotos.find(x=>x.reference_id===property.id);
+  renderPropertyThumbnail({
+   db,host:thumbnail,
+   scope:{subdivisionId:id,userId:user?.id},
+   propertyId:property.id,photo
+  }).catch(()=>{thumbnail.textContent='Property photo unavailable';});
+  attachRecordCard(c,()=>openPropertyDetails({
+   db,subdivisionId:id,userId:user?.id,property,
+   phase:phases.data.find(f=>f.id===property.phase_id)?.name||null
+  }),'View property details for '+title);
+  cardGrid.append(c);
+  propertyCards.push({card:c,phase:String(property.phase_id||''),
+   search:title.toLocaleLowerCase()});
+ }
+ const applyPropertyFilters=()=>{
+  const queryText=propSearch.value.trim().toLocaleLowerCase();
+  for(const item of propertyCards)item.card.hidden=
+   (phasePick.value!=='all'&&item.phase!==phasePick.value)||
+   !!queryText&&!item.search.includes(queryText);
+ };
+ propSearch.addEventListener('input',applyPropertyFilters);
+ phasePick.addEventListener('change',applyPropertyFilters);
+ root.append(E('p','Property photos are private HOA staff references. Uploading new photographs requires an approved, scanned and audited property-photo backend; no insecure direct upload is enabled.','muted'));
 }
 async function trucks(){
  const id=selectedId(),root=section('Permanent truck QR credentials','Each registered truck has one QR credential valid indefinitely, unless revoked or replaced by the admin. Guards must verify the physical truck.');
@@ -603,6 +730,7 @@ async function trucks(){
  root.append(table(['Truck','Entered','Exit'],visits.data.map(v=>[list.data.find(t=>t.id===v.truck_id)?.plate_number||v.truck_id.slice(0,8),fmt(v.entered_at),fmt(v.exited_at)])));
 }
 async function vehicles(){
+ const {attachRecordCard,openVehicleDetails}=await import('./module16-record-details.js?v=m16-records-20261113');
  const id=selectedId();
  const root=section('Resident vehicles & HOA stickers',
   'Applicants must be verified HOA residents. Admin/secretary review applications and sticker payments; only admins issue or revoke physical sticker credentials.');
@@ -637,7 +765,12 @@ async function vehicles(){
      try{await rpc('hoa_review_vehicle',{p_vehicle:v.id,p_approve:approved,p_note:note.input.value.trim(),p_fee:approved?Number(fee.input.value):0});await vehicles();notice(approved?'Vehicle approved. Verify any sticker fee before issuing.':'Application rejected with a reason.');}
      catch(err){notice(err.message,true);}finally{approve.disabled=reject.disabled=false;}}
    form.addEventListener('submit',e=>{e.preventDefault();review(true);});
-   reject.addEventListener('click',()=>review(false));card.append(form);root.append(card);
+   reject.addEventListener('click',()=>review(false));card.append(form);
+   attachRecordCard(card,()=>openVehicleDetails({
+    db,subdivisionId:id,userId:user?.id,vehicle:v,address:address(v),
+    evidence:evidence.data.filter(f=>f.reference_id===v.id)
+   }),'View vehicle registration '+v.plate_number);
+   root.append(card);
  }
  if(!pending.length)root.append(E('p','No new applications awaiting verification.','muted'));
  root.append(E('h3',`Sticker payments awaiting verification (${pendingPayment.length})`));
@@ -651,12 +784,21 @@ async function vehicles(){
    const no=action('Reject payment claim',async()=>{
      if(note.input.value.trim().length<10)throw new Error('Explain rejection in at least 10 characters.');
      await rpc('hoa_review_vehicle_payment',{p_vehicle:v.id,p_approved:false,p_note:note.input.value});await vehicles();notice('Payment claim rejected. Resident may resubmit.');
-   },'danger');card.append(note.wrap,actions(yes,no));root.append(card);
+   },'danger');card.append(note.wrap,actions(yes,no));
+   attachRecordCard(card,()=>openVehicleDetails({
+    db,subdivisionId:id,userId:user?.id,vehicle:v,address:address(v),
+    evidence:evidence.data.filter(f=>f.reference_id===v.id)
+   }),'View vehicle payment details '+v.plate_number);
+   root.append(card);
  }
  if(!pendingPayment.length)root.append(E('p','No sticker payments awaiting review.','muted'));
  root.append(E('h3',`Vehicle registry (${registered.data.length} shown)`));
  root.append(table(['Vehicle & address','Applicant','Application','Sticker payment','Physical sticker','Actions'],registered.data.map(v=>{
    const s=stickerByVehicle.get(v.id),controls=actions();
+   controls.append(action('View details',()=>openVehicleDetails({
+    db,subdivisionId:id,userId:user?.id,vehicle:v,address:address(v),
+    evidence:evidence.data.filter(f=>f.reference_id===v.id)
+   }),'outline'));
    if(isAdmin()&&v.status==='approved'&&(v.fee_amount===0||v.payment_status==='verified')&&(!s||s.revoked_at)){
      const validity=E('select');
      for(const [days,label] of [['','Permanent until revoked'],['365','1 year'],['730','2 years']]){
@@ -790,27 +932,20 @@ function visualImageField(labelText){
 async function announcements(){
  const id=selectedId();const root=section('HOA announcements','Publish notices to verified residents in this subdivision.');
  const card=makeCard('New announcement');const title=field('Title',{required:true,maxLength:150});
- const body=field('Message',{tag:'textarea',required:true});
- const visual=visualImageField('Optional announcement cover image');
- const caption=field('Image description / accessibility text',{maxLength:500});
- const form=E('form',null,'stack'),btn=E('button','Publish announcement');btn.type='submit';
- form.append(title.wrap,body.wrap,visual.wrap,caption.wrap,btn);
- form.addEventListener('submit',async ev=>{ev.preventDefault();btn.disabled=true;
+ const body=field('Message',{tag:'textarea',required:true});const form=E('form',null,'stack'),btn=E('button','Publish announcement');btn.type='submit';
+ // Module 12: preserve this familiar form while using the same audited RPC as Archive.
+ // The server validates role, subdivision, lengths, publication time, and audit history.
+ title.input.minLength=5;body.input.minLength=5;body.input.maxLength=6000;
+ form.append(title.wrap,body.wrap,actions(btn));
+ form.addEventListener('submit',async ev=>{ev.preventDefault();if(btn.disabled)return;
+   const announcementTitle=title.input.value.trim(),announcementBody=body.input.value.trim();
+   if(announcementTitle.length<5||announcementTitle.length>150||announcementBody.length<5||announcementBody.length>6000){
+     notice('Use a title of 5–150 characters and a message of 5–6000 characters.',true);return;
+   }
+   btn.disabled=true;
    try{
-    const image=visual.input.files?.[0];
-    if(image){
-     await validateVisualImage(image);
-     const {error:mediaError}=await db.from('hoa_visual_assets').select('id').limit(1);
-     if(mediaError)throw new Error('Announcement images are not configured yet. Apply and test migration 032 before publishing with an image.');
-    }
-    const {data,error}=await db.from('hoa_announcements')
-     .insert({subdivision_id:id,title:title.input.value.trim(),body:body.input.value.trim()}).select('id').single();
-    if(error)throw error;
-    if(image){
-     try{await uploadVisualImage(id,'announcement',data.id,image,caption.input.value);}
-     catch(uploadError){await announcements();notice('Announcement published, but image upload failed: '+uploadError.message,true);return;}
-    }
-    await announcements();notice(image?'Announcement published. Image submitted for safety review.':'Announcement published.');
+     await rpc('hoa_announcement_change',{p_action:'create',p_subdivision:id,p_title:announcementTitle,p_body:announcementBody});
+     await announcements();notice('Announcement published and recorded in the audit log.');
    }catch(err){notice(err.message,true);}finally{btn.disabled=false;}
  });card.append(form);root.append(card);
  const posts=await query(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',id).order('published_at',{ascending:false}).limit(50));
@@ -977,6 +1112,28 @@ async function payments(){
  root.append(E('h3','Payment claims requiring verification'));
  for(const claim of claims.data){const c=makeCard(`Reference: ${claim.reference}`,`Submitted ${fmt(claim.created_at)} · Charge: ${claim.charge_id.slice(0,8)}…`);
   c.append(status(claim.status));if(claim.review_note)c.append(E('p',claim.review_note,'muted'));
+  // Only Admins can open scoped resident/charge information.
+  // The original manual claim review actions are untouched.
+  if(isAdmin()){
+    const viewResident=async()=>{
+      const {openManualFinanceClaim}=await import('./finance-resident-detail.js?v=m16-finance-20261113');
+      await openManualFinanceClaim({db,subdivisionId:id,claim,userId:user?.id});
+    };
+    c.classList.add('ll-finance-manual-claim-card');
+    c.tabIndex=0;
+    c.setAttribute('role','group');
+    c.setAttribute('aria-label','Payment claim review: '+claim.reference);
+    c.append(action('View resident and property details',viewResident,'outline'));
+    c.addEventListener('click',ev=>{
+      if(ev.target.closest('button,a,input,select,textarea'))return;
+      viewResident().catch(()=>notice('Unable to open resident details. Check your HOA access.',true));
+    });
+    c.addEventListener('keydown',ev=>{
+      if(ev.target!==c || (ev.key!=='Enter'&&ev.key!==' '))return;
+      ev.preventDefault();
+      viewResident().catch(()=>notice('Unable to open resident details. Check your HOA access.',true));
+    });
+  }
   if(claim.status==='pending')c.append(actions(action('Approve payment',async()=>{
     if(!confirm('Have you independently verified receipt of funds in the HOA account?'))return;
     const note=prompt('Record bank/ledger verification details (avoid sensitive account numbers):');if(note===null)return;
@@ -1403,6 +1560,7 @@ async function billingExtension(){
 }
 
 async function hoaServiceAndFacilities(){
+ const {attachRecordCard,openMaintenanceDetails}=await import('./module16-record-details.js?v=m16-records-20261113');
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
  const [tickets,facilities,bookings]=await Promise.all([
   query(db.from('hoa_service_tickets').select('id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
@@ -1465,7 +1623,12 @@ async function hoaServiceAndFacilities(){
    const priority=prompt('Priority: low, normal, high or urgent',t.priority);if(priority===null)return;
    const note=prompt('Review note (5+ characters)');if(note===null)return;
    await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await openTab('services');notice('Ticket updated.');
-  }));root.append(c);
+  }));
+  attachRecordCard(c,()=>openMaintenanceDetails({
+   db,subdivisionId:id,userId:user?.id,ticket:t,
+   evidence:evidence.data.filter(f=>f.reference_id===t.id)
+  }),'View maintenance report '+t.title);
+  root.append(c);
  }
  if(!tickets.data.length)root.append(E('p','No maintenance or complaint tickets.','muted'));
  if(isAdmin()){
