@@ -148,6 +148,15 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
  const root=$('content');root.replaceChildren();header(root,'Payment Verification',
   'Review transfer proofs against the official HOA bank ledger. A screenshot or reference is not proof of funds.');
  if(role!=='admin'){root.append(el('p','muted','Online payment verification requires an authorized HOA administrator with MFA.'));return;}
+ const initialReviewer=window.LLHomeAPI?.context?.()?.userId||null;
+ const contextValid=()=>{
+  const ctx=window.LLHomeAPI?.context?.();
+  return !!ctx&&ctx.userId===initialReviewer&&ctx.role==='admin'&&
+   ctx.subdivisionId===subdivisionId&&$('app')?.hidden!==true;
+ };
+ if(!initialReviewer||!contextValid()){
+  root.append(el('p','ll-online-error','Unable to verify the current Admin HOA context.'));return;
+ }
  const toolbar=el('div','ll-online-toolbar'),status=select('status',
  [['pending','Pending'],['needs_resubmission','Needs resubmission'],['approved','Approved'],['rejected','Rejected'],['cancelled','Cancelled'],['all','All']],'pending');
  const find=input('query','search','',{placeholder:'Filter current page by sender / reference'});
@@ -162,17 +171,18 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
    .select('id,charge_id,property_id,submitted_by,method_snapshot,paid_amount,requested_amount,bank_reference,sender_name,paid_at,status,review_note,canonical_claim_id,created_at,submitted_at,reviewed_at,reviewed_by', {count:'exact'})
    .eq('subdivision_id',subdivisionId).order('created_at',{ascending:false}).range(page*25,page*25+24);
   if(status.value!=='all')q=q.eq('status',status.value);
-  const res=await read(q);rows=res.rows;total=res.count;draw();
+  const res=await read(q);if(!contextValid())return;
+  rows=res.rows;total=res.count;draw();
   previous.disabled=page===0;next.disabled=25*(page+1)>=total;
   const {count,error}=await db.from('hoa_online_payment_submissions').select('id',{count:'exact',head:true}).eq('subdivision_id',subdivisionId).eq('status','pending');
-  if(!error){window.LLHomeBadgeCounts={...(window.LLHomeBadgeCounts||{}),paymentVerification:count||0};document.dispatchEvent(new Event('ll:home-badges'));}
+  if(!error&&contextValid()){window.LLHomeBadgeCounts={...(window.LLHomeBadgeCounts||{}),paymentVerification:count||0};document.dispatchEvent(new Event('ll:home-badges'));}
   }catch(e){failure(list,e,refresh);}}
  function exportRows(){const selected=filtered();exportCSV('hoa-online-payment-review.csv',[
   ['ID','Submitted','Status','Sender','Reference','Method','Amount'],
   ...selected.map(s=>[s.id,manila(s.submitted_at),s.status,s.sender_name,s.bank_reference,s.method_snapshot?.name,pesos(s.paid_amount)])
  ]);}
  function filtered(){const q=find.value.trim().toLowerCase();return rows.filter(r=>!q||[r.bank_reference,r.sender_name,r.method_snapshot?.name,r.id].some(v=>String(v||'').toLowerCase().includes(q)));}
- function draw(){list.replaceChildren();const found=filtered();if(!found.length){list.append(el('p','ll-online-empty','No online submissions for this filter.'));return;}
+ function draw(){if(!contextValid())return;list.replaceChildren();const found=filtered();if(!found.length){list.append(el('p','ll-online-empty','No online submissions for this filter.'));return;}
   const cards=el('div','ll-finance-submission-grid');list.append(cards);
   for(const s of found){
    // Entire card is a keyboard-accessible button; private identity/receipt rows
@@ -304,7 +314,8 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
     const path=String(file.object_path||'');
     const filename=String(file.filename||'Receipt attachment');
     item.append(el('strong','',filename));
-    if(!path.startsWith(expectedPrefix)||!(/\.(?:pdf|png|jpe?g)$/i).test(path)){
+    const basename=path.startsWith(expectedPrefix)?path.slice(expectedPrefix.length):'';
+    if(!(/^[A-Za-z0-9_-]{1,140}\.(?:pdf|png|jpe?g)$/i).test(basename)){
      item.append(el('p','ll-finance-link-warning',
        'Evidence path or format does not match this HOA submission. Review required.'));
      evidence.append(item);continue;
