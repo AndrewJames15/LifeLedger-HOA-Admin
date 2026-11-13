@@ -236,6 +236,8 @@
     const more=e('button','ll-text-link','View more');more.type='button';more.id='llMoreAlerts';
     alertFooter.append(more);alerts.append(alertFooter);
     side.append(alerts);
+    // Module 16: retain legacy alert DOM for compatibility, but present one header drawer.
+    alerts.hidden=true;
 
     const attention=card('Needs attention','llAttention');
     side.append(attention);
@@ -244,6 +246,8 @@
     utility.append(actions);
     const announcements=card('Latest announcements','llAnnouncements');
     utility.append(announcements);
+    // Announcement records remain available in their existing module; no duplicate dashboard feed.
+    announcements.hidden=true;
     const activity=card('Recent activity','llActivity');
     utility.append(activity);
     $('llQuickActions').replaceChildren();
@@ -255,6 +259,8 @@
       card('Facility bookings','llFacilityUsage','ll-chart-card'),
       card('Maintenance by status','llMaintenanceStatus','ll-chart-card')
     );
+    $('llFacilityUsage').closest('.ll-ops-card').hidden=true;
+    $('llMaintenanceStatus').closest('.ll-ops-card').hidden=true;
     $('llAlertFilter').addEventListener('change',ev=>{notificationFilter=ev.target.value;notificationPage=0;drawAlerts();});
     $('llReadAll').addEventListener('click',()=>{for(const n of notifications)readKeys.add(n.id);storeReads();drawAlerts();});
     $('llMoreAlerts').addEventListener('click',()=>{notificationPage++;drawAlerts();});
@@ -264,10 +270,10 @@
     bell.type='button';bell.id='llNotifyBell';bell.hidden=true;
     bell.setAttribute('aria-label','Open operations notifications');
     bell.append(icon('bell'),e('span','ll-bell-number','0'));
-    bell.addEventListener('click',()=>{
-      window.LLNavigation?.home?.();
-      $('llAlerts')?.closest('.ll-ops-card')?.scrollIntoView({block:'start',behavior:'smooth'});
-    });
+    bell.setAttribute('aria-controls','llM16Panel');
+    bell.setAttribute('aria-haspopup','dialog');
+    bell.setAttribute('aria-expanded','false');
+    bell.addEventListener('click',()=>window.LLModule16Notifications?.toggle?.());
     const header=document.querySelector('.header-controls');
     header?.insertBefore(bell,header.firstChild);
     for(const day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])
@@ -709,7 +715,31 @@
       item.append(content,controls);box.append(item);
     }
     $('llMoreAlerts').hidden=visible.length>=filtered.length;
+    document.dispatchEvent(new CustomEvent('ll:m16-notifications-updated'));
   }
+  // Module 16 adapter: reuse existing authenticated data and server-side payment read RPC.
+  // Other synthesized dashboard alerts still have browser-local read state; this is explicit in the UI.
+  window.LLModule16Bridge=Object.freeze({
+    snapshot:()=>({contextKey,items:notifications.map(n=>({...n,read:readKeys.has(n.id)}))}),
+    markOne:async id=>{
+      const n=notifications.find(item=>item.id===id);
+      if(!n)return false;
+      if(n.onlineNoticeId)await api.markOnlineNotice(n.onlineNoticeId);
+      readKeys.add(n.id);storeReads();drawAlerts();
+      return true;
+    },
+    markAll:async()=>{
+      let succeeded=0;const failed=[];
+      for(const n of notifications.filter(item=>!readKeys.has(item.id))){
+        try{
+          if(n.onlineNoticeId)await api.markOnlineNotice(n.onlineNoticeId);
+          readKeys.add(n.id);succeeded++;
+        }catch(err){failed.push(n.id);}
+      }
+      storeReads();drawAlerts();
+      return {succeeded,failed};
+    }
+  });
   function drawAttention(res){
     const box=$('llAttention');box.replaceChildren();
     const data=[];
