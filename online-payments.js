@@ -192,63 +192,245 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
   list.append(el('p','muted',`Page ${page+1} · ${total} records in this status. Search filters the current 25 results.`));
  }
  async function review(s){
-  const dlg=modal('Payment review — '+s.bank_reference);const grid=el('div','ll-online-review-grid');dlg.append(grid);
-  const info=el('div','ll-online-review-info');grid.append(info);
-  for(const [k,v] of [['Status',s.status],['Paid amount',pesos(s.paid_amount)],
-   ['Original charge',pesos(s.requested_amount)],['Sender',s.sender_name],
-   ['Bank reference',s.bank_reference],['Method',s.method_snapshot?.name],
-   ['Recipient account',s.method_snapshot?.account_name+' · '+s.method_snapshot?.account_number],
-   ['Resident-reported payment time',manila(s.paid_at)],['Submitted',manila(s.submitted_at)],
-   ['Review note',s.review_note||'—']]){
-    const row=el('p','');row.append(el('strong','',k+': '),document.createTextNode(v||'—'));info.append(row);
+  // Claim, resident and private evidence are loaded on-demand only for the
+  // presently authenticated Admin within the same selected HOA.
+  const reviewer=window.LLHomeAPI?.context?.()?.userId||null;
+  assertFinanceReviewer({subdivisionId,userId:reviewer});
+  const dlg=modal('Payment verification — '+String(s.bank_reference||'Claim'));
+  dlg.classList.add('ll-finance-review-modal');
+  const grid=el('div','ll-online-review-grid');dlg.append(grid);
+  const left=el('div','ll-finance-review-column'),right=el('div','ll-finance-review-column');
+  grid.append(left,right);
+  const profile=el('section','ll-online-review-info ll-finance-resident-profile');
+  profile.append(el('p','muted','Loading authorized resident and property information…'));
+  left.append(profile);
+  const info=el('section','ll-online-review-info');
+  info.append(el('h4','','Transfer details'));
+  left.append(info);
+  const account=String(s.method_snapshot?.account_name||'Not provided')+
+    ' · '+String(s.method_snapshot?.account_number||'Not provided');
+  for(const [key,value] of [
+   ['Claim status',s.status],['Resident-reported amount',pesos(s.paid_amount)],
+   ['Requested amount',pesos(s.requested_amount)],
+   ['Sender',s.sender_name],['Bank reference',s.bank_reference],
+   ['Method',s.method_snapshot?.name],['Recipient account',account],
+   ['Resident-reported paid time',manila(s.paid_at)],
+   ['Submitted',manila(s.submitted_at||s.created_at)],
+   ['Previous review note',s.review_note||'Not reviewed']
+  ]){
+   const line=el('p','');line.append(el('strong','',key+': '),
+    document.createTextNode(String(value??'Not provided')));info.append(line);
+  }
+  const evidencePanel=el('section','ll-finance-evidence-panel');
+  evidencePanel.append(el('h4','','Resident-submitted receipt images & PDFs'));
+  const notice=el('p','ll-finance-privacy-note',
+   'Receipt screenshots, filenames and client-supplied hashes are untrusted claims, not confirmation of a bank transfer. Verify the actual payment in the HOA bank account independently.');
+  evidencePanel.append(notice);
+  const evidence=el('div','ll-online-proof-list');evidencePanel.append(evidence);right.append(evidencePanel);
+  skeleton(evidence);
+  const warning=el('div','ll-finance-approval-gates');
+  dlg.append(warning);
+  const state={profileReady:false,residentMatched:false,amountMatched:false,
+   evidenceReady:false,receiptCount:0};
+  const amountMinor=n=>Number.isFinite(Number(n))?Math.round(Number(n)*100):null;
+  let approveButton=null;
+  let approvalCheck=null;
+  function gate(){
+   if(!dlg.open)return;
+   warning.replaceChildren();
+   if(s.status!=='pending')return;
+   const checks=[
+    [state.profileReady&&state.residentMatched,'Resident, property and charge ownership verified'],
+    [state.profileReady&&state.amountMatched,'Submitted, requested and charged amounts agree'],
+    [state.evidenceReady&&state.receiptCount>0,'Authorized receipt file available for review']
+   ];
+   for(const [ok,label] of checks){
+    const line=el('p',ok?'ll-finance-gate-ok':'ll-finance-gate-fail',
+     (ok?'✓ ':'! ')+label);warning.append(line);
    }
-  if(s.paid_amount!==s.requested_amount)info.append(el('p','ll-online-error','Amount does not match the charge. Approval is blocked server-side.'));
-  const evidence=el('div','ll-online-proof-list');grid.append(evidence);skeleton(evidence);
-  try{const files=(await read(db.from('hoa_online_payment_evidence').select('id,object_path,filename,client_sha256,created_at').eq('submission_id',s.id).order('created_at',{ascending:false}).limit(5))).rows;
-   evidence.replaceChildren();if(!files.length)evidence.append(el('p','ll-online-error','No receipt files attached.'));
-   for(const f of files){const url=await signed(db,'hoa-online-proofs',f.object_path);const item=el('div','ll-online-proof');
-    if(/\.pdf$/i.test(f.object_path)){item.append(el('p','',f.filename));}
-    else{const img=el('img','ll-online-proof-image');img.src=url;img.alt='Resident-provided receipt: '+f.filename;item.append(img);}
-    const anchor=el('a','','Open proof (temporary link)');anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';item.append(anchor);
-    item.append(el('small','muted',`Client file hash: ${f.client_sha256||'not supplied'} (not independently verified)`));evidence.append(item);
+   if(approveButton)approveButton.disabled=!checks.every(([ok])=>ok)||!approvalCheck?.checked;
+  }
+  try{
+   const ctx=await loadPaymentResidentContext(db,{
+    subdivisionId,propertyId:s.property_id,submittedBy:s.submitted_by,
+    chargeId:s.charge_id,userId:reviewer
+   });
+   if(!dlg.open)return;
+   renderPaymentResidentContext(profile,ctx);
+   state.profileReady=true;
+   state.residentMatched=ctx.verifiedLink;
+   const paid=amountMinor(s.paid_amount),requested=amountMinor(s.requested_amount);
+   const charged=amountMinor(ctx.charge?.amount);
+   state.amountMatched=paid!==null&&requested!==null&&charged!==null&&
+     paid===requested&&paid===charged&&paid>0;
+   if(!state.amountMatched)profile.append(
+    el('p','ll-finance-link-warning',
+     'The receipt, requested charge and recorded charge amounts do not all agree. Approval is blocked until reviewed.'));
+   gate();
+  }catch(error){
+   if(dlg.open){
+    profile.replaceChildren(el('p','ll-finance-link-warning',
+     'Could not verify the submitting resident and related HOA property. Approval remains blocked.'));
+    gate();
    }
-  }catch(e){failure(evidence,e,()=>review(s));}
+  }
+  if(!dlg.open)return;
+  try{
+   const files=(await read(db.from('hoa_online_payment_evidence')
+    .select('id,object_path,filename,client_sha256,created_at')
+    .eq('submission_id',s.id).order('created_at',{ascending:false}).limit(10))).rows;
+   assertFinanceReviewer({subdivisionId,userId:reviewer});
+   if(!dlg.open)return;
+   evidence.replaceChildren();
+   if(!files.length)evidence.append(el('p','ll-finance-link-warning',
+    'No receipt images or PDF evidence were attached to this submission.'));
+   const expectedPrefix='proof/'+subdivisionId+'/'+s.submitted_by+'/'+s.id+'/';
+   for(const file of files){
+    const item=el('article','ll-online-proof');
+    const path=String(file.object_path||'');
+    const filename=String(file.filename||'Receipt attachment');
+    item.append(el('strong','',filename));
+    if(!path.startsWith(expectedPrefix)||!(/\.(?:pdf|png|jpe?g)$/i).test(path)){
+     item.append(el('p','ll-finance-link-warning',
+       'Evidence path or format does not match this HOA submission. Review required.'));
+     evidence.append(item);continue;
+    }
+    try{
+     const url=await signed(db,'hoa-online-proofs',path);
+     assertFinanceReviewer({subdivisionId,userId:reviewer});
+     if(!dlg.open)return;
+     const isPDF=/\.pdf$/i.test(path);
+     const preview=el('div','ll-finance-proof-preview');
+     if(isPDF){
+      preview.append(el('p','muted','PDF receipt — open the temporary private link to inspect. No embedded scripts or automatic PDF rendering.'));
+     }else{
+      const img=el('img','ll-online-proof-image');
+      img.src=url;img.alt='Submitted transfer receipt: '+filename;
+      img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+      img.addEventListener('error',()=>{
+       const error=el('p','ll-finance-link-warning','Receipt image could not be displayed. Use the authorized link or request new proof.');
+       if(img.isConnected)img.replaceWith(error);
+      });
+      preview.append(img);
+     }
+     item.append(preview);
+     const actions=el('div','ll-finance-proof-actions');
+     const link=el('a','','Open original privately (2-minute link)');
+     link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+     actions.append(link);
+     if(!isPDF){
+      const zoom=button('Enlarge image',()=>openReceiptPreview(url,filename),'secondary');
+      actions.append(zoom);
+     }
+     item.append(actions);
+     item.append(el('small','ll-finance-privacy-note',
+      'Client hash: '+String(file.client_sha256||'not provided')+
+      ' · Client hash not independently verified. A preview is not malware or payment verification.'));
+     evidence.append(item);state.receiptCount++;
+    }catch(error){
+     item.append(el('p','ll-finance-link-warning',
+      'This receipt could not be opened with the authorized storage session. No evidence was confirmed.'));
+     evidence.append(item);
+    }
+   }
+   state.evidenceReady=true;gate();
+  }catch(error){
+   if(dlg.open){
+    evidence.replaceChildren(el('p','ll-finance-link-warning',
+     'Receipt evidence is unavailable. Check storage permissions and the upload record before approval.'));
+    state.evidenceReady=false;gate();
+   }
+  }
+  if(!dlg.open)return;
   if(s.status==='approved'&&s.canonical_claim_id){
-    dlg.append(button('Print / Save verified HOA receipt as PDF',async()=>{
-      // Window is opened synchronously to avoid popup blockers; use browser Print > Save as PDF.
-      const win=window.open('about:blank','_blank');
-      if(!win)throw new Error('Allow a print popup for this HOA receipt');
-      win.document.body.textContent='Loading verified receipt…';
-      try{
-        const r=(await read(db.from('hoa_payment_receipts')
-          .select('receipt_number,amount,issued_at,property_id,verified_by')
-          .eq('claim_id',s.canonical_claim_id).limit(1))).rows[0];
-        if(!r)throw new Error('The official receipt record was not found');
-        const doc=win.document;doc.head.replaceChildren();doc.body.replaceChildren();
-        const css=doc.createElement('style');css.textContent='body{font:15px Arial,sans-serif;color:#183c2b;margin:40px;line-height:1.6}h1{font-size:25px}dl{display:grid;grid-template-columns:180px 1fr;gap:14px}dt{font-weight:bold}dd{margin:0}.note{padding-top:22px;border-top:1px solid #ccc;font-size:12px}@page{size:A4;margin:18mm}';doc.head.append(css);
-        const heading=doc.createElement('h1');heading.textContent='LifeLedger HOA — Verified Payment Receipt';doc.body.append(heading);
-        const dl=doc.createElement('dl');
-        for(const [key,value] of [['Receipt number',r.receipt_number],['Verified amount',pesos(r.amount)],
-          ['Issued',manila(r.issued_at)],['Charge ID',s.charge_id],['Property ID',r.property_id],['Verified by',r.verified_by]]){
-          const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=key;dd.textContent=String(value||'—');dl.append(dt,dd);
-        }doc.body.append(dl);
-        const foot=doc.createElement('p');foot.className='note';foot.textContent='Verified HOA record. This document does not imply that the app itself transferred funds.';doc.body.append(foot);
-        win.focus();win.print();
-      }catch(error){win.document.body.textContent=error.message;throw error;}
-    },''));
+   dlg.append(button('Print / Save verified HOA receipt as PDF',async()=>{
+    const win=window.open('about:blank','_blank');
+    if(!win)throw new Error('Allow a print popup for this HOA receipt');
+    win.document.body.textContent='Loading verified receipt…';
+    try{
+     assertFinanceReviewer({subdivisionId,userId:reviewer});
+     const receipt=(await read(db.from('hoa_payment_receipts')
+      .select('receipt_number,amount,issued_at,property_id,verified_by')
+      .eq('claim_id',s.canonical_claim_id)
+      .eq('subdivision_id',subdivisionId).limit(1))).rows[0];
+     if(!receipt||receipt.property_id!==s.property_id)
+      throw new Error('The official receipt does not match this payment property.');
+     assertFinanceReviewer({subdivisionId,userId:reviewer});
+     const doc=win.document;doc.head.replaceChildren();doc.body.replaceChildren();
+     const css=doc.createElement('style');
+     css.textContent='body{font:15px Arial,sans-serif;color:#183c2b;margin:40px;line-height:1.6}h1{font-size:25px}dl{display:grid;grid-template-columns:180px 1fr;gap:14px}dt{font-weight:bold}dd{margin:0}.note{padding-top:22px;border-top:1px solid #ccc;font-size:12px}@page{size:A4;margin:18mm}';
+     doc.head.append(css);
+     doc.body.append(doc.createElement('h1'));
+     doc.querySelector('h1').textContent='LifeLedger HOA — Verified Payment Receipt';
+     const dl=doc.createElement('dl');
+     for(const [key,value] of [
+      ['Receipt number',receipt.receipt_number],['Verified amount',pesos(receipt.amount)],
+      ['Issued',manila(receipt.issued_at)],['Charge ID',s.charge_id],
+      ['Property ID',receipt.property_id],['Verified by',receipt.verified_by]
+     ]){
+      const dt=doc.createElement('dt'),dd=doc.createElement('dd');
+      dt.textContent=key;dd.textContent=String(value||'—');dl.append(dt,dd);
+     }
+     doc.body.append(dl);
+     const foot=doc.createElement('p');foot.className='note';
+     foot.textContent='Verified HOA record. This document does not imply the app transferred funds.';
+     doc.body.append(foot);win.focus();win.print();
+    }catch(error){
+     win.document.body.textContent='Unable to generate the verified receipt. Check authorization and the linked receipt record.';
+     throw error;
+    }
+   },''));
   }
   if(s.status!=='pending')return;
-  const note=textarea('review_note','');note.placeholder='Describe independent bank verification or the rejection reason (10+ characters)';
-  dlg.append(control('Review evidence / reason',note));const actions=el('div','ll-online-actions');dlg.append(actions);
-  for(const [kind,title,cls] of [['approve','Approve verified payment',''],['reject','Reject','danger'],['resubmit','Request new proof','secondary']]){
-   actions.append(button(title,async()=>{
-    if(note.value.trim().length<10)throw new Error('Enter at least 10 characters of verification evidence or reason');
-    if(kind==='approve'&&!confirm('Have you independently confirmed the FULL transfer reached the approved HOA account? This issues an official receipt.'))return;
-    if(kind!=='approve'&&!confirm('Confirm '+title.toLowerCase()+'?'))return;
-    await rpc(db,'hoa_online_review_payment',{p_submission:s.id,p_action:kind,p_note:note.value.trim()});
-    dlg.close();toast('Online payment '+(kind==='approve'?'approved and receipted':kind==='reject'?'rejected':'sent for resubmission')+'.');await refresh();
-   },cls));
+  const note=textarea('review_note','');
+  note.placeholder='Record independent official bank/ledger evidence or reason (minimum 10 characters; do not enter full account credentials).';
+  dlg.append(control('Verification note',note));
+  const label=el('label','ll-finance-approval-check');
+  approvalCheck=input('bank_confirmation','checkbox');approvalCheck.checked=false;
+  label.append(approvalCheck,el('span','',
+   'I independently checked the HOA bank/official payment ledger. A screenshot alone is not sufficient.'));
+  dlg.append(label);
+  const actions=el('div','ll-online-actions');dlg.append(actions);
+  for(const [kind,title,css] of [
+   ['approve','Approve verified payment',''],
+   ['reject','Reject','danger'],
+   ['resubmit','Request new proof','secondary']
+  ]){
+   const action=button(title,async()=>{
+    assertFinanceReviewer({subdivisionId,userId:reviewer});
+    if(note.value.trim().length<10)
+     throw new Error('Enter at least 10 characters of independent verification details or the reason.');
+    if(kind==='approve'){
+     if(!(state.profileReady&&state.residentMatched&&state.amountMatched&&
+      state.evidenceReady&&state.receiptCount>0&&approvalCheck.checked))
+      throw new Error('Approval checks are incomplete. Verify identity, charge, evidence and bank ledger first.');
+     if(!confirm('Have you independently confirmed the FULL transfer reached the approved HOA account? This issues an official receipt.'))return;
+    }else if(!confirm('Confirm '+title.toLowerCase()+'?'))return;
+    await rpc(db,'hoa_online_review_payment',{
+     p_submission:s.id,p_action:kind,p_note:note.value.trim()
+    });
+    dlg.close();
+    toast('Online payment '+(kind==='approve'?'approved and receipted':kind==='reject'?'rejected':'sent for resubmission')+'.');
+    await refresh();
+   },css);
+   if(kind==='approve')approveButton=action;
+   actions.append(action);
   }
+  approvalCheck.addEventListener('change',gate);
+  gate();
  }
+ function openReceiptPreview(url,filename){
+  const dlg=modal('Receipt image — '+filename);
+  dlg.classList.add('ll-finance-image-modal');
+  const image=el('img','ll-finance-image-expanded');
+  image.src=url;image.alt='Enlarged receipt: '+filename;
+  image.referrerPolicy='no-referrer';
+  dlg.append(image);
+  const link=el('a','','Open original (temporary private link)');
+  link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  link.referrerPolicy='no-referrer';
+  dlg.append(link);
+ }
+
  await refresh();
 }
