@@ -1,0 +1,33 @@
+/* LifeLedger Module 16 — unified Facilities & Bookings workspace. */
+#content .ll-facilities-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 22px;padding:0 0 14px;border-bottom:1px solid var(--ll-border,#dce9e0)}
+#content .ll-facilities-tabs button{background:transparent;color:var(--ll-text,#173a2a);border:1px solid var(--ll-border,#dce9e0);border-radius:9px;font-size:13px;min-height:44px;padding:8px 14px;white-space:normal}
+#content .ll-facilities-tabs button.is-selected{background:var(--ll-pale,#e6f4eb);color:var(--ll-green,#196f4b);border-color:var(--ll-green,#196f4b);font-weight:750}
+#content .ll-facilities-panel[hidden]{display:none!important}
+#content .ll-facilities-panel{min-width:0}
+#content .ll-facilities-panel h3{font-size:clamp(16px,2vw,20px);margin:12px 0}
+#content .ll-facilities-overview-link{display:flex;align-items:start;flex-direction:column;gap:5px;width:100%;min-height:64px;text-align:left;background:var(--ll-surface,#fff);color:var(--ll-text,#173a2a);border:1px solid var(--ll-border,#dce9e0);border-radius:10px;margin:8px 0;padding:13px}
+#content .ll-facilities-overview-link strong{font-size:14px}
+#content .ll-facilities-overview-link span{font-size:12px;color:var(--ll-secondary,#60776a)}
+#content .ll-facilities-cal-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+#content .ll-facilities-cal-nav button{min-height:44px}
+#content .ll-facilities-calendar-month{font-size:16px;text-align:center;flex:1}
+#content .ll-facilities-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#content .ll-facilities-weekday{font-size:11px;text-align:center;color:var(--ll-secondary,#60776a)}
+#content .ll-facilities-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid var(--ll-border,#dce9e0);border-radius:8px;min-width:0;min-height:48px;padding:5px;background:var(--ll-surface,#fff);color:var(--ll-text,#173a2a)}
+#content .ll-facilities-day.has-reservations{border-color:var(--ll-green,#196f4b)}
+#content .ll-facilities-day.is-selected{background:var(--ll-green,#196f4b);color:#fff}
+#content .ll-facilities-day small{font-size:10px;color:inherit}
+#content .ll-facilities-day-list{display:grid;gap:8px}
+#content .ll-facilities-reservation{display:grid;gap:4px;border-bottom:1px solid var(--ll-border,#dce9e0);padding:10px 0}
+#content .ll-facilities-reservation span,#content .ll-facilities-reservation small{font-size:12px;color:var(--ll-secondary,#60776a)}
+#content .ll-facilities-legacy{min-width:0}
+#content .ll-facilities-legacy .table-wrap{overflow-x:auto}
+#content .ll-facilities-tabs button:focus-visible,#content .ll-facilities-day:focus-visible,#content .ll-facilities-overview-link:focus-visible{outline:3px solid var(--ll-green,#196f4b);outline-offset:2px}
+@media(max-width:600px){
+ #content .ll-facilities-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content .ll-facilities-tabs button{width:100%;font-size:12px}
+ #content .ll-facilities-calendar-grid{gap:3px}
+ #content .ll-facilities-day{padding:3px;min-height:44px;font-size:12px}
+ #content .ll-facilities-calendar-month{order:-1;flex:1 1 100%}
+}
+@media print{#content .ll-facilities-tabs{display:none}}
