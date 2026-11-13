@@ -24,7 +24,7 @@ for(const needle of [
  ".eq('reference_id',propertyId)",
  "createSignedUrl(path,60)",
  "propertyPath(photo.object_path,scope,propertyId)",
- "holder.replaceChildren(placeholder)",
+ "host.replaceChildren(placeholder)",
  "publicMetadataMessage",
  "No approved property photographs",
  "not enabled in this source-only change",
