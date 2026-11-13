@@ -25,7 +25,7 @@
     module('dashboard','home','Original Dashboard','Existing detailed HOA statistics','grid','legacy original overview summary'),
     module('members','community','Residents','Review resident records','users','households people members applications'),
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
-    module('announcements','community','Announcement Management','Publish, schedule, archive and restore HOA notices','bell','messages alerts updates archived announcements archive restore'),
+    module('announcements','community','Announcements','Publish, schedule, archive and restore HOA notices','bell','messages alerts updates archived announcements archive restore'),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
     module('services','facilities','Services & Facilities','Reports, work orders, contacts and facilities','calendar','tracking priority assign staff tickets emergency contacts booking repairs facilities'),
     module('amenityRentals','facilities','Amenity Rentals','Pricing, calendars and booking review','calendar','basketball court clubhouse pool reservation'),
@@ -210,6 +210,13 @@
     const url=new URL(window.location.href),type=url.searchParams.get('ll');
     if(type==='module'){
       const id=url.searchParams.get('llModule');
+      if(id==='announcementArchive'){
+        // Legacy deep link: redirect to the consolidated Archive tab without exposing an old page.
+        window.LLAnnouncementTab='archived';
+        url.searchParams.set('llModule','announcements');
+        history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+        return {view:'module',module:'announcements',group:'community'};
+      }
       if(moduleById(id))return {view:'module',module:id,group:moduleById(id).group};
     }
     if(type==='group'){
