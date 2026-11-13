@@ -793,10 +793,10 @@
     box.replaceChildren();
     const role=current()?.role;
     const definitions=[
-      {id:'review-bookings',label:'Review Bookings',route:'services'},
+      {id:'review-bookings',label:'Review Bookings',route:'services',tab:'bookings'},
       {id:'post-announcement',label:'Post Announcement',route:'announcements',focus:'.ll-announcement-preview'},
       {id:'review-payments',label:'Review Payments',route:role==='admin'?'paymentVerification':'payments'},
-      {id:'maintenance-requests',label:'Maintenance Requests',route:'services'},
+      {id:'maintenance-requests',label:'Maintenance Requests',route:'services',tab:'maintenance'},
       {id:'delivery-gate-passes',label:'Delivery Gate Passes',route:'deliveryPasses'},
       {id:'verify-residents',label:'Verify Residents',route:'members'}
     ];
@@ -839,6 +839,7 @@
         if(label)label.textContent='Opening…';
         try{
           if(action.id==='post-announcement')window.LLAnnouncementTab='active';
+          if(action.tab)window.LLFacilitiesTab=action.tab;
           const opened=window.LLNavigation?.open?.(action.route);
           if(!opened)throw Error('Unable to open '+action.label);
           focusAfterRender(action.focus);
