@@ -55,3 +55,21 @@ After a checked fast-forward merge, execute qa/module16/apply-facilities-merge.p
 The latest C1 local integration/browser test results have not been provided, so source changes are COMMITTED ON GITHUB, not yet verified in the running application.
 
 Still missing: one authoritative backend schema, cross-workflow locking, finance/deposit reconciliation, complete inspections and the Resident mobile UI merger. These require separate approval where data, schema or module removal is involved.
+
+
+## Calendar UI update (source-only)
+
+The Facilities & Bookings Calendar tab now has:
+- A responsive two-column desktop layout (month grid + selected-day schedule), stacking on smaller screens.
+- Previous month / Next month / Today navigation, focusable day controls and keyboard arrow navigation.
+- Facility and status filters with one-click reset, plus per-month summary of displayed record statuses.
+- Per-date booking counts and status indicators, a status legend, and a selected-day list with the original status text, facility, Philippine-local times and purpose.
+- A read-only link to the existing Bookings management tab, refresh/error states, and warning when the existing 300-record monthly limit is reached.
+- Stale-response protection when changing months rapidly, without changing Supabase queries or reservation data.
+
+Calendar data comes from existing authorized hoa_facility_bookings and hoa_facilities only. The optional hoa_amenity_bookings workflow is not merged; blank calendar dates are NOT proof of availability.
+
+Source tests: qa/module16/facilities-calendar-ui-smoke.cjs
+Interactive read-only browser QA: qa/module16/facilities-calendar-browser-smoke.js
+
+Required manual QA: desktop/mobile widths, light/dark modes, day selection, previous/next/Today, keyboard access, status/facility filters, existing booking approval and maintenance tabs, and empty/error/limit states. No test replaces actual Admin/Secretary/Resident RLS checks.
