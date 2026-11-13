@@ -198,6 +198,20 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
   assertFinanceReviewer({subdivisionId,userId:reviewer});
   const dlg=modal('Payment verification — '+String(s.bank_reference||'Claim'));
   dlg.classList.add('ll-finance-review-modal');
+  // Close on logout/HOA context change so prior resident details cannot remain
+  // on screen after a user switches subdivision or loses Admin access.
+  const verifyOpenContext=()=>{
+   const ctx=window.LLHomeAPI?.context?.();
+   if(!ctx||ctx.role!=='admin'||ctx.subdivisionId!==subdivisionId||
+      ctx.userId!==reviewer||$('app')?.hidden)dlg.close();
+  };
+  document.addEventListener('ll:hoa-context-ready',verifyOpenContext);
+  const authPanel=$('app'),authObserver=new MutationObserver(verifyOpenContext);
+  if(authPanel)authObserver.observe(authPanel,{attributes:true,attributeFilter:['hidden']});
+  dlg.addEventListener('close',()=>{
+   document.removeEventListener('ll:hoa-context-ready',verifyOpenContext);
+   authObserver.disconnect();
+  },{once:true});
   const grid=el('div','ll-online-review-grid');dlg.append(grid);
   const left=el('div','ll-finance-review-column'),right=el('div','ll-finance-review-column');
   grid.append(left,right);
@@ -309,7 +323,11 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
       img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
       img.addEventListener('error',()=>{
        const error=el('p','ll-finance-link-warning','Receipt image could not be displayed. Use the authorized link or request new proof.');
-       if(img.isConnected)img.replaceWith(error);
+       if(img.isConnected){
+        img.replaceWith(error);
+        state.receiptCount=Math.max(0,state.receiptCount-1);
+        gate();
+       }
       });
       preview.append(img);
      }
