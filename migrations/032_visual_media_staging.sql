@@ -8,13 +8,25 @@ create table if not exists public.hoa_visual_assets (
  object_path text not null unique,
  caption text not null default '' check (char_length(caption)<=500),
  uploaded_by uuid not null default auth.uid(),
+ scan_status text not null default 'pending' check(scan_status in ('pending','clean','rejected')),
+ scanned_at timestamptz,
  created_at timestamptz not null default now()
 );
+-- Existing staging schema may predate the scan state fields.
+alter table public.hoa_visual_assets
+ add column if not exists scan_status text not null default 'pending'
+ check(scan_status in ('pending','clean','rejected'));
+alter table public.hoa_visual_assets add column if not exists scanned_at timestamptz;
 create index if not exists hoa_visual_assets_target_idx
  on public.hoa_visual_assets(subdivision_id,target_type,target_id,created_at);
 alter table public.hoa_visual_assets enable row level security;
 revoke all on public.hoa_visual_assets from anon;
 grant select,insert on public.hoa_visual_assets to authenticated;
+-- Explicitly prevent clients from forging a scanner-approved state.
+revoke insert on public.hoa_visual_assets from authenticated;
+grant insert (subdivision_id,target_type,target_id,object_path,caption,uploaded_by)
+ on public.hoa_visual_assets to authenticated;
+-- Only trusted service-role scanning infrastructure may set scan_status='clean'.
 
 create or replace function public.hoa_visual_media_authorized(p_subdivision uuid, p_staff boolean default false)
 returns boolean language sql stable security definer set search_path='' as $$
@@ -45,7 +57,7 @@ grant execute on function public.hoa_visual_media_target_valid(uuid,text,uuid) t
 
 drop policy if exists hoa_visual_assets_read on public.hoa_visual_assets;
 create policy hoa_visual_assets_read on public.hoa_visual_assets for select to authenticated
-using (public.hoa_visual_media_authorized(subdivision_id,false)
+using (scan_status='clean' and public.hoa_visual_media_authorized(subdivision_id,false)
  and public.hoa_visual_media_target_valid(subdivision_id,target_type,target_id));
 drop policy if exists hoa_visual_assets_write on public.hoa_visual_assets;
 create policy hoa_visual_assets_write on public.hoa_visual_assets for insert to authenticated
@@ -66,7 +78,7 @@ drop policy if exists hoa_visual_assets_storage_read on storage.objects;
 create policy hoa_visual_assets_storage_read on storage.objects for select to authenticated
 using (bucket_id='hoa-visual-assets' and exists (
  select 1 from public.hoa_visual_assets m
- where m.object_path = name
+ where m.object_path = name and m.scan_status='clean'
    and public.hoa_visual_media_authorized(m.subdivision_id,false)
    and public.hoa_visual_media_target_valid(m.subdivision_id,m.target_type,m.target_id)
 ));
@@ -85,6 +97,11 @@ with check (bucket_id='hoa-visual-assets'
  and split_part(name,'/',3) <> ''
  and split_part(name,'/',4) <> ''
 );
+-- The private bucket intentionally blocks browser reads of pending/rejected objects.
+-- A privileged scanner should download the object through service-role credentials,
+-- decode and re-encode it, strip metadata, validate pixel/dimension limits,
+-- quarantine malicious content, then update scan_status,scanned_at using service_role.
+-- Never expose service-role credentials in web/mobile apps.
 -- No storage delete policy is granted to browser clients. Failed inserts leave
 -- orphans for privileged scheduled cleanup, not client-side deletion.
 
