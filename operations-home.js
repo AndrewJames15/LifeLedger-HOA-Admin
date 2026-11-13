@@ -628,6 +628,14 @@
         add('election',n.id,'Upcoming HOA election',n.title,
           dateUTC(n.scheduled_on),'elections',0);
     }
+    for(const n of res.announcements||[]){
+      // 038A policy remains authoritative; never alert archived, expired, or scheduled notices.
+      const published=new Date(n.published_at).getTime();
+      const expires=n.expires_at?new Date(n.expires_at).getTime():Infinity;
+      if(n.status!=='published'||!Number.isFinite(published)||published>Date.now()||expires<=Date.now())continue;
+      const priority=n.priority==='urgent'?2:n.priority==='important'?1:0;
+      add('announcement',n.id,n.title,n.body,n.published_at,'announcements',priority);
+    }
     return alerts.sort((a,b)=>b.priority-a.priority||
       new Date(b.time).getTime()-new Date(a.time).getTime()).slice(0,90);
   }
@@ -645,14 +653,16 @@
       api.elections(from,monthAfter(nextMonth),30),
       committee?none():api.deliveryPasses(new Date(start-86400000*7).toISOString(),end,80),
       committee?Promise.resolve(0):api.pendingOnline?.()||Promise.resolve(0),
-      committee?none():api.onlineInbox?.()||none()
+      committee?none():api.onlineInbox?.()||none(),
+      committee?none():api.announcements(25)
     ]);
     if(!snapshotValid(token)||serial!==alertsSerial)return;
     const [tickets,bookings,claims,charges,elections,deliveries]=r.slice(0,6).map(v=>
       v.status==='fulfilled'?v.value.rows:[]);
     const onlinePending=r[6]?.status==='fulfilled'?Number(r[6].value)||0:0;
     const onlineInbox=r[7]?.status==='fulfilled'?r[7].value.rows:[];
-    notifications=prepareAlerts({tickets,bookings,claims,charges,elections,deliveries});
+    const announcements=r[8]?.status==='fulfilled'?r[8].value.rows:[];
+    notifications=prepareAlerts({tickets,bookings,claims,charges,elections,deliveries,announcements});
     for(const n of onlineInbox){
       if(n.category!=='payment')continue;
       notifications.push({id:'online:'+n.id,onlineNoticeId:n.id,readAt:n.read_at,
