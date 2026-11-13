@@ -121,7 +121,17 @@ export async function openManualFinanceClaim({db,subdivisionId,claim,userId}){
  const reference=node('p','ll-finance-claim-reference','Payment reference: '+printable(claim.reference));
  dialog.append(reference);
  document.body.append(dialog);
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const ensureOpenContext=()=>{
+  if(!isContextValid({subdivisionId,userId}))dialog.close();
+ };
+ document.addEventListener('ll:hoa-context-ready',ensureOpenContext);
+ const authPanel=document.getElementById('app');
+ const authObserver=new MutationObserver(ensureOpenContext);
+ if(authPanel)authObserver.observe(authPanel,{attributes:true,attributeFilter:['hidden']});
+ dialog.addEventListener('close',()=>{
+  document.removeEventListener('ll:hoa-context-ready',ensureOpenContext);
+  authObserver.disconnect();dialog.remove();
+ },{once:true});
  dialog.showModal();
  try{
   const charges=await rows(db.from('hoa_charges').select('id,property_id')
