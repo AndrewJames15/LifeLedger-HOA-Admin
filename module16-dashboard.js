@@ -44,11 +44,13 @@
   }
   function open(){
     if(!panel||!authenticatedContext())return;
+    // Synchronize the authenticated context before opening. Otherwise render()
+    // can interpret the first open as a context switch and close the drawer.
+    render();
     lastFocus=document.activeElement;
     isOpen=true;panel.hidden=false;overlay.hidden=false;
     document.body.classList.add('ll-m16-open');
     $('llNotifyBell')?.setAttribute('aria-expanded','true');
-    render();
     $('llM16Close')?.focus();
   }
   function toggle(){if(isOpen)close();else open();}
