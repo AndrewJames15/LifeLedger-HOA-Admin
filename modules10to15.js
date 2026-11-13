@@ -232,7 +232,8 @@ export async function renderAmenityManagement({db,root,subdivisionId}){
   Number(result.reason?.status)===404||
   /could not find the table|does not exist|schema cache/i.test(String(result.reason?.message||''))
  );
- if(missingSchema(configResult)||missingSchema(bookingResult)){
+ const optionalFailures=[configResult,bookingResult].filter(result=>result.status==='rejected');
+ if(optionalFailures.length&&optionalFailures.every(missingSchema)){
   // Fallback uses the EXISTING facility and reservation tables. Read-only.
   // Do not claim that the optional Amenity Rentals workflow is functional.
   root.replaceChildren(el('h2','Facilities and Bookings'),
