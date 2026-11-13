@@ -27,8 +27,7 @@
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
     module('announcements','community','Announcements','Publish, schedule, archive and restore HOA notices','bell','messages alerts updates archived announcements archive restore'),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
-    module('services','facilities','Services & Facilities','Reports, work orders, contacts and facilities','calendar','tracking priority assign staff tickets emergency contacts booking repairs facilities'),
-    module('amenityRentals','facilities','Amenity Rentals','Pricing, calendars and booking review','calendar','basketball court clubhouse pool reservation'),
+    module('services','facilities','Facilities & Bookings','Reservations, facility rules, rates and maintenance','calendar','amenity rentals booking facilities reports maintenance reservations inspections deposits'),
     module('payments','finance','HOA Dues','Billing and verified payments','wallet','finance charges payments invoices collection receipts'),
     module('paymentMethods','finance','Payment Methods','Configure official bank and e-wallet QR accounts','wallet','qr gcash maya bank payment account setup',['admin']),
     module('paymentVerification','finance','Payment Verification','Independently verify resident receipt uploads','check','receipt online payment proof approve transfer verification',['admin']),
@@ -216,6 +215,13 @@
         url.searchParams.set('llModule','announcements');
         history.replaceState(history.state,'',url.pathname+url.search+url.hash);
         return {view:'module',module:'announcements',group:'community'};
+      }
+      if(id==='amenityRentals'){
+        // Preserve old bookmarks without retaining a duplicate Amenity Rentals module.
+        window.LLFacilitiesTab='rates';
+        url.searchParams.set('llModule','services');
+        history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+        return {view:'module',module:'services',group:'facilities'};
       }
       if(moduleById(id))return {view:'module',module:id,group:moduleById(id).group};
     }
@@ -425,6 +431,10 @@
     if(view==='module'&&id==='announcementArchive'){
       window.LLAnnouncementTab='archived';
       id='announcements';
+    }
+    if(view==='module'&&id==='amenityRentals'){
+      window.LLFacilitiesTab='rates';
+      id='services';
     }
     const available=accessible();
     if(view==='module'){
