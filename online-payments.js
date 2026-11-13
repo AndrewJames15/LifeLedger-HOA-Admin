@@ -1,3 +1,4 @@
+import {loadPaymentResidentContext,renderPaymentResidentContext,assertFinanceReviewer} from './finance-resident-detail.js?v=m16-finance-20261113';
 /** LifeLedger HOA online QR payment administration.
  * Extends existing HOA Dues; all writes go through audited Supabase RPCs.
  * This module deliberately does not change existing manual payment flows.
@@ -172,11 +173,21 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
  ]);}
  function filtered(){const q=find.value.trim().toLowerCase();return rows.filter(r=>!q||[r.bank_reference,r.sender_name,r.method_snapshot?.name,r.id].some(v=>String(v||'').toLowerCase().includes(q)));}
  function draw(){list.replaceChildren();const found=filtered();if(!found.length){list.append(el('p','ll-online-empty','No online submissions for this filter.'));return;}
-  const t=table(['Status','Submitted','Sender / Reference','Amount','Payment method','Review']);list.append(t.wrap);
-  for(const s of found){const tr=el('tr');td(tr,badge(s.status));
-   td(tr,manila(s.submitted_at||s.created_at));td(tr,s.sender_name+'\n'+s.bank_reference);
-   td(tr,pesos(s.paid_amount));td(tr,s.method_snapshot?.name||'Method snapshot');
-   td(tr,button('Review',()=>review(s)));t.body.append(tr);
+  const cards=el('div','ll-finance-submission-grid');list.append(cards);
+  for(const s of found){
+   // Entire card is a keyboard-accessible button; private identity/receipt rows
+   // are only fetched after an authorized Admin opens the claim.
+   const card=button('View resident & receipt details',()=>review(s),'ll-finance-submission-card');
+   card.replaceChildren();card.setAttribute('aria-label',
+    'Review payment submitted '+manila(s.submitted_at||s.created_at)+', status '+s.status);
+   const head=el('div','ll-finance-submission-heading');
+   head.append(el('strong','','Claim '+String(s.bank_reference||'No reference')),badge(s.status));card.append(head);
+   card.append(el('span','ll-finance-submission-sender',String(s.sender_name||'Sender not provided')));
+   const meta=el('div','ll-finance-submission-meta');
+   meta.append(el('span','',pesos(s.paid_amount)),el('span','',s.method_snapshot?.name||'Payment method'),
+    el('span','',manila(s.submitted_at||s.created_at)));
+   card.append(meta,el('span','ll-finance-open-label','View resident profile, property & receipt proofs'));
+   cards.append(card);
   }
   list.append(el('p','muted',`Page ${page+1} · ${total} records in this status. Search filters the current 25 results.`));
  }
