@@ -31,3 +31,43 @@
 @media (max-width:599px) {.ll-m16-panel {width:100%;padding:15px;} .ll-m16-heading h2 {font-size:1.08rem;}}
 @media (prefers-reduced-motion: reduce) {.ll-m16-panel,.ll-m16-overlay {scroll-behavior:auto;}}
 @media print {.ll-m16-panel,.ll-m16-overlay,.ll-m16-urgent-banner {display:none!important;}}
+
+/* Module 16 A2 — Equal-height Quick Actions and scrollable Recent Activity.
+   The hidden announcement card no longer reserves an empty third grid column. */
+@media (min-width: 701px) {
+  #llLauncher .ll-ops-utility-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 700px) {
+  #llLauncher .ll-ops-utility-grid {
+    grid-template-columns: minmax(0,1fr);
+    align-items: start;
+  }
+}
+#llLauncher .ll-recent-activity-card {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+#llLauncher .ll-recent-activity-card .ll-card-heading {
+  flex:0 0 auto;
+}
+#llLauncher .ll-recent-activity-card #llActivity {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#llLauncher .ll-recent-activity-card #llActivity:focus-visible {
+  outline:2px solid var(--ll-green,#1b7552);
+  outline-offset:-2px;
+  border-radius:6px;
+}
+#llLauncher .ll-recent-activity-card #llActivity .ll-feed-entry:last-child {
+  border-bottom:none;
+}
