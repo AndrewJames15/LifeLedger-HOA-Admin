@@ -55,3 +55,9 @@ jobs:
 
       - name: Dashboard Recent Activity
         run: node qa/module16/recent-activity-layout-smoke.cjs
+
+      - name: Check media validator syntax
+        run: node --check services/media-scanner/validate-image.mjs
+
+      - name: Test preliminary media validation
+        run: node --test qa/media-scanner/validate-image.test.mjs
