@@ -14,6 +14,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 // Never use the Supabase service_role key in this website.
+// New visual-media uploads remain disabled until the trusted
+// scanning and quarantine backend passes staging QA.
+const VISUAL_MEDIA_UPLOADS_ENABLED = false;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const el = id => document.getElementById(id);
 
@@ -1654,7 +1657,7 @@ async function hoaServiceAndFacilities(){
   card.append(E('p',f.description||'No facility description provided.','muted'));
   const photos=facilityVisuals.rows.filter(v=>v.target_id===f.id);
   if(photos.length)card.append(visualMediaGallery(photos));
-  if(isAdmin()&&facilityVisuals.ready){
+  if(isAdmin() && facilityVisuals.ready && VISUAL_MEDIA_UPLOADS_ENABLED){
    const upload=visualImageField('Add facility photo (1600 × 900 px recommended)');
    const photoCaption=field('Photo description',{maxLength:500});
    const form=E('form',null,'stack'),save=E('button','Upload facility photo');
