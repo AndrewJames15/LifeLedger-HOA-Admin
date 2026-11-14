@@ -1,0 +1,66 @@
+/* Module 16 — scoped financial claim cards, resident verification and receipts. */
+#content .ll-finance-submission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:stretch}
+#content .ll-finance-submission-card{display:flex;flex-direction:column;gap:11px;align-items:stretch;text-align:left;min-width:0;width:100%;padding:18px 20px;min-height:156px;border-radius:14px;border:1px solid var(--ll-border,#dce9e0)!important;background:var(--ll-surface,#fff)!important;color:var(--ll-text,#173a2a)!important;box-shadow:var(--ll-shadow,0 3px 12px #0001);font-size:13px;white-space:normal}
+#content .ll-finance-submission-card:hover:not(:disabled){border-color:var(--ll-green,#196f4b)!important;box-shadow:0 9px 22px rgba(0,66,40,.12);filter:none}
+#content .ll-finance-submission-card:focus-visible{outline:3px solid var(--ll-green,#196f4b);outline-offset:3px}
+#content .ll-finance-submission-heading{display:flex;align-items:start;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#content .ll-finance-submission-heading strong{font-size:15px;overflow-wrap:anywhere}
+#content .ll-finance-submission-sender{font-weight:650;overflow-wrap:anywhere}
+#content .ll-finance-submission-meta{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:12px;color:var(--ll-secondary,#60776a)}
+#content .ll-finance-open-label{font-size:12px;font-weight:750;color:var(--ll-green,#196f4b);margin-top:auto}
+.ll-finance-review-modal{width:min(1100px,calc(100vw - 28px));max-width:min(1100px,calc(100vw - 28px));max-height:calc(100dvh - 34px)}
+.ll-finance-review-modal .ll-online-review-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:18px;align-items:start}
+.ll-finance-review-column{display:grid;gap:15px;min-width:0}
+.ll-finance-review-column h4,.ll-finance-evidence-panel h4{font-size:16px;margin:0 0 12px;color:var(--ll-text,#173a2a)}
+.ll-finance-resident-profile{background:var(--ll-pale,#eaf4ec)}
+.ll-finance-resident-list{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr);gap:0 10px;margin:0}
+.ll-finance-resident-list dt,.ll-finance-resident-list dd{padding:9px 0;margin:0;border-bottom:1px solid var(--ll-border,#dce9e0);font-size:13px;overflow-wrap:anywhere}
+.ll-finance-resident-list dt{font-weight:700;color:var(--ll-secondary,#60776a)}
+.ll-finance-resident-list dd{color:var(--ll-text,#173a2a)}
+.ll-finance-privacy-note{font-size:11px;line-height:1.6;color:var(--ll-secondary,#60776a);margin:10px 0}
+.ll-finance-link-ok,.ll-finance-link-warning{font-size:12px;line-height:1.5;border-radius:8px;padding:9px 11px}
+.ll-finance-link-ok{color:var(--ll-text,#173a2a);background:color-mix(in srgb,#299e67 14%,var(--ll-surface,#fff))}
+.ll-finance-link-warning{color:var(--ll-text,#173a2a);background:color-mix(in srgb,#df9e3d 17%,var(--ll-surface,#fff));border-left:3px solid #be842e}
+.ll-finance-evidence-panel{min-width:0;border:1px solid var(--ll-border,#dce9e0);border-radius:12px;padding:14px}
+.ll-finance-review-modal .ll-online-proof-list{max-height:min(70dvh,680px);min-height:180px;overflow:auto;border-radius:10px}
+.ll-finance-review-modal .ll-online-proof{background:var(--ll-surface,#fff);border:1px solid var(--ll-border,#dce9e0);border-radius:10px;margin-bottom:12px;min-width:0}
+.ll-finance-review-modal .ll-online-proof>strong{font-size:13px;overflow-wrap:anywhere}
+.ll-finance-review-modal .ll-online-proof-image{height:auto;max-height:min(52dvh,420px);min-height:200px;object-fit:contain;background:#fff;border:1px solid var(--ll-border,#dce9e0)}
+.ll-finance-proof-preview{display:flex;flex-direction:column;justify-content:center;min-height:54px}
+.ll-finance-proof-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.ll-finance-proof-actions a{display:inline-flex;align-items:center;min-height:42px;font-weight:700;color:var(--ll-green,#196f4b);overflow-wrap:anywhere}
+.ll-finance-proof-actions button{min-height:42px}
+.ll-finance-approval-gates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.ll-finance-gate-ok,.ll-finance-gate-fail{margin:0;border:1px solid var(--ll-border,#dce9e0);border-radius:9px;padding:9px 10px;font-size:12px;line-height:1.4}
+.ll-finance-gate-ok{background:color-mix(in srgb,#299e67 13%,var(--ll-surface,#fff))}
+.ll-finance-gate-fail{background:color-mix(in srgb,#df9e3d 15%,var(--ll-surface,#fff))}
+.ll-finance-approval-check{display:flex;gap:11px;align-items:start;margin:12px 0;padding:12px;border:1px solid var(--ll-border,#dce9e0);border-radius:10px;font-size:13px;line-height:1.6}
+.ll-finance-approval-check input{flex:none;min-height:20px;min-width:20px;width:20px;height:20px;margin-top:2px}
+.ll-finance-image-modal{width:min(1200px,calc(100vw - 20px));max-width:min(1200px,calc(100vw - 20px));max-height:calc(100dvh - 18px)}
+.ll-finance-image-expanded{display:block;max-width:100%;max-height:calc(100dvh - 160px);object-fit:contain;margin:auto;background:#fff}
+.ll-finance-image-modal a{display:inline-flex;padding:12px 0;color:var(--ll-green,#196f4b);min-height:40px}
+#content .ll-finance-manual-claim-card{cursor:pointer;transition:border-color 150ms ease}
+#content .ll-finance-manual-claim-card:hover{border-color:var(--ll-green,#196f4b)}
+#content .ll-finance-manual-claim-card:focus-visible{outline:3px solid var(--ll-green,#196f4b);outline-offset:2px}
+.ll-finance-detail-dialog{position:fixed;inset:0;margin:auto;width:min(700px,calc(100vw - 24px));max-width:min(700px,calc(100vw - 24px));max-height:calc(100dvh - 30px);overflow:auto;background:var(--ll-surface,#fff);color:var(--ll-text,#173a2a);padding:22px;border:1px solid var(--ll-border,#dce9e0);border-radius:16px;box-shadow:0 25px 70px #0005}
+.ll-finance-detail-dialog::backdrop{background:#061c17aa}
+.ll-finance-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ll-finance-detail-head h3{margin:0;font-size:20px}
+.ll-finance-detail-head button{min-height:42px}
+.ll-finance-detail-section{padding:16px;border:1px solid var(--ll-border,#dce9e0);border-radius:10px}
+.ll-finance-claim-reference{overflow-wrap:anywhere;font-size:12px}
+@media(max-width:780px){
+ .ll-finance-review-modal .ll-online-review-grid{grid-template-columns:minmax(0,1fr)}
+ .ll-finance-approval-gates{grid-template-columns:minmax(0,1fr)}
+ .ll-finance-resident-list{grid-template-columns:minmax(100px,.75fr) minmax(0,1.25fr)}
+}
+@media(max-width:480px){
+ #content .ll-finance-submission-card{padding:15px}
+ .ll-finance-review-modal{padding:12px}
+ .ll-finance-resident-list{grid-template-columns:minmax(0,1fr)}
+ .ll-finance-resident-list dt{padding-bottom:2px;border-bottom:none}
+ .ll-finance-resident-list dd{padding-top:0}
+ .ll-finance-detail-dialog{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){#content .ll-finance-manual-claim-card{transition:none}}
+@media print{.ll-finance-review-modal,.ll-finance-image-modal,.ll-finance-detail-dialog{display:none!important}}

@@ -52,8 +52,15 @@
   function link(route,label,className='ll-link',text){
     const button=e('button',className,text||label);button.type='button';
     button.disabled=!routeAvailable(route);
-    if(!button.disabled)button.addEventListener('click',()=>window.LLNavigation.open(route));
-    else button.title='Module unavailable for this role';
+    // Always attach a handler: permissions can change after the initial render.
+    button.addEventListener('click',()=>{
+      if(!routeAvailable(route)){button.disabled=true;return;}
+      if(!window.LLNavigation?.open?.(route)){
+        const warning=$('message');
+        if(warning){warning.textContent='This HOA section is unavailable. Please retry.';warning.hidden=false;}
+      }
+    });
+    if(button.disabled)button.title='Module unavailable for this role';
     return button;
   }
   let api=null,root=null,contextKey='',generation=0,calendarSerial=0,chartSerial=0,alertsSerial=0;
@@ -236,16 +243,37 @@
     const more=e('button','ll-text-link','View more');more.type='button';more.id='llMoreAlerts';
     alertFooter.append(more);alerts.append(alertFooter);
     side.append(alerts);
+    // Module 16: retain legacy alert DOM for compatibility, but present one header drawer.
+    alerts.hidden=true;
 
     const attention=card('Needs attention','llAttention');
     side.append(attention);
     const utility=$('llUtilityGrid');
     const actions=card('Quick actions','llQuickActions');
+    actions.classList.add('ll-quick-actions-card');
     utility.append(actions);
     const announcements=card('Latest announcements','llAnnouncements');
     utility.append(announcements);
+    // Announcement records remain available in their existing module; no duplicate dashboard feed.
+    announcements.hidden=true;
     const activity=card('Recent activity','llActivity');
+    activity.classList.add('ll-recent-activity-card');
+    const activityFeed=activity.querySelector('#llActivity');
+    activityFeed.setAttribute('role','region');
+    activityFeed.setAttribute('aria-label','Recent Activity History');
+    activityFeed.tabIndex=0; // Keyboard users can scroll the activity history.
     utility.append(activity);
+    // Keep Recent Activity equal to the rendered Quick Actions card height.
+    // Only the activity list scrolls; its content no longer stretches the dashboard.
+    const syncActivityHeight=()=>{
+      const height=Math.round(actions.getBoundingClientRect().height);
+      if(height>0&&activity.style.height!==height+'px')activity.style.height=height+'px';
+    };
+    if(typeof ResizeObserver==='function'){
+      const observer=new ResizeObserver(syncActivityHeight);
+      observer.observe(actions);
+    }else window.addEventListener('resize',syncActivityHeight);
+    requestAnimationFrame(syncActivityHeight);
     $('llQuickActions').replaceChildren();
 
     const charts=$('llCharts');
@@ -255,6 +283,8 @@
       card('Facility bookings','llFacilityUsage','ll-chart-card'),
       card('Maintenance by status','llMaintenanceStatus','ll-chart-card')
     );
+    $('llFacilityUsage').closest('.ll-ops-card').hidden=true;
+    $('llMaintenanceStatus').closest('.ll-ops-card').hidden=true;
     $('llAlertFilter').addEventListener('change',ev=>{notificationFilter=ev.target.value;notificationPage=0;drawAlerts();});
     $('llReadAll').addEventListener('click',()=>{for(const n of notifications)readKeys.add(n.id);storeReads();drawAlerts();});
     $('llMoreAlerts').addEventListener('click',()=>{notificationPage++;drawAlerts();});
@@ -264,26 +294,16 @@
     bell.type='button';bell.id='llNotifyBell';bell.hidden=true;
     bell.setAttribute('aria-label','Open operations notifications');
     bell.append(icon('bell'),e('span','ll-bell-number','0'));
-    bell.addEventListener('click',()=>{
-      window.LLNavigation?.home?.();
-      $('llAlerts')?.closest('.ll-ops-card')?.scrollIntoView({block:'start',behavior:'smooth'});
-    });
+    bell.setAttribute('aria-controls','llM16Panel');
+    bell.setAttribute('aria-haspopup','dialog');
+    bell.setAttribute('aria-expanded','false');
+    bell.addEventListener('click',()=>window.LLModule16Notifications?.toggle?.());
     const header=document.querySelector('.header-controls');
     header?.insertBefore(bell,header.firstChild);
     for(const day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])
       $('llWeekdays').append(e('span','',day));
-    for(const button of [
-      ['Review bookings','services'],
-      ['New announcement','announcements'],
-      ['Review payments','payments'],
-      ['Maintenance requests','services'],
-      ['Delivery gate passes','deliveryPasses'],
-      ['Verify residents','members']
-    ]){
-      const b=link(button[1],button[0],'ll-quick-button',button[0]);
-      const box=e('span','ll-quick-icon');box.append(icon('grid'));b.prepend(box);
-      $('llQuickActions').append(b);
-    }
+    drawQuickActions();
+    requestAnimationFrame(syncActivityHeight);
     return true;
   }
   function current(){
@@ -626,6 +646,14 @@
         add('election',n.id,'Upcoming HOA election',n.title,
           dateUTC(n.scheduled_on),'elections',0);
     }
+    for(const n of res.announcements||[]){
+      // 038A policy remains authoritative; never alert archived, expired, or scheduled notices.
+      const published=new Date(n.published_at).getTime();
+      const expires=n.expires_at?new Date(n.expires_at).getTime():Infinity;
+      if(n.status!=='published'||!Number.isFinite(published)||published>Date.now()||expires<=Date.now())continue;
+      const priority=n.priority==='urgent'?2:n.priority==='important'?1:0;
+      add('announcement',n.id,n.title,n.body,n.published_at,'announcements',priority);
+    }
     return alerts.sort((a,b)=>b.priority-a.priority||
       new Date(b.time).getTime()-new Date(a.time).getTime()).slice(0,90);
   }
@@ -643,14 +671,16 @@
       api.elections(from,monthAfter(nextMonth),30),
       committee?none():api.deliveryPasses(new Date(start-86400000*7).toISOString(),end,80),
       committee?Promise.resolve(0):api.pendingOnline?.()||Promise.resolve(0),
-      committee?none():api.onlineInbox?.()||none()
+      committee?none():api.onlineInbox?.()||none(),
+      committee?none():api.announcements(25)
     ]);
     if(!snapshotValid(token)||serial!==alertsSerial)return;
     const [tickets,bookings,claims,charges,elections,deliveries]=r.slice(0,6).map(v=>
       v.status==='fulfilled'?v.value.rows:[]);
     const onlinePending=r[6]?.status==='fulfilled'?Number(r[6].value)||0:0;
     const onlineInbox=r[7]?.status==='fulfilled'?r[7].value.rows:[];
-    notifications=prepareAlerts({tickets,bookings,claims,charges,elections,deliveries});
+    const announcements=r[8]?.status==='fulfilled'?r[8].value.rows:[];
+    notifications=prepareAlerts({tickets,bookings,claims,charges,elections,deliveries,announcements});
     for(const n of onlineInbox){
       if(n.category!=='payment')continue;
       notifications.push({id:'online:'+n.id,onlineNoticeId:n.id,readAt:n.read_at,
@@ -709,7 +739,31 @@
       item.append(content,controls);box.append(item);
     }
     $('llMoreAlerts').hidden=visible.length>=filtered.length;
+    document.dispatchEvent(new CustomEvent('ll:m16-notifications-updated'));
   }
+  // Module 16 adapter: reuse existing authenticated data and server-side payment read RPC.
+  // Other synthesized dashboard alerts still have browser-local read state; this is explicit in the UI.
+  window.LLModule16Bridge=Object.freeze({
+    snapshot:()=>({contextKey,items:notifications.map(n=>({...n,read:readKeys.has(n.id)}))}),
+    markOne:async id=>{
+      const n=notifications.find(item=>item.id===id);
+      if(!n)return false;
+      if(n.onlineNoticeId)await api.markOnlineNotice(n.onlineNoticeId);
+      readKeys.add(n.id);storeReads();drawAlerts();
+      return true;
+    },
+    markAll:async()=>{
+      let succeeded=0;const failed=[];
+      for(const n of notifications.filter(item=>!readKeys.has(item.id))){
+        try{
+          if(n.onlineNoticeId)await api.markOnlineNotice(n.onlineNoticeId);
+          readKeys.add(n.id);succeeded++;
+        }catch(err){failed.push(n.id);}
+      }
+      storeReads();drawAlerts();
+      return {succeeded,failed};
+    }
+  });
   function drawAttention(res){
     const box=$('llAttention');box.replaceChildren();
     const data=[];
@@ -736,15 +790,69 @@
   }
   function drawQuickActions(){
     const box=$('llQuickActions');if(!box)return;
-    [...box.querySelectorAll('button')].forEach(b=>{
-      const text=b.textContent.trim();
-      const match={
-        'Review bookings':'services','New announcement':'announcements',
-        'Review payments':'payments','Maintenance requests':'services',
-        'Verify residents':'members'
-      }[text];
-      if(match)b.disabled=!routeAvailable(match);
-    });
+    box.replaceChildren();
+    const role=current()?.role;
+    const definitions=[
+      {id:'review-bookings',label:'Review Bookings',route:'services',tab:'bookings'},
+      {id:'post-announcement',label:'Post Announcement',route:'announcements',focus:'.ll-announcement-preview'},
+      {id:'review-payments',label:'Review Payments',route:role==='admin'?'paymentVerification':'payments'},
+      {id:'maintenance-requests',label:'Maintenance Requests',route:'services',tab:'maintenance'},
+      {id:'delivery-gate-passes',label:'Delivery Gate Passes',route:'deliveryPasses'},
+      {id:'verify-residents',label:'Verify Residents',route:'members'}
+    ];
+    const reportError=message=>{
+      const notice=$('message');
+      if(notice){notice.textContent=message;notice.hidden=false;notice.classList.add('error');}
+    };
+    const focusAfterRender=(selector)=>{
+      if(!selector)return;
+      const content=$('content');if(!content)return;
+      let complete=false;
+      const find=()=>{
+        const node=content.querySelector(selector);
+        if(!node||complete)return;
+        complete=true;observer.disconnect();
+        const target=content.querySelector('.llx-field input')||node;
+        if(!target.hasAttribute('tabindex')&&target===node)target.setAttribute('tabindex','-1');
+        target.scrollIntoView?.({block:'center',behavior:'smooth'});
+        target.focus?.();
+      };
+      const observer=new MutationObserver(find);
+      observer.observe(content,{childList:true,subtree:true});
+      find();
+      setTimeout(()=>observer.disconnect(),6000);
+    };
+    for(const action of definitions){
+      if(!routeAvailable(action.route))continue;
+      const b=e('button','ll-quick-button',action.label);
+      b.type='button';b.dataset.quickAction=action.id;
+      const boxIcon=e('span','ll-quick-icon');
+      boxIcon.append(icon('grid'));b.prepend(boxIcon);
+      b.addEventListener('click',()=>{
+        if(b.disabled)return;
+        if(!routeAvailable(action.route)){
+          reportError('This action is not authorized for your current role.');return;
+        }
+        b.disabled=true;b.setAttribute('aria-busy','true');
+        const label=b.lastChild;
+        const original=label?.textContent||action.label;
+        if(label)label.textContent='Opening…';
+        try{
+          if(action.id==='post-announcement')window.LLAnnouncementTab='active';
+          if(action.tab)window.LLFacilitiesTab=action.tab;
+          const opened=window.LLNavigation?.open?.(action.route);
+          if(!opened)throw Error('Unable to open '+action.label);
+          focusAfterRender(action.focus);
+        }catch(error){
+          reportError(error?.message||'Quick Action failed.');
+        }finally{
+          if(label)label.textContent=original;
+          b.disabled=false;b.removeAttribute('aria-busy');
+        }
+      });
+      box.append(b);
+    }
+    if(!box.children.length)box.append(e('p','ll-widget-empty','No Quick Actions are available for your HOA role.'));
   }
   async function loadNewsAndAudit(token){
     const results=await Promise.allSettled([api.announcements(4),api.audit(8)]);

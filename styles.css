@@ -1952,3 +1952,16 @@ body.ll-authenticated .ll-side-active-module:focus-visible,
     width: 100%;
   }
 }
+
+
+/* Photo galleries: announcement covers, facility details and private evidence. */
+.ll-visual-gallery,.ll-evidence-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:14px 0}
+.ll-evidence-gallery>h4{grid-column:1/-1;margin:0}
+.ll-visual-tile,.ll-evidence-item{min-width:0;border:1px solid var(--ll-border);border-radius:12px;overflow:hidden;background:var(--ll-surface);margin:0}
+.ll-visual-tile img,.ll-evidence-image{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--ll-pale)}
+.ll-visual-tile figcaption,.ll-evidence-item strong{display:block;padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+.ll-evidence-item button{margin:0 12px 12px}
+.ll-visual-upload{display:grid;gap:8px}
+.ll-visual-upload input[type=file]{max-width:100%}
+.ll-visual-preview{display:block;width:min(100%,480px);height:auto;aspect-ratio:16/9;object-fit:contain;background:var(--ll-pale);border-radius:12px;border:1px solid var(--ll-border)}
+.ll-visual-preview[hidden]{display:none}

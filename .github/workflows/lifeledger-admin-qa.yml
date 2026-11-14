@@ -1,0 +1,63 @@
+name: LifeLedger Admin QA
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - integration/local-media-updates
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-qa:
+    name: Source and Module 16 QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < main.js
+          node --check launcher.js
+          node --check operations-home.js
+          node --check delivery-passes.js
+          node --check online-payments.js
+          node --check finance-resident-detail.js
+          node --check modules10to15.js
+          node --check module16-dashboard.js
+          node --check module16-facilities.js
+          node --check module16-record-details.js
+
+      - name: Facilities integration
+        run: node qa/module16/facilities-merge-source-smoke.cjs
+
+      - name: Facilities calendar
+        run: node qa/module16/facilities-calendar-ui-smoke.cjs
+
+      - name: Finance resident verification
+        run: node qa/module16/finance-resident-review-source-smoke.cjs
+
+      - name: Resident and property details
+        run: node qa/module16/record-details-source-smoke.cjs
+
+      - name: Dashboard Recent Activity
+        run: node qa/module16/recent-activity-layout-smoke.cjs
+
+      - name: Check media validator syntax
+        run: node --check services/media-scanner/validate-image.mjs
+
+      - name: Test preliminary media validation
+        run: node --test qa/media-scanner/validate-image.test.mjs
