@@ -32,6 +32,12 @@ const field = (label,opts={}) => {
 const fmt = date => date ? new Date(date).toLocaleString() : '—';
 function notice(message,bad=false){const box=el('message');box.textContent=message;box.classList.toggle('error',bad);box.hidden=false;}
 function clearNotice(){el('message').hidden=true;}
+// A sign-out request is idempotent: a missing session means the user is already signed out.
+// Preserve genuine server/network errors rather than reporting a false success.
+function isMissingAuthSession(error){
+ return error?.name==='AuthSessionMissingError'||error?.code==='session_not_found'||
+   /auth session missing/i.test(String(error?.message||''));
+}
 function rpc(name,args){return db.rpc(name,args).then(({data,error})=>{if(error)throw error;return data;});}
 function query(promise){return promise.then(({data,error,count})=>{if(error)throw error;return {data:data||[],count};});}
 // Centralized short-lived links: every PDF remains in its original private bucket.
@@ -243,8 +249,11 @@ el('mfaVerifyForm').addEventListener('submit',async e=>{
 });
 el('mfaSignOut').addEventListener('click',async()=>{
   enrollingFactor=null;hideMfaSecrets();
-  const {error}=await db.auth.signOut();
-  if(error)notice(error.message,true);else await init();
+  try{
+    const {error}=await db.auth.signOut();
+    if(error&&!isMissingAuthSession(error))throw error;
+    clearGooglePending();await init();notice('Signed out successfully.');
+  }catch(error){notice(error.message,true);}
 });
 
 let memberships=[],current=null,user=null,currentTab='dashboard',secret=null,committeeAssignments=[];
@@ -308,7 +317,9 @@ window.LLHomeAPI=Object.freeze({
 });
 
 async function init(){
-  const {data:{user:active},error}=await db.auth.getUser();if(error)throw error;user=active;
+  const {data,error}=await db.auth.getUser();
+  if(error&&!isMissingAuthSession(error))throw error;
+  user=error?null:(data?.user||null);
   memberships=[];committeeAssignments=[];current=null;
   if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status')
        .eq('user_id',user.id).eq('status','active').in('role',['admin','secretary']));memberships=result.data;
@@ -1582,7 +1593,8 @@ el('googleSignIn').addEventListener('click',async()=>{
 });
 el('recoveryCancel').addEventListener('click',async()=>{
  const button=el('recoveryCancel');button.disabled=true;
- try{const {error}=await db.auth.signOut({scope:'global'});if(error)throw error;
+ try{const {error}=await db.auth.signOut({scope:'global'});
+  if(error&&!isMissingAuthSession(error))throw error;
   el('recoveryForm').reset();el('recoveryModal').hidden=true;await init();notice('Password recovery canceled.');
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
 });
@@ -1602,7 +1614,7 @@ el('signOut').addEventListener('click',async()=>{
  const button=el('signOut');button.disabled=true;closeUserMenu();enrollingFactor=null;hideMfaSecrets();hideCredential();
  try{
   const {error}=await db.auth.signOut({scope:'global'});
-  if(error)throw error;
+  if(error&&!isMissingAuthSession(error))throw error;
   clearGooglePending();
   await init();notice('Signed out successfully.');
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
