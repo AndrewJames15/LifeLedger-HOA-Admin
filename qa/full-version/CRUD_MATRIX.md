@@ -22,6 +22,27 @@ All CRUD must go through authorized Supabase RLS/RPC, server-side validation and
 | Notifications | authorized event | inbox | read/preferences | archive |
 | Audit logs | server-only | authorized view | immutable | no app deletion |
 
+
+## Owner–Tenant affiliation (rental properties)
+
+**New requirement:** Under Properties → Affiliation (also accessible from the owner/resident detail), an authorized HOA Admin can select **Add Tenant** to record one or more tenants as **affiliates of the verified property owner**, without transferring property ownership. This is a rental occupancy link, not an administrative/staff role.
+
+- Source of truth: a verified property ID and verified owner reference; never infer the owner from the current occupant or overwrite existing `hoa_memberships.property_id` to imply ownership.
+- Record: owner ID/reference, property ID, tenant ID (if an existing verified account) or a pending tenant profile, full name, verified contact/phone/email, `tenant` relationship, lease start and optional lease end using date pickers, move-in date, intended occupants, emergency contact if policy requires, supporting tenancy documents (private), verification status, notes, and who created/approved the relationship.
+- **Affiliation states:** pending review → active → ended/revoked, with effective dates, reason, actor, and audit history. Add, view/search, update allowed contact/lease details, renew, end, archive; protect prior lease snapshots from destructive edits.
+- A property can have historical tenant affiliations and multiple current tenants when HOA rules allow, but avoid overlapping primary rental agreements for the same property unless explicitly approved. The owner remains the same when tenancy ends or occupants change.
+- On **Add Tenant**, select a verified property and owner from searchable, subdivision-scoped pickers; choose **Link existing resident** or **Register tenant information**. Require HOA review before an unverified tenant is activated. Do not automatically provision a login, property ownership, dues liability, or voting rights.
+- **Owner view:** own property and its authorized tenant affiliations, lease dates, affiliation status and permitted contact details. **Tenant view:** linked rental property and own affiliation status. Staff view only where duties require it. No other residents may enumerate tenant identity or private documents.
+- Billing: keep property assessments charged to the property/liable owner under governing HOA policy; a delegated payer can be displayed but must not silently reassign legal liability. Facility/visitor permissions depend on separately approved tenant eligibility, not merely an affiliate row.
+- Attachments: tenancy proof and ID/address evidence use secure upload quarantine/scan, staff-only review, versioned evidence, and retention-controlled archive.
+- End tenancy: set move-out/end date, revoke tenant's property-specific privileges and active passes through authorized server workflows; preserve gate/receipt/maintenance history, do not deactivate unrelated memberships.
+- Audit and notifications: log creation, approval, editing, renewal and termination; notify owner and tenant (when registered/verified) of consequential status changes.
+- Inputs: native date picker for move-in/lease start/end; telephone keyboard for phone; email input; searchable owner/property/tenant selectors; status dropdown; image/document picker for evidence.
+
+**Existing schema note:** Migration 034 stores only occupancy status, and the draft migration 042 keeps one current occupant profile per property. Owner–tenant affiliation therefore needs its **own multi-record relationship model with history** rather than adding a single `tenant_name` field to the property or replacing the owner's membership.
+
+**Acceptance tests:** owner with one active tenant, owner with two permitted co-tenants, lease renewal, move-out and re-rental, same tenant with old historical agreement, cross-subdivision access denial, unauthorized affiliation creation, linked-vs-unregistered tenant, no implicit login/voting/ownership privileges, and media evidence access control.
+
 ## Media / image CRUD (required in BOTH HOA Admin web and Android)
 
 "Delete" is lifecycle-controlled: **archive or detach in the application**, retain historical evidence under approved retention policy, and physically purge only through a privileged retention process after checking references, legal holds, and audit requirements.
