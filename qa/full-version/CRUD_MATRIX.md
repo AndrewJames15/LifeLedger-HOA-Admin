@@ -22,6 +22,44 @@ All CRUD must go through authorized Supabase RLS/RPC, server-side validation and
 | Notifications | authorized event | inbox | read/preferences | archive |
 | Audit logs | server-only | authorized view | immutable | no app deletion |
 
+## Media / image CRUD (required in BOTH HOA Admin web and Android)
+
+"Delete" is lifecycle-controlled: **archive or detach in the application**, retain historical evidence under approved retention policy, and physically purge only through a privileged retention process after checking references, legal holds, and audit requirements.
+
+| Target | Create/upload | Read/preview | Update/replace | Delete/archive | Access |
+|---|---|---|---|---|---|
+| Property photos | Admin or authorized property-submitting resident uploads front/exterior, address reference, optional other views | Thumbnail gallery/detail, full-size authorized preview | Replace primary photo, reorder, caption, tag | Archive or remove from active gallery, preserve history | Public-to-subdivision display only after approval; private source/evidence stays private |
+| Resident profile photo | Resident uploads own photo or admin-assisted correction | Own profile and authorized staff review | Crop/replace; approved display version | Remove display photo, retain evidence if attached to verification | Owner and authorized HOA users |
+| Resident identity/address verification | Resident submits ownership/occupancy proof and evidence images | Authorized verifier with status and timestamps | Supersede rejected/pending uploads with reasons | Revoke/archive; evidence subject to retention | Private; never broadly visible to other residents |
+| Household/member images | Authorized resident/admin uploads permitted image | Authorized household/staff view | Correct, replace, caption | Archive | Property/household-scoped access |
+| Payment receipt screenshots | Resident uploads claim evidence | Authorized payment verifier previews original and safe thumbnail | Resubmit a replacement as a *new version* before decision | Withdraw pending claim; retain verified evidence and audit | Strictly private finance role |
+| Official payment acknowledgment PDF | Generated from *verified* backend receipt | Staff print; authenticated resident download | Reissue only by server-controlled correction/version | Do not delete verified receipt | Private, scoped to paying property and authorized staff |
+| Announcements | Admin adds images and description | Resident feed/gallery, accessible alt text | Replace/reorder/caption/publish | Unpublish/archive | Authorized editor; published images visible to subdivision |
+| Facility/amenity images | Admin uploads facility gallery/rules media | Resident booking/details pages | Set cover, reorder, replace | Archive outdated image | Approved resident-visible media |
+| Maintenance / inspection evidence | Resident/staff uploads before/after photos | Assigned staff, reporter, authorized HOA staff | Add new evidence with labels; never overwrite signed-off originals | Retain signed-off evidence; archive inappropriate uploads via authorized procedure | Ticket-scoped, need-to-know |
+| Violation, incident, security evidence | Authorized reporter/staff uploads | Assigned reviewer, authorized Admin/security staff | Add supplemental version, redact safe copy | Restricted removal by policy and logged reason | Sensitive; never general resident gallery |
+| Vehicles, passes, truck images | Resident/admin/guard adds vehicle/sticker/plate or truck reference | Authorized role-specific viewer | Replace current image with history | Archive credential/media alongside records | Role-scoped; QR validity separate from image deletion |
+| Document templates / attachments | Admin uploads PDF/documents; resident may submit evidence | Authenticated authorized file preview | Versioned template replacement | Archive/revoke, retention-controlled removal | Private documents unless explicitly published |
+
+### Media lifecycle and required controls
+1. **Create:** choose category + parent record, enforce server-verified ownership and active membership; collect caption/alt text, image type, and consent when relevant. Restrict count, MIME type, file signature, size and dimensions; never trust client file extensions or client-declared target paths.
+2. **Quarantine:** upload to private temporary storage, register upload and authorize the target on the server; fail closed until malware scan, decode/re-encode, metadata stripping, moderation/policy checks as applicable, and a controlled release approval. A file must never be resident-visible directly from quarantine.
+3. **Read:** fetch record list and thumbnails with the same RLS rules as the parent entity. Private evidence uses short-lived authenticated signed download links or controlled delivery, not a public bucket and not stored in local storage. Prevent enumeration across subdivisions.
+4. **Update:** editable metadata (caption, alt text, order, primary cover) can be changed if permitted; replacing binary content creates a new upload/version and updates the active reference only once the replacement is scanned and released. Preserve audit, original evidence references and rollback.
+5. **Delete/archive:** detach/soft-delete the active media record with required reason and audit actor/time. Keep legally significant originals immutable; only a server-side retention job can purge physically when safe. Revoked images must immediately stop appearing or being served via new links; account for already-issued URLs.
+6. **Operational UX:** gallery grid + accessible preview, upload progress, pending-scan/approved/rejected statuses, validation messages, retry, primary image selection, bulk archive where allowed, and clear permissions. Android camera/gallery and HOA Admin file picker must use the same backend controls.
+7. **Consistency:** use one authorized media-record API contract across web and Android, with subdivision_id, parent entity ID/type, uploader ID, visibility classification, version, scan/release state, current/archive timestamps, and audit event IDs. Do not let a client promote its own scan state.
+
+### Required media acceptance tests
+- Owner uploads property image -> Admin checks and approves -> approved cover appears on authorized Resident property view; replaced cover disappears after a new approved version is selected.
+- Other resident cannot enumerate or download another household's verification, payment, or incident evidence.
+- Disguised file, corrupt image, oversized file, failed scanner, interrupted lease, unsigned release, and malicious payload all fail closed.
+- Resident payment screenshot appears in Admin verification screen; verified claim's evidence remains traceable after approval, printing, replacement or revocation.
+- Maintenance before/after photos appear in ticket history with uploader/time and cannot be overwritten after sign-off.
+- Archived announcement/facility photos disappear from active views; authorized audit/history remains intact.
+- Removing a profile photo does not delete an identity-verification image that references the same person.
+- Cross-subdivision upload, cross-role deletion, replayed release, expired signed URL, and direct Storage access are rejected.
+
 Common list/drawer requirements: create + validation, scoped filtering, searching, sorting, pagination, prefilled edit, archive confirmation, history/audit, privacy-safe exports, disabled/retry/loading states.
 
 **Payment receipt flow:** resident submits claim and quarantined evidence -> admin verifies actual funds -> backend creates unique receipt number -> admin prints existing receipt -> resident sees reference. Automatic PDF delivery needs a separate authenticated backend file-generation and private access flow; not included here.
