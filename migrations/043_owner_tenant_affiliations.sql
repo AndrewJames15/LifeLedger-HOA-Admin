@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS public.hoa_tenant_affiliations(
  subdivision_id uuid NOT NULL,
  property_id uuid NOT NULL,
  owner_name text NOT NULL CHECK(length(btrim(owner_name)) BETWEEN 2 AND 160),
+ owner_user_id uuid,
+ tenant_user_id uuid,
  tenant_name text NOT NULL CHECK(length(btrim(tenant_name)) BETWEEN 2 AND 160),
  tenant_phone text NOT NULL CHECK(length(btrim(tenant_phone)) BETWEEN 7 AND 40),
  tenant_email text CHECK(tenant_email IS NULL OR length(tenant_email)<=254),
@@ -44,13 +46,13 @@ REVOKE ALL ON public.hoa_tenant_affiliations FROM public,anon,authenticated;
 REVOKE ALL ON public.hoa_tenant_affiliation_history FROM public,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.hoa_list_tenant_affiliations(p_subdivision uuid)
-RETURNS TABLE(id uuid,property_id uuid,owner_name text,tenant_name text,tenant_phone text,
+RETURNS TABLE(id uuid,property_id uuid,owner_name text,owner_user_id uuid,tenant_name text,tenant_user_id uuid,tenant_phone text,
  tenant_email text,lease_start date,lease_end date,move_in_date date,move_out_date date,
  status text,verification_note text,ended_reason text,created_at timestamptz)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF NOT public.hoa_has_role(p_subdivision,array['admin','secretary']) THEN RAISE EXCEPTION 'Not authorized'; END IF;
- RETURN QUERY SELECT a.id,a.property_id,a.owner_name,a.tenant_name,a.tenant_phone,
+ RETURN QUERY SELECT a.id,a.property_id,a.owner_name,a.owner_user_id,a.tenant_name,a.tenant_user_id,a.tenant_phone,
   a.tenant_email,a.lease_start,a.lease_end,a.move_in_date,a.move_out_date,
   a.status,a.verification_note,a.ended_reason,a.created_at
  FROM public.hoa_tenant_affiliations a WHERE a.subdivision_id=p_subdivision ORDER BY a.created_at DESC LIMIT 1000;
@@ -61,7 +63,7 @@ CREATE OR REPLACE FUNCTION public.hoa_upsert_tenant_affiliation(
  p_property uuid,p_owner_name text,p_tenant_name text,p_tenant_phone text,
  p_lease_start date,p_verification_note text,p_lease_end date DEFAULT NULL,
  p_move_in_date date DEFAULT NULL,p_tenant_email text DEFAULT NULL,
- p_affiliation uuid DEFAULT NULL)
+ p_affiliation uuid DEFAULT NULL,p_owner_user_id uuid DEFAULT NULL,p_tenant_user_id uuid DEFAULT NULL)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_sub uuid;v_id uuid;v_row public.hoa_tenant_affiliations%ROWTYPE;
 BEGIN
@@ -75,12 +77,20 @@ BEGIN
     p_move_in_date < p_lease_start OR length(coalesce(p_tenant_email,''))>254 THEN RAISE EXCEPTION 'Invalid lease or identity fields'; END IF;
  IF nullif(btrim(coalesce(p_tenant_email,'')),'') IS NOT NULL AND
    p_tenant_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' THEN RAISE EXCEPTION 'Invalid tenant email'; END IF;
+ IF p_owner_user_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM public.hoa_memberships m WHERE m.user_id=p_owner_user_id
+   AND m.subdivision_id=v_sub AND m.property_id=p_property AND m.status='active' AND m.role='resident'
+ ) THEN RAISE EXCEPTION 'Owner account not an active member for this property'; END IF;
+ IF p_tenant_user_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM public.hoa_memberships m WHERE m.user_id=p_tenant_user_id
+   AND m.subdivision_id=v_sub AND m.status='active' AND m.role='resident'
+ ) THEN RAISE EXCEPTION 'Tenant account not an active resident for this subdivision'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(93043,pg_catalog.hashtext(p_property::text));
  IF p_affiliation IS NULL THEN
-  INSERT INTO public.hoa_tenant_affiliations(subdivision_id,property_id,owner_name,
-   tenant_name,tenant_phone,tenant_email,lease_start,lease_end,move_in_date,
+  INSERT INTO public.hoa_tenant_affiliations(subdivision_id,property_id,owner_name,owner_user_id,
+   tenant_name,tenant_user_id,tenant_phone,tenant_email,lease_start,lease_end,move_in_date,
    verification_note,created_by,updated_by)
-  VALUES(v_sub,p_property,btrim(p_owner_name),btrim(p_tenant_name),btrim(p_tenant_phone),
+  VALUES(v_sub,p_property,btrim(p_owner_name),p_owner_user_id,btrim(p_tenant_name),p_tenant_user_id,btrim(p_tenant_phone),
    nullif(btrim(coalesce(p_tenant_email,'')),''),p_lease_start,p_lease_end,p_move_in_date,
    btrim(p_verification_note),auth.uid(),auth.uid()) RETURNING id INTO v_id;
  ELSE
@@ -88,8 +98,8 @@ BEGIN
    WHERE id=p_affiliation AND property_id=p_property AND subdivision_id=v_sub FOR UPDATE;
   IF v_row.id IS NULL OR v_row.status<>'pending' THEN RAISE EXCEPTION 'Only pending affiliations may be edited'; END IF;
   v_id:=v_row.id;
-  UPDATE public.hoa_tenant_affiliations SET owner_name=btrim(p_owner_name),
-   tenant_name=btrim(p_tenant_name),tenant_phone=btrim(p_tenant_phone),
+  UPDATE public.hoa_tenant_affiliations SET owner_name=btrim(p_owner_name),owner_user_id=p_owner_user_id,
+   tenant_name=btrim(p_tenant_name),tenant_user_id=p_tenant_user_id,tenant_phone=btrim(p_tenant_phone),
    tenant_email=nullif(btrim(coalesce(p_tenant_email,'')),''),
    lease_start=p_lease_start,lease_end=p_lease_end,move_in_date=p_move_in_date,
    verification_note=btrim(p_verification_note),updated_by=auth.uid(),updated_at=now()
@@ -138,11 +148,11 @@ BEGIN
  VALUES(v_row.subdivision_id,auth.uid(),'tenant_affiliation_ended',v_row.id);
 END;$$;
 REVOKE ALL ON FUNCTION public.hoa_list_tenant_affiliations(uuid) FROM public,anon;
-REVOKE ALL ON FUNCTION public.hoa_upsert_tenant_affiliation(uuid,text,text,text,date,text,date,date,text,uuid) FROM public,anon;
+REVOKE ALL ON FUNCTION public.hoa_upsert_tenant_affiliation(uuid,text,text,text,date,text,date,date,text,uuid,uuid,uuid) FROM public,anon;
 REVOKE ALL ON FUNCTION public.hoa_review_tenant_affiliation(uuid,boolean,text) FROM public,anon;
 REVOKE ALL ON FUNCTION public.hoa_end_tenant_affiliation(uuid,date,text) FROM public,anon;
 GRANT EXECUTE ON FUNCTION public.hoa_list_tenant_affiliations(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.hoa_upsert_tenant_affiliation(uuid,text,text,text,date,text,date,date,text,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hoa_upsert_tenant_affiliation(uuid,text,text,text,date,text,date,date,text,uuid,uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hoa_review_tenant_affiliation(uuid,boolean,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hoa_end_tenant_affiliation(uuid,date,text) TO authenticated;
 COMMIT;
