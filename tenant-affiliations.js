@@ -17,10 +17,14 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
  const box=el('section',null,'ll-tenant-affiliation');
  box.append(el('h3','Owner–Tenant Affiliation'),el('p','Record rental tenants as affiliates of the owner without transferring ownership or granting account privileges.','muted'));
  root.append(box);
- let properties=[];
+ let properties=[];let memberUsers=[];
  try{
   const res=await db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',subdivisionId).limit(500);
   if(res.error)throw res.error;properties=res.data||[];
+  if(isAdmin){
+   const members=await db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',subdivisionId).eq('role','resident').eq('status','active').limit(500);
+   if(!members.error)memberUsers=members.data||[];
+  }
   await rpc(db,'hoa_list_tenant_affiliations',{p_subdivision:subdivisionId});
  }catch(e){box.append(el('p','Tenant affiliations unavailable: '+e.message+'. Check staging migration 043 and role access.','warning'));return;}
  const propertyName=id=>{const p=properties.find(x=>x.id===id);return p?('Block '+p.block+', Lot '+p.lot):'Unknown';};
@@ -33,6 +37,23 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
   const property=fld('Property','select',true);
   for(const p of properties){const opt=el('option',propertyName(p.id));opt.value=p.id;property.ctrl.append(opt);}
   if(a){property.ctrl.value=a.property_id;property.ctrl.disabled=true;}
+  const ownerAccount=fld('Link verified owner account (optional)','select');
+  const tenantAccount=fld('Link verified tenant account (optional)','select');
+  const addOptions=()=>{
+   ownerAccount.ctrl.replaceChildren();tenantAccount.ctrl.replaceChildren();
+   const emptyOwner=el('option','Owner not registered / not linked');emptyOwner.value='';ownerAccount.ctrl.append(emptyOwner);
+   const emptyTenant=el('option','Tenant not registered / not linked');emptyTenant.value='';tenantAccount.ctrl.append(emptyTenant);
+   for(const member of memberUsers){
+    const display=(member.full_name||member.user_id.slice(0,8))+' · '+member.user_id.slice(0,8);
+    const opt=el('option',display);opt.value=member.user_id;tenantAccount.ctrl.append(opt);
+    if(member.property_id===property.ctrl.value){
+      const own=el('option',display);own.value=member.user_id;ownerAccount.ctrl.append(own);
+    }
+   }
+   ownerAccount.ctrl.value=a?.owner_user_id||'';
+   tenantAccount.ctrl.value=a?.tenant_user_id||'';
+  };
+  addOptions();property.ctrl.addEventListener('change',addOptions);
   const fields=[
    ['Owner full name','text',true,'p_owner_name','owner_name'],
    ['Tenant full name','text',true,'p_tenant_name','tenant_name'],
@@ -50,10 +71,12 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
   });
   const consent=fld('I have independently verified the owner/property relationship','checkbox',true);
   const submit=el('button',a?'Save pending changes':'Save pending affiliation');submit.type='submit';
-  form.append(property.wrap,...fields.map(f=>f.wrap),consent.wrap,submit,btn('Cancel',closeEditor));
+  form.append(property.wrap,ownerAccount.wrap,tenantAccount.wrap,...fields.map(f=>f.wrap),consent.wrap,submit,btn('Cancel',closeEditor));
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(!form.reportValidity())return;const args={p_property:property.ctrl.value,p_affiliation:a?.id||null};
    for(const f of fields)args[f.arg]=f.ctrl.value.trim()||null;
+   args.p_owner_user_id=ownerAccount.ctrl.value||null;
+   args.p_tenant_user_id=tenantAccount.ctrl.value||null;
    const begin=args.p_lease_start,end=args.p_lease_end;
    if(end&&end<begin){alert('Lease end cannot precede start.');return;}
    submit.disabled=true;try{
