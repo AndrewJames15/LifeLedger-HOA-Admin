@@ -4,7 +4,7 @@
 
 ## What was actually inspected
 - 17 numbered SQL migration files (032–041) from `HOA-Admin/migrations` in the uploaded source snapshot.
-- Those files contain 9 `CREATE TABLE` statements, 24 function definitions, 4 policies and 9 explicit `ENABLE ROW LEVEL SECURITY` statements in aggregate. These counts indicate **statements, not unique current database objects**.
+- Those files contain 9 `CREATE TABLE` statements, 25 function definitions, 4 policies and 9 explicit `ENABLE ROW LEVEL SECURITY` statements in aggregate. These counts indicate **statements, not unique current database objects**.
 - Earlier foundational files 002–031 are **absent from this snapshot**, not proven missing from the user's actual project.
 - `041_secure_upload_staging_readiness.sql` is read-only staging QA, **not** a database migration to deploy.
 
