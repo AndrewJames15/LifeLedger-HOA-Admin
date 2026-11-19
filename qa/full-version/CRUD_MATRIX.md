@@ -65,3 +65,38 @@ Common list/drawer requirements: create + validation, scoped filtering, searchin
 **Payment receipt flow:** resident submits claim and quarantined evidence -> admin verifies actual funds -> backend creates unique receipt number -> admin prints existing receipt -> resident sees reference. Automatic PDF delivery needs a separate authenticated backend file-generation and private access flow; not included here.
 
 Do not claim any workflow passed until tests in the running Admin and Android apps against staging Supabase succeed.
+
+
+## Input controls and validation contract (all web and Android forms)
+
+**Use the appropriate native/accessible control for every field.** Do not make users enter dates, times, amounts, or predefined statuses into arbitrary text boxes. Both clients must store canonical values, validate server-side, and display in the subdivision's local time zone (default `Asia/Manila`).
+
+| Input | HOA Admin web control | Android control | Validation |
+|---|---|---|---|
+| Calendar date (birth, move-in, due, booking) | `<input type="date">` | native date picker | valid calendar date, permitted range; store ISO `YYYY-MM-DD` |
+| Time of day (pickup/booking) | `<input type="time">` | native time picker | allowed hours; store `HH:mm` with time zone context |
+| Date and time (event/appointment) | `datetime-local` or coordinated date+time pickers | native date/time pickers | timezone-aware conversion at API boundary; prevent DST/invalid combinations |
+| Currency/payment amounts | `type="number" min="0" step="0.01"` or validated masked currency entry | decimal-pad numeric input | finite nonnegative decimal, 2 fractional digits; server recalculates amounts |
+| Counts/quantities | `type="number" step="1"` | numeric keyboard/stepper | integer within bounds |
+| Email | `type="email" autocomplete="email"` | email-address keyboard, auto-capitalization off | format, length, verification if required |
+| Mobile number | `type="tel" autocomplete="tel"` | phone-pad input | E.164 normalization; OTP verification for required flows |
+| Password / OTP | password field, 6-digit OTP | secure text/password and numeric OTP | configured complexity and server-side OTP expiry/rate limiting |
+| Status/role/category/priority | select/radio/segmented control | picker/list/segmented control | values selected only from server-authorized enums; role changes require privileged workflow |
+| Yes/no/consent | checkbox or switch | accessible checkbox/switch | consent recorded with timestamp/version when applicable |
+| Subdivision/phase/block/lot | dependent select or validated address lookup | searchable picker/autocomplete | chosen IDs validated against subdivision membership, not free-text authority |
+| Resident/person/property association | searchable record picker | search/select modal | server verifies target's subdivision and authorization |
+| Description/remarks | multiline text area | multiline text input | max length; no resize glitches; sanitize displayed text |
+| Files/photos | accept-constrained upload, image picker, camera, drag-and-drop where appropriate | image/camera/document picker | quarantine, scan, MIME+signature+size check, authorized target; preview & upload state |
+| QR/vehicle plate | scanner or dedicated normalized text entry | camera scanner, manual fallback where authorized | checksum/credential status or plate normalization; server verification |
+| Date/time ranges | paired pickers and availability calendar | date range/time pickers | start precedes end; conflicts and capacity checked transactionally |
+| URLs and references | `type="url"`, copyable IDs | URL-aware input | allowlist/valid URL; IDs are server generated where required |
+
+### UX requirements
+- Clear field labels, required/optional indicators, helpful examples, and inline errors.
+- Default sensible values without silently submitting them; avoid duplicate submits with loading/disabled states.
+- Prefill edit forms from current records while preserving the original raw value for comparisons.
+- Calendar and clock controls must remain accessible to keyboard and screen-reader users; support manual input only when the chosen platform's native picker requires it and still validate.
+- For dropdowns, use searchable lists for large datasets and show disabled unavailable entries with reasons.
+- Consistent display formats for the Philippines; **store dates, time zones, and money canonically**, not as formatted strings.
+- No plain-text free entry for a value whose allowed options already exist in the database.
+- Every Create/Update form gets negative tests for empty required fields, invalid range/type, unauthorized IDs and server error/retry.
