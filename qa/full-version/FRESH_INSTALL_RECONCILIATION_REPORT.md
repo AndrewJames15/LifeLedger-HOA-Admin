@@ -10,7 +10,7 @@
 
 ## Blocking issues
 1. **Missing foundation**: 002–031 must be recovered and inspected (including core Supabase schema, roles, RLS, billing, QR and elections). Do not synthesize replacements.
-2. **Unresolved dependency**: 040A explicitly says it requires 039D. No 039D is in the inspected snapshot. Locate the actual `039d...` migration or establish a documented, schema-verified supersession.
+2. **039D reference needs verification**: The header of 040A says it requires 039D, but its SQL checks for `hoa_secure_image_metadata_reconciled(uuid)` and `hoa_secure_upload_processed_images`. The function is defined in migration 039 in the inspected snapshot. This may be a stale or overly broad header dependency, **not proof that 039D is essential**. Inspect the full 039B/039C/040A release chain and compare the actual staging objects before renumbering or synthesizing 039D.
 3. **Canonical numbering mismatch**: file `035_shared_secure_upload_foundation.sql` identifies itself as 035A in its header, and nine later files refer to 035A. Version manifest needs an explicit alias or canonical filename.
 4. **Combined phase label**: `040bc_secure_image_release_control.sql` represents 040B/C, despite a header identifying 040B. Define ordering rules and avoid accidentally applying duplicate definitions if separate 040B or 040C exist locally.
 5. **Newest files not in snapshot**: the feature branch has draft 043 tenant affiliations; previous conversation mentions occupant migration 042 and 040D. The snapshot does not establish their current canonical state.
