@@ -1,17 +1,15 @@
 # LifeLedger: authoritative schema-only recovery, no database writes.
-# Run from the Admin project root. Requires Docker and a locally installed Supabase CLI.
-# The script does not store credentials or change migration history.
+# Requires Docker plus standalone Supabase CLI or Node.js/npm.
 [CmdletBinding()]
 param(
   [Parameter(Mandatory=$true)][ValidatePattern('^[a-z]{20}$')][string]$StagingProjectRef,
-  [string]$OutputDirectory = 'C:\LifeLedger-Database-Recovery'
+  [string]$OutputDirectory = 'C:\LifeLedger-Database-Recovery',
+  [ValidatePattern('^\d+\.\d+\.\d+$')][string]$CliVersion
 )
 $ErrorActionPreference = 'Stop'
 if ($StagingProjectRef -ne 'gwblgxlzlchwvdqpnqao') {
   throw 'Refusing unknown target. This script is scoped to the verified Life Ledger Staging project.'
 }
-$cli = Get-Command supabase -ErrorAction SilentlyContinue
-if (-not $cli) { throw 'Install the supported Supabase CLI first; see https://supabase.com/docs/guides/local-development/cli/getting-started' }
 $docker = Get-Command docker -ErrorAction SilentlyContinue
 if (-not $docker) { throw 'Docker is required by the CLI database dump workflow.' }
 & docker info --format '{{.ServerVersion}}'
@@ -23,21 +21,49 @@ $run = Join-Path $destination ('schema-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $run | Out-Null
 Push-Location $run
 try {
-  & supabase --version
-  if ($LASTEXITCODE -ne 0) { throw 'Supabase CLI failed.' }
-  $help = (& supabase db dump --help | Out-String)
-  if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect database dump flags.' }
-  & supabase init
-  if ($LASTEXITCODE -ne 0) { throw 'Supabase init failed.' }
-  & supabase link --project-ref $StagingProjectRef
-  if ($LASTEXITCODE -ne 0) { throw 'Staging link failed. Run supabase login locally if required.' }
+  $cli = Get-Command supabase -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  $cliPrefix = @()
+  if ($cli -and -not $CliVersion) {
+    $cliPath = $cli.Source
+    Write-Host 'Using standalone Supabase CLI.'
+  } else {
+    $npx = Get-Command npx.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $npm = Get-Command npm.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $npx -or -not $npm -or -not $node) {
+      throw 'Install Node.js 20+ with npm and npx, or the standalone Supabase CLI.'
+    }
+    $nodeVersion = (& $node.Source --version | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 20) {
+      throw 'Node.js 20 or later is required.'
+    }
+    if (-not $CliVersion) {
+      $CliVersion = (& $npm.Source view supabase@latest version | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0 -or $CliVersion -notmatch '^\d+\.\d+\.\d+$') {
+        throw 'Could not resolve a stable Supabase CLI version. Check npm connectivity or provide -CliVersion.'
+      }
+    }
+    $cliPath = $npx.Source
+    $cliPrefix = @('--yes', ('supabase@' + $CliVersion))
+    Write-Host "Using npm-based Supabase CLI, pinned for this run: $CliVersion"
+  }
+  function Invoke-LLSupabase {
+    param([string[]]$Arguments)
+    & $cliPath @cliPrefix @Arguments
+    if ($LASTEXITCODE -ne 0) { throw ('Supabase CLI command failed: ' + ($Arguments[0])) }
+  }
+  Invoke-LLSupabase -Arguments @('--version')
+  $help = (Invoke-LLSupabase -Arguments @('db','dump','--help') | Out-String)
+  if ($help -notmatch '(?m)^\s*(?:-\w,\s*)?--linked\b') {
+    throw 'CLI does not advertise --linked; no export performed.'
+  }
+  Invoke-LLSupabase -Arguments @('init')
+  Invoke-LLSupabase -Arguments @('link','--project-ref',$StagingProjectRef)
   $file = Join-Path $run 'LifeLedger_Staging_Schema.sql'
-  if ($help -match '(?m)^\s*(?:-\w,\s*)?--remote\b') {
-    & supabase db dump --remote --schema public --file $file
-  } elseif ($help -match '(?m)^\s*(?:-\w,\s*)?--linked\b') {
-    & supabase db dump --linked --schema public --file $file
-  } else { throw 'Unsupported CLI dump flags; no export performed.' }
-  if ($LASTEXITCODE -ne 0 -or -not (Test-Path $file)) { throw 'Schema export failed.' }
+  Invoke-LLSupabase -Arguments @('db','dump','--linked','--schema','public','--file',$file)
+  if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -eq 0) {
+    throw 'Schema export failed or empty.'
+  }
   $sql = Get-Content -LiteralPath $file -Raw
   if ($sql -notmatch 'hoa_properties' -or $sql -notmatch 'hoa_memberships' -or $sql -notmatch 'hoa_has_role') { throw 'Unexpected schema; do not restore.' }
   if ($sql -match '(?im)^\s*(COPY\s+.+\s+FROM\s+stdin;|INSERT\s+INTO\s+(?:"?public"?\.)?"?hoa_[a-z_]+)') {
