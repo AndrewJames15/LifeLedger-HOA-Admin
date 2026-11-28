@@ -1,0 +1,3274 @@
+{
+  "source": "Life Ledger Staging",
+  "kind": "defaults",
+  "scope": "Catalog metadata; not a restore script",
+  "records": [
+    {
+      "table_name": "accounts",
+      "column_name": "account_type",
+      "column_default": "'cash'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "balance",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "apartments",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "apartments",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "apartments",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "frequency",
+      "column_default": "'monthly'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "is_subscription",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "reminder_days_before",
+      "column_default": "2",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "status",
+      "column_default": "'unpaid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bills",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bookings",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bookings",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bookings",
+      "column_name": "payment_status",
+      "column_default": "'unpaid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bookings",
+      "column_name": "status",
+      "column_default": "'scheduled'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "bookings",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "budget_categories",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "budget_categories",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "budget_categories",
+      "column_name": "month",
+      "column_default": "date_trunc('month'::text, (CURRENT_DATE)::timestamp with time zone)",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "budget_categories",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_expenses",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_expenses",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_expenses",
+      "column_name": "occurred_on",
+      "column_default": "CURRENT_DATE",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_expenses",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_transactions",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_transactions",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_transactions",
+      "column_name": "occurred_on",
+      "column_default": "CURRENT_DATE",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "business_transactions",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "businesses",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "businesses",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "businesses",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklist_items",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklist_items",
+      "column_name": "done",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklist_items",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklist_items",
+      "column_name": "position",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklist_items",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklists",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklists",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "checklists",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "clients",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "clients",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "clients",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "customers",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "customers",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "customers",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "debts",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "debts",
+      "column_name": "debt_type",
+      "column_default": "'other'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "debts",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "debts",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_items",
+      "column_name": "checked",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_items",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_items",
+      "column_name": "estimated_price",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_items",
+      "column_name": "quantity",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_items",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "budget",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "name",
+      "column_default": "'Grocery Trip'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "status",
+      "column_default": "'active'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "total_spent",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "grocery_lists",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcement_change_history",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcement_change_history",
+      "column_name": "occurred_at",
+      "column_default": "statement_timestamp()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "pinned",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "priority",
+      "column_default": "'normal'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "published_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "status",
+      "column_default": "'published'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_announcements",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_audit_log",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_audit_log",
+      "column_name": "occurred_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_charges",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_charges",
+      "column_name": "status",
+      "column_default": "'unpaid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_blocked_dates",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "column_name": "uploaded_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "column_name": "status",
+      "column_default": "'unpaid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "category",
+      "column_default": "'Construction'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "default_unit",
+      "column_default": "'pcs'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "extra_fee",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "prohibited",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "restricted",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "charge_to_account",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "deposit_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "estimated_weight_kg",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "fee_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "helpers",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "materials_snapshot",
+      "column_default": "'[]'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "pass_no",
+      "column_default": "('DL-'::text || upper(substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 14)))",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "payment_state",
+      "column_default": "'unpaid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "rate_snapshot",
+      "column_default": "'{}'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "total_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "trips_allowed",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "column_name": "changed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "allow_afterhours",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "allow_charge_account",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "allowed_weekdays",
+      "column_default": "ARRAY[1, 2, 3, 4, 5, 6]",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "close_time",
+      "column_default": "'17:00:00'::time without time zone",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "manual_approval",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "max_household_daily",
+      "column_default": "3",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "max_trucks_daily",
+      "column_default": "12",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "open_time",
+      "column_default": "'08:00:00'::time without time zone",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "require_deposit",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "column_name": "entered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "active",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "afterhours_surcharge",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "allowed",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "deposit_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "description",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "fee_per_trip",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "max_weight_kg",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "column_name": "status",
+      "column_default": "'submitted'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_types",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_types",
+      "column_name": "fee",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_types",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "column_name": "public_code",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "column_name": "profile",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "column_name": "status",
+      "column_default": "'nominated'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "column_name": "appointed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "column_name": "status",
+      "column_default": "'active'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "column_name": "details",
+      "column_default": "'{}'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "column_name": "id",
+      "column_default": null,
+      "is_identity": "YES",
+      "identity_generation": "ALWAYS",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "column_name": "issued_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "column_name": "entered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "column_name": "status",
+      "column_default": "'draft'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "column_name": "approved_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "column_name": "changed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "column_name": "id",
+      "column_default": null,
+      "is_identity": "YES",
+      "identity_generation": "ALWAYS",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "column_name": "reviewed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_elections",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_elections",
+      "column_name": "description",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_elections",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_elections",
+      "column_name": "status",
+      "column_default": "'draft'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_elections",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facilities",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facilities",
+      "column_name": "booking_fee",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facilities",
+      "column_name": "description",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facilities",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_fee_types",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_fee_types",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "column_name": "occurred_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "column_name": "started_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "column_name": "uploaded_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_memberships",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_memberships",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_memberships",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "column_name": "announcement_enabled",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "column_name": "collection_enabled",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "column_name": "payment_enabled",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "notes",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "published",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "revision",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "source_reference",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "column_name": "edited_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "column_name": "id",
+      "column_default": null,
+      "is_identity": "YES",
+      "identity_generation": "ALWAYS",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "column_name": "changed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "account_name",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "account_number",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "active",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "instructions",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "is_default",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "provider",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "scope",
+      "column_default": "'dues'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "sort_order",
+      "column_default": "100",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "column_name": "version",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "column_name": "required_proof_count",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "column_name": "status",
+      "column_default": "'draft_upload'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "column_name": "issued_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_phases",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "column_name": "uploaded_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_properties",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_lookup_attempts",
+      "column_name": "attempted_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_lookup_attempts",
+      "column_name": "id",
+      "column_default": null,
+      "is_identity": "YES",
+      "identity_generation": "ALWAYS",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "column_name": "occupancy_status",
+      "column_default": "'unverified'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "column_name": "reason",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_occupancy_history",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_property_occupancy_history",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "column_name": "attempts",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "column_name": "last_seen_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "column_name": "platform",
+      "column_default": "'unknown'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "column_name": "registered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_resident_verification_revocations",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_resident_verification_revocations",
+      "column_name": "revoked_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "column_name": "metadata",
+      "column_default": "'{}'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "column_name": "sanitization_completed_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "column_name": "sanitized_bucket",
+      "column_default": "'hoa-upload-sanitized'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "column_name": "sanitized_mime",
+      "column_default": "'image/png'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "column_name": "scan_attempts",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "column_name": "state",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "location_details",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "priority",
+      "column_default": "'normal'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "status",
+      "column_default": "'submitted'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "column_name": "expires_at",
+      "column_default": "(now() + '7 days'::interval)",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_subdivisions",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_subdivisions",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_subdivisions",
+      "column_name": "timezone",
+      "column_default": "'Asia/Manila'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "column_name": "entered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_trucks",
+      "column_name": "active",
+      "column_default": "true",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_trucks",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_trucks",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "column_name": "entered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "column_name": "issued_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "fee_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "payment_status",
+      "column_default": "'not_required'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "column_name": "entered_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "column_name": "status",
+      "column_default": "'issued'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "column_name": "caption",
+      "column_default": "''::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "column_name": "scan_status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "column_name": "uploaded_by",
+      "column_default": "auth.uid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "column_name": "details",
+      "column_default": "'{}'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "column_name": "attempt",
+      "column_default": "1",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "column_name": "id",
+      "column_default": "gen_random_uuid()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "column_name": "status",
+      "column_default": "'queued'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "household_items",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "household_items",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "household_items",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "invoices",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "invoices",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "invoices",
+      "column_name": "status",
+      "column_default": "'draft'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "invoices",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "sent",
+      "column_default": "false",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "notifications",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "payment_history",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "payment_history",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "products",
+      "column_name": "cost",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "products",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "products",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "products",
+      "column_name": "stock",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "products",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "properties",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "properties",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "properties",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "property_expenses",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "property_expenses",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "property_expenses",
+      "column_name": "occurred_on",
+      "column_default": "CURRENT_DATE",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "property_expenses",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "rent_payments",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "rent_payments",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "rent_payments",
+      "column_name": "status",
+      "column_default": "'pending'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "rent_payments",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "sales",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "sales",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "sales",
+      "column_name": "occurred_on",
+      "column_default": "CURRENT_DATE",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "sales",
+      "column_name": "payment_status",
+      "column_default": "'paid'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "sales",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "savings_goals",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "savings_goals",
+      "column_name": "current_amount",
+      "column_default": "0",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "savings_goals",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "savings_goals",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "services",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "services",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "services",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "tenants",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "tenants",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "tenants",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "occurred_on",
+      "column_default": "CURRENT_DATE",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "transactions",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "units",
+      "column_name": "created_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "units",
+      "column_name": "id",
+      "column_default": "uuid_generate_v4()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "units",
+      "column_name": "status",
+      "column_default": "'available'::text",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "units",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "user_extras",
+      "column_name": "payload",
+      "column_default": "'{}'::jsonb",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "table_name": "user_extras",
+      "column_name": "updated_at",
+      "column_default": "now()",
+      "is_identity": "NO",
+      "identity_generation": null,
+      "is_generated": "NEVER",
+      "generation_expression": null
+    }
+  ]
+}
