@@ -16,7 +16,7 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
  const prev=btn('Previous owners',()=>{if(page>0){page--;loadOwners();}});
  const next=btn('Next owners',()=>{page++;loadOwners();});
  paging.append(prev,next);nav.append(prevProp,nextProp);card.append(message,picker,nav,status,editor,list,paging);root.append(card);
- let propPage=0,page=0,token=0,propToken=0,busy=false;
+ let propPage=0,page=0,token=0,propToken=0,busy=false,hasMoreProps=false,hasMoreOwners=false;
  const propertySize=100,ownerSize=20;
  const tell=(s)=>{message.textContent=s;};
  const check=r=>{if(r.error)throw Error(r.error.message);return r.data||[];};
@@ -31,7 +31,7 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
    if(request!==propToken)return;
    const rows=check(p),phases=new Map(check(f).map(x=>[x.id,x.name]));
    for(const row of rows.slice(0,propertySize)){const o=make('option',(phases.get(row.phase_id)||'Unassigned/unknown phase')+' · Block '+row.block+' · Lot '+row.lot);o.value=row.id;picker.append(o);}
-   prevProp.disabled=propPage===0;nextProp.disabled=rows.length<=propertySize;picker.disabled=!picker.options.length;
+   hasMoreProps=rows.length>propertySize;prevProp.disabled=propPage===0;nextProp.disabled=!hasMoreProps;picker.disabled=!picker.options.length;
    page=0;await loadOwners();
   }catch(e){if(request===propToken){tell('Unable to load properties: '+e.message);prevProp.disabled=propPage===0;}}
  }
@@ -51,12 +51,12 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
   const evidence=input('Verification reference (not document contents)','text',250,row?.evidence_reference,true);
   const reason=input('Verification/change reason (10–1000 characters)','textarea',1000,'',true);
   name.el.minLength=2;evidence.el.minLength=3;reason.el.minLength=10;
-  phone.el.pattern='[+0-9 ()\\-]{7,30}';
+  phone.el.pattern='[+0-9 \\(\\)\\-]{7,30}';
   if(action!=='archive')form.append(name.wrap,phone.wrap,evidence.wrap);
   else form.append(make('p','Archiving retains the complete ownership history. It does not change occupancy, resident access or billing.'));
   form.append(reason.wrap);
   const save=make('button',action==='archive'?'Archive record':'Save record');save.type='submit';
-  const cancel=btn('Cancel',clear);form.append(save,cancel);
+  const cancel=btn('Cancel',()=>{if(!busy)clear();});form.append(save,cancel);
   form.addEventListener('submit',async ev=>{
    ev.preventDefault();if(busy||picker.value!==property||!form.reportValidity())return;
    if(!confirm('Confirm this HOA ownership record change?'))return;
@@ -67,9 +67,9 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
      p_owner_name:action==='archive'?null:name.el.value.trim(),p_contact_phone:action==='archive'?null:phone.el.value.trim()||null,
      p_evidence_reference:action==='archive'?null:evidence.el.value.trim(),p_reason:reason.el.value.trim()
     });
-    check(result);clear();await loadPropertiesAfterSave(property);tell('Ownership record saved.');
+    check(result);clear();page=0;await loadPropertiesAfterSave(property);
    }catch(e){tell('Unable to save owner: '+e.message);}
-   finally{busy=false;save.disabled=cancel.disabled=false;picker.disabled=!picker.options.length;status.disabled=false;prevProp.disabled=propPage===0;nextProp.disabled=picker.options.length<propertySize;prev.disabled=page===0;/* next owner button is controlled by reload */}
+   finally{busy=false;save.disabled=cancel.disabled=false;picker.disabled=!picker.options.length;status.disabled=false;prevProp.disabled=propPage===0;nextProp.disabled=!hasMoreProps;prev.disabled=page===0;next.disabled=!hasMoreOwners;}
   });
  }
  async function loadPropertiesAfterSave(property){if(picker.value===property)await loadOwners();}
@@ -93,7 +93,7 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
   await load();
  }
  async function loadOwners(){
-  const request=++token;clear();list.replaceChildren();prev.disabled=next.disabled=true;
+  const request=++token;hasMoreOwners=false;clear();list.replaceChildren();prev.disabled=next.disabled=true;
   const property=picker.value;
   if(!property){tell('No properties available. Register a property first.');return;}
   tell('Loading ownership records…');
@@ -109,7 +109,7 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
     if(isAdmin){if(row.status==='verified')a.append(btn('Edit',()=>edit('edit',row)),btn('Archive',()=>edit('archive',row)));else a.append(btn('Restore',()=>edit('restore',row)));}
     const rev=make('div');const hb=btn('View revision history',()=>{hb.disabled=true;history(row,rev);});a.append(hb);c.append(a,rev);list.append(c);
    }
-   prev.disabled=page===0;next.disabled=rows.length<=ownerSize;tell('Owner records · page '+(page+1));
+   hasMoreOwners=rows.length>ownerSize;prev.disabled=page===0;next.disabled=!hasMoreOwners;tell('Owner records · page '+(page+1));
   }catch(e){if(request===token){tell('Unable to load ownership records: '+e.message);prev.disabled=page===0;}}
  }
  picker.addEventListener('change',()=>{page=0;loadOwners();});status.addEventListener('change',()=>{page=0;loadOwners();});
