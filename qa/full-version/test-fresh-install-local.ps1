@@ -45,16 +45,30 @@ else {
 }
 function Invoke-LocalCLI {
  param([string[]]$Arguments)
- & $cliPath @prefix @Arguments
+ & $cliPath @prefix @Arguments --workdir $workspace
  if ($LASTEXITCODE -ne 0) { throw ('CLI command failed: '+$Arguments[0]) }
 }
 $project = 'll_restore_' + (Get-Date -Format 'yyyyMMddHHmmss') + '_' + ([guid]::NewGuid().ToString('N').Substring(0,8))
 $workspace = Join-Path ([IO.Path]::GetFullPath($WorkspaceRoot)) $project
 New-Item -ItemType Directory -Path $workspace -Force | Out-Null
+$previousWorkdir = $env:SUPABASE_WORKDIR
+$previousStack = $env:SUPABASE_EXPERIMENTAL_STACK
+$previousNativeDirectory = [Environment]::CurrentDirectory
 Push-Location $workspace
 try {
+ $env:SUPABASE_WORKDIR = $workspace
+ $env:SUPABASE_EXPERIMENTAL_STACK = '0'
+ [Environment]::CurrentDirectory = $workspace
+ Write-Host "Explicit CLI workspace: $workspace"
+ $help = (& $cliPath @prefix --help 2>&1 | Out-String)
+ if ($LASTEXITCODE -ne 0 -or $help -notmatch '--workdir') { throw 'CLI does not advertise --workdir; cannot guarantee isolation.' }
  Invoke-LocalCLI -Arguments @('init')
  $cfg = Join-Path $workspace 'supabase\config.toml'
+ if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
+  Get-ChildItem -LiteralPath $workspace -Force | Select-Object Name, Mode | Out-Host
+  throw "CLI init returned success but did not create $cfg. Do not start the stack; inspect CLI version and workspace."
+ }
+ Write-Host "Verified configuration: $cfg"
  $config = Get-Content -LiteralPath $cfg -Raw
  if ($config -notmatch '(?m)^\s*project_id\s*=' -or $config -notmatch '(?m)^\s*major_version\s*=') { throw 'Unexpected CLI config format.' }
  $config = $config -replace '(?m)^\s*project_id\s*=.*$',('project_id = "'+$project+'"')
@@ -82,6 +96,9 @@ try {
  Write-Host 'PASS: all SQL files executed; parity gate passed.'
  Write-Host "Disposable local workspace: $workspace"
 } finally {
+ $env:SUPABASE_WORKDIR = $previousWorkdir
+ $env:SUPABASE_EXPERIMENTAL_STACK = $previousStack
+ [Environment]::CurrentDirectory = $previousNativeDirectory
  Pop-Location
  Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
 }
