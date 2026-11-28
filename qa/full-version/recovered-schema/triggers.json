@@ -1,0 +1,343 @@
+{
+  "source": "Life Ledger Staging",
+  "kind": "triggers",
+  "scope": "Catalog metadata; not a restore script",
+  "records": [
+    {
+      "schema_name": "public",
+      "table_name": "accounts",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "apartments",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON apartments FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "bills",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON bills FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "bookings",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON bookings FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "budget_categories",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON budget_categories FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "business_expenses",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON business_expenses FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "business_transactions",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON business_transactions FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "businesses",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON businesses FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "checklist_items",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON checklist_items FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "checklists",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON checklists FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "clients",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON clients FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "customers",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "debts",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON debts FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "grocery_items",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON grocery_items FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "grocery_lists",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON grocery_lists FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_announcements",
+      "trigger_name": "hoa_announcement_audit_insert",
+      "definition": "CREATE TRIGGER hoa_announcement_audit_insert AFTER INSERT ON hoa_announcements FOR EACH ROW EXECUTE FUNCTION hoa_audit_announcement_insert()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_announcements",
+      "trigger_name": "hoa_announcement_push_trigger",
+      "definition": "CREATE TRIGGER hoa_announcement_push_trigger AFTER INSERT ON hoa_announcements FOR EACH ROW EXECUTE FUNCTION hoa_queue_announcement_push()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_announcements",
+      "trigger_name": "hoa_inbox_announcement_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_announcement_trigger AFTER INSERT ON hoa_announcements FOR EACH ROW EXECUTE FUNCTION hoa_inbox_announcement()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_charges",
+      "trigger_name": "hoa_inbox_payment_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_payment_trigger AFTER INSERT ON hoa_charges FOR EACH ROW EXECUTE FUNCTION hoa_inbox_payment()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_charges",
+      "trigger_name": "hoa_new_due_push_trigger",
+      "definition": "CREATE TRIGGER hoa_new_due_push_trigger AFTER INSERT ON hoa_charges FOR EACH ROW EXECUTE FUNCTION hoa_queue_new_due_push()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_collection_alerts",
+      "trigger_name": "hoa_collection_push_trigger",
+      "definition": "CREATE TRIGGER hoa_collection_push_trigger AFTER INSERT ON hoa_collection_alerts FOR EACH ROW EXECUTE FUNCTION hoa_queue_collection_push()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_collection_alerts",
+      "trigger_name": "hoa_inbox_collection_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_collection_trigger AFTER INSERT ON hoa_collection_alerts FOR EACH ROW EXECUTE FUNCTION hoa_inbox_collection()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_election_candidates",
+      "trigger_name": "hoa_paper_freeze_candidates",
+      "definition": "CREATE TRIGGER hoa_paper_freeze_candidates BEFORE INSERT OR DELETE OR UPDATE ON hoa_election_candidates FOR EACH ROW EXECUTE FUNCTION hoa_guard_frozen_election_roster()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_election_voter_roll",
+      "trigger_name": "hoa_paper_freeze_voters",
+      "definition": "CREATE TRIGGER hoa_paper_freeze_voters BEFORE INSERT OR DELETE OR UPDATE ON hoa_election_voter_roll FOR EACH ROW EXECUTE FUNCTION hoa_guard_frozen_election_roster()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_elections",
+      "trigger_name": "hoa_inbox_election_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_election_trigger AFTER INSERT OR UPDATE OF status ON hoa_elections FOR EACH ROW EXECUTE FUNCTION hoa_inbox_election_notice()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_elections",
+      "trigger_name": "hoa_paper_freeze_notice",
+      "definition": "CREATE TRIGGER hoa_paper_freeze_notice BEFORE UPDATE ON hoa_elections FOR EACH ROW EXECUTE FUNCTION hoa_guard_frozen_election_notice()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_facility_bookings",
+      "trigger_name": "hoa_inbox_booking_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_booking_trigger AFTER UPDATE OF status ON hoa_facility_bookings FOR EACH ROW EXECUTE FUNCTION hoa_inbox_booking_update()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_issued_documents",
+      "trigger_name": "hoa_inbox_document_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_document_trigger AFTER INSERT OR UPDATE OF released_at ON hoa_issued_documents FOR EACH ROW EXECUTE FUNCTION hoa_inbox_issued_document()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_payment_claims",
+      "trigger_name": "hoa_payment_approved_receipt",
+      "definition": "CREATE TRIGGER hoa_payment_approved_receipt AFTER UPDATE OF status ON hoa_payment_claims FOR EACH ROW EXECUTE FUNCTION hoa_create_receipt_after_approval()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_secure_upload_events",
+      "trigger_name": "hoa_secure_upload_events_immutable",
+      "definition": "CREATE TRIGGER hoa_secure_upload_events_immutable BEFORE DELETE OR UPDATE ON hoa_secure_upload_events FOR EACH ROW EXECUTE FUNCTION hoa_secure_upload_event_immutable()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_secure_uploads",
+      "trigger_name": "hoa_secure_image_scan_transition_guard",
+      "definition": "CREATE TRIGGER hoa_secure_image_scan_transition_guard BEFORE UPDATE ON hoa_secure_uploads FOR EACH ROW EXECUTE FUNCTION hoa_guard_secure_image_scan_transition()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_service_tickets",
+      "trigger_name": "hoa_inbox_service_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_service_trigger AFTER UPDATE OF status ON hoa_service_tickets FOR EACH ROW EXECUTE FUNCTION hoa_inbox_service_update()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_visitor_entries",
+      "trigger_name": "hoa_inbox_visitor_trigger",
+      "definition": "CREATE TRIGGER hoa_inbox_visitor_trigger AFTER INSERT ON hoa_visitor_entries FOR EACH ROW EXECUTE FUNCTION hoa_inbox_visitor_arrival()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "hoa_visual_scan_events",
+      "trigger_name": "hoa_visual_scan_events_immutable",
+      "definition": "CREATE TRIGGER hoa_visual_scan_events_immutable BEFORE DELETE OR UPDATE ON hoa_visual_scan_events FOR EACH ROW EXECUTE FUNCTION hoa_reject_visual_scan_event_mutation()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "household_items",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON household_items FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "invoices",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "notifications",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON notifications FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "payment_history",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON payment_history FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "products",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "properties",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON properties FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "property_expenses",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON property_expenses FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "rent_payments",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON rent_payments FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "sales",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON sales FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "savings_goals",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON savings_goals FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "services",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON services FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "tenants",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON tenants FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "transactions",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON transactions FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "units",
+      "trigger_name": "trg_updated_at",
+      "definition": "CREATE TRIGGER trg_updated_at BEFORE UPDATE ON units FOR EACH ROW EXECUTE FUNCTION set_updated_at()",
+      "enabled": "O"
+    }
+  ]
+}
