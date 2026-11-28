@@ -26,18 +26,25 @@ CREATE TABLE IF NOT EXISTS public.hoa_tenant_affiliations(
  CONSTRAINT hoa_tenant_aff_scope FOREIGN KEY(property_id,subdivision_id)
   REFERENCES public.hoa_properties(id,subdivision_id) ON DELETE RESTRICT,
  CONSTRAINT hoa_tenant_dates CHECK(lease_end IS NULL OR lease_end>=lease_start),
- CONSTRAINT hoa_tenant_move_dates CHECK(move_out_date IS NULL OR move_in_date IS NOT NULL AND move_out_date>=move_in_date)
+ CONSTRAINT hoa_tenant_move_dates CHECK(move_out_date IS NULL OR move_out_date>=coalesce(move_in_date,lease_start)),
+ CONSTRAINT hoa_tenant_move_in_dates CHECK(move_in_date IS NULL OR (move_in_date>=lease_start AND (lease_end IS NULL OR move_in_date<=lease_end))),
+ CONSTRAINT hoa_tenant_distinct_accounts CHECK(owner_user_id IS NULL OR tenant_user_id IS NULL OR owner_user_id<>tenant_user_id),
+ CONSTRAINT hoa_tenant_id_scope UNIQUE(id,subdivision_id)
 );
 CREATE INDEX IF NOT EXISTS hoa_tenant_aff_scope_idx ON public.hoa_tenant_affiliations(subdivision_id,property_id,status);
+-- Prevent duplicate current/pending records while retaining completed lease history.
+CREATE UNIQUE INDEX IF NOT EXISTS hoa_tenant_aff_current_account_idx ON public.hoa_tenant_affiliations(property_id,tenant_user_id) WHERE tenant_user_id IS NOT NULL AND status IN ('pending','active');
+CREATE UNIQUE INDEX IF NOT EXISTS hoa_tenant_aff_current_identity_idx ON public.hoa_tenant_affiliations(property_id,lower(btrim(tenant_name)),btrim(tenant_phone)) WHERE status IN ('pending','active');
 CREATE TABLE IF NOT EXISTS public.hoa_tenant_affiliation_history(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  subdivision_id uuid NOT NULL,
- affiliation_id uuid NOT NULL REFERENCES public.hoa_tenant_affiliations(id) ON DELETE RESTRICT,
+ affiliation_id uuid NOT NULL,
  event_type text NOT NULL CHECK(event_type IN('created','updated','approved','rejected','ended')),
  snapshot jsonb NOT NULL,
  reason text NOT NULL,
  actor_id uuid NOT NULL,
- created_at timestamptz NOT NULL DEFAULT now()
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT hoa_tenant_history_scope FOREIGN KEY(affiliation_id,subdivision_id) REFERENCES public.hoa_tenant_affiliations(id,subdivision_id) ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS hoa_tenant_aff_history_idx ON public.hoa_tenant_affiliation_history(subdivision_id,affiliation_id,created_at DESC);
 ALTER TABLE public.hoa_tenant_affiliations ENABLE ROW LEVEL SECURITY;
@@ -74,17 +81,18 @@ BEGIN
     length(btrim(coalesce(p_tenant_phone,''))) NOT BETWEEN 7 AND 40 OR
     length(btrim(coalesce(p_verification_note,''))) NOT BETWEEN 10 AND 2000 OR
     p_lease_start IS NULL OR p_lease_end < p_lease_start OR
-    p_move_in_date < p_lease_start OR length(coalesce(p_tenant_email,''))>254 THEN RAISE EXCEPTION 'Invalid lease or identity fields'; END IF;
+    p_move_in_date < p_lease_start OR p_move_in_date > p_lease_end OR length(coalesce(p_tenant_email,''))>254 THEN RAISE EXCEPTION 'Invalid lease or identity fields'; END IF;
  IF nullif(btrim(coalesce(p_tenant_email,'')),'') IS NOT NULL AND
    p_tenant_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' THEN RAISE EXCEPTION 'Invalid tenant email'; END IF;
+ IF p_owner_user_id IS NOT NULL AND p_owner_user_id=p_tenant_user_id THEN RAISE EXCEPTION 'Owner and tenant must be different accounts'; END IF;
  IF p_owner_user_id IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM public.hoa_memberships m WHERE m.user_id=p_owner_user_id
    AND m.subdivision_id=v_sub AND m.property_id=p_property AND m.status='active' AND m.role='resident'
  ) THEN RAISE EXCEPTION 'Owner account not an active member for this property'; END IF;
  IF p_tenant_user_id IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM public.hoa_memberships m WHERE m.user_id=p_tenant_user_id
-   AND m.subdivision_id=v_sub AND m.status='active' AND m.role='resident'
- ) THEN RAISE EXCEPTION 'Tenant account not an active resident for this subdivision'; END IF;
+   AND m.subdivision_id=v_sub AND m.property_id=p_property AND m.status='active' AND m.role='resident'
+ ) THEN RAISE EXCEPTION 'Tenant account not an active resident for this property; leave unlinked pending membership verification'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(93043,pg_catalog.hashtext(p_property::text));
  IF p_affiliation IS NULL THEN
   INSERT INTO public.hoa_tenant_affiliations(subdivision_id,property_id,owner_name,owner_user_id,
@@ -120,6 +128,9 @@ BEGIN
  SELECT * INTO v_row FROM public.hoa_tenant_affiliations WHERE id=p_affiliation FOR UPDATE;
  IF v_row.id IS NULL OR NOT public.hoa_has_role(v_row.subdivision_id,array['admin']) THEN RAISE EXCEPTION 'Not authorized'; END IF;
  IF v_row.status<>'pending' THEN RAISE EXCEPTION 'Only pending tenant links can be reviewed'; END IF;
+ IF p_approve IS NULL THEN RAISE EXCEPTION 'Approval decision is required'; END IF;
+ IF p_approve AND EXISTS (SELECT 1 FROM unnest(ARRAY[v_row.owner_user_id,v_row.tenant_user_id]) AS linked(user_id)
+ WHERE linked.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.hoa_memberships m WHERE m.user_id=linked.user_id AND m.property_id=v_row.property_id AND m.subdivision_id=v_row.subdivision_id AND m.status='active' AND m.role='resident')) THEN RAISE EXCEPTION 'A linked account is no longer an active resident for this property'; END IF;
  IF length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 2000 THEN RAISE EXCEPTION 'Review reason must have 10-2000 characters'; END IF;
  UPDATE public.hoa_tenant_affiliations SET status=CASE WHEN p_approve THEN 'active' ELSE 'rejected' END,
   updated_by=auth.uid(),updated_at=now() WHERE id=v_row.id;
@@ -138,7 +149,7 @@ BEGIN
  IF v_row.id IS NULL OR NOT public.hoa_has_role(v_row.subdivision_id,array['admin']) THEN RAISE EXCEPTION 'Not authorized'; END IF;
  IF v_row.status<>'active' THEN RAISE EXCEPTION 'Only active affiliations can end'; END IF;
  IF p_move_out_date IS NULL OR p_move_out_date<coalesce(v_row.move_in_date,v_row.lease_start) OR
- p_move_out_date>current_date OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 2000 THEN RAISE EXCEPTION 'Move-out date and reason invalid'; END IF;
+ p_move_out_date>(now() AT TIME ZONE 'Asia/Manila')::date OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 2000 THEN RAISE EXCEPTION 'Move-out date and reason invalid'; END IF;
  UPDATE public.hoa_tenant_affiliations SET status='ended',move_out_date=p_move_out_date,
   ended_reason=btrim(p_reason),updated_by=auth.uid(),updated_at=now() WHERE id=v_row.id;
  SELECT * INTO v_row FROM public.hoa_tenant_affiliations WHERE id=p_affiliation;
