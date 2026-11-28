@@ -1,0 +1,51 @@
+{
+  "source": "Life Ledger Staging",
+  "kind": "sequences",
+  "scope": "Catalog metadata; not a restore script",
+  "records": [
+    {
+      "schemaname": "public",
+      "sequencename": "hoa_election_governance_events_id_seq",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false,
+      "cache_size": 1
+    },
+    {
+      "schemaname": "public",
+      "sequencename": "hoa_election_voter_revisions_id_seq",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false,
+      "cache_size": 1
+    },
+    {
+      "schemaname": "public",
+      "sequencename": "hoa_officer_history_revisions_id_seq",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false,
+      "cache_size": 1
+    },
+    {
+      "schemaname": "public",
+      "sequencename": "hoa_property_lookup_attempts_id_seq",
+      "data_type": "bigint",
+      "start_value": 1,
+      "min_value": 1,
+      "max_value": "9223372036854775807",
+      "increment_by": 1,
+      "cycle": false,
+      "cache_size": 1
+    }
+  ]
+}
