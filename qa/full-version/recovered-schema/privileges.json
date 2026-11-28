@@ -1,0 +1,807 @@
+{
+  "source": "Life Ledger Staging",
+  "scope": "Application public relation ACLs and relevant default privileges; not executable DDL",
+  "records": [
+    {
+      "schema_name": "public",
+      "relation_name": "accounts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "apartments",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "bills",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "bookings",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "budget_categories",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "business_expenses",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "business_transactions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "businesses",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "checklist_items",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "checklists",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "clients",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "customers",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "debts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "grocery_items",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "grocery_lists",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_announcement_change_history",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_announcements",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=arm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_audit_log",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_charge_adjustments",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_charges",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_collection_alerts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_collection_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_collection_schedules",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_blocked_dates",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_deposit_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_files",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_invoices",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_materials",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_passes",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_payment_claims",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_rate_revisions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_rules",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_trips",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_delivery_vehicle_classes",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_document_requests",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=arm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_document_types",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_document_verification_codes",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_candidates",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_committee",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_governance_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_governance_events_id_seq",
+      "relkind": "S",
+      "owner": "postgres",
+      "acl": null
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_paper_candidate_counts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_paper_issuances",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_paper_tallies",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_paper_templates",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_voter_revisions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_voter_revisions_id_seq",
+      "relkind": "S",
+      "owner": "postgres",
+      "acl": null
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_election_voter_roll",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_elections",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_facilities",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_facility_bookings",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_fee_types",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_guard_incidents",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_guard_shifts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_issued_documents",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_memberships",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_notification_inbox",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_notification_preferences",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_officer_history",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_officer_history_revisions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_officer_history_revisions_id_seq",
+      "relkind": "S",
+      "owner": "postgres",
+      "acl": null
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_online_method_revisions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_online_payment_evidence",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_online_payment_methods",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_online_payment_submissions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_payment_claims",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_payment_receipts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_phases",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_private_attachments",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=arm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_properties",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_property_lookup_attempts",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_property_lookup_attempts_id_seq",
+      "relkind": "S",
+      "owner": "postgres",
+      "acl": null
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_property_occupancy",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_property_occupancy_history",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_push_jobs",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_push_tokens",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_resident_verification_revocations",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_secure_upload_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arDxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_secure_upload_processed_images",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arDxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_secure_uploads",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwDxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_service_tickets",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=Dxtm/postgres,authenticated=r/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_staff_invitations",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_subdivisions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_truck_visits",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_trucks",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_vehicle_gate_visits",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_vehicle_stickers",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_vehicles",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_visitor_entries",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_visitor_passes",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_visual_assets",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,authenticated=rm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_visual_scan_events",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arDxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "hoa_visual_scan_jobs",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwDxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "household_items",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "invoices",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "notifications",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "payment_history",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "products",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "properties",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "property_expenses",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "rent_payments",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "sales",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "savings_goals",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "services",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "tenants",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "transactions",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "units",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "relation_name": "user_extras",
+      "relkind": "r",
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    }
+  ],
+  "defaults": [
+    {
+      "schema_name": "public",
+      "role_name": "postgres",
+      "object_type": "S",
+      "acl": "{postgres=rwU/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "role_name": "postgres",
+      "object_type": "f",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "role_name": "postgres",
+      "object_type": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=m/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "schema_name": "public",
+      "role_name": "supabase_admin",
+      "object_type": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "role_name": "supabase_admin",
+      "object_type": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "schema_name": "public",
+      "role_name": "supabase_admin",
+      "object_type": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    }
+  ]
+}
