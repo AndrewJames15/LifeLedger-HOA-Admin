@@ -155,15 +155,26 @@ try {
  $container = 'supabase_db_'+$project
  if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
  if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
- Write-Host "Starting NEW local project: $project"
- Write-Host 'CLI may print local credentials. Do not share them.'
- Invoke-LocalCLI -Arguments @('start')
+ Write-Host "Starting NEW local database ONLY: $project"
+ # The restore uses psql inside the database container. No API, email,
+ # Studio, gateway, or Edge Function containers are needed.
+ $dbStartHelp = (& $cliPath @prefix db start --help --workdir $workspace 2>&1 | Out-String)
+ if ($LASTEXITCODE -ne 0 -or $dbStartHelp -notmatch '(?i)db start') {
+  throw 'This CLI does not advertise db start; cannot safely start a database-only restore.'
+ }
+ Invoke-LocalCLI -Arguments @('db','start')
  $running = & $dockerPath ps --format '{{.Names}}'
  if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
  $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
  if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
  $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
  if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ # Fail before executing the package if the database-only startup did not
+ # initialize the platform-managed dependencies needed by LifeLedger.
+ $platform = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('auth.users') IS NOT NULL AND to_regclass('storage.objects') IS NOT NULL AND to_regclass('storage.buckets') IS NOT NULL AND to_regnamespace('extensions') IS NOT NULL AND (SELECT count(*) FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')) = 3)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $platform -ne 'true') { throw 'Database-only startup lacks required Supabase platform schemas or roles. No restore SQL was executed.' }
+ Write-Host 'PASS: required Supabase platform schemas and roles exist.'
+
  foreach ($name in $names) {
   Write-Host "Running $name against local test container ONLY"
   & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
