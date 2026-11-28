@@ -21,15 +21,21 @@ foreach ($name in $names) {
  if (-not $expected.ContainsKey($name) -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]) { throw "Checksum mismatch: $name" }
 }
 if ($expected['02_public_schema.sql'] -ne 'f8625779128f8d710dd60b869d1508d3e5b75ac239f1400c8be5dee78f5b9197') { throw 'Not the reviewed public schema.' }
-$docker = Get-Command docker -CommandType Application -ErrorAction Stop
-& $docker.Source info --format '{{.ServerVersion}}'
+$docker = Get-Command docker.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $docker) {
+ $docker = Get-Command docker -CommandType Application -ErrorAction Stop | Select-Object -First 1
+}
+$dockerPath = [string]$docker.Source
+if (-not (Test-Path -LiteralPath $dockerPath -PathType Leaf)) { throw 'Docker executable could not be resolved to a single file.' }
+Write-Host "Using Docker executable: $dockerPath"
+& $dockerPath info --format '{{.ServerVersion}}'
 if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
 $cli = Get-Command supabase -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 $prefix = @()
 if ($cli -and -not $CliVersion) { $cliPath = $cli.Source }
 else {
- $npx = Get-Command npx.cmd -CommandType Application -ErrorAction Stop
- $npm = Get-Command npm.cmd -CommandType Application -ErrorAction Stop
+ $npx = Get-Command npx.cmd -CommandType Application -ErrorAction Stop | Select-Object -First 1
+ $npm = Get-Command npm.cmd -CommandType Application -ErrorAction Stop | Select-Object -First 1
  if (-not $CliVersion) {
   $CliVersion = (& $npm.Source view supabase@latest version | Out-String).Trim()
   if ($LASTEXITCODE -ne 0 -or $CliVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Could not resolve a stable CLI version.' }
@@ -55,22 +61,22 @@ try {
  $config = $config -replace '(?m)^\s*major_version\s*=.*$','major_version = 17'
  [IO.File]::WriteAllText($cfg,$config,(New-Object Text.UTF8Encoding($false)))
  $container = 'supabase_db_'+$project
- if ((& $docker.Source ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
  if (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) { throw 'Unexpected remote link. Refusing to proceed.' }
  Write-Host "Starting NEW local project: $project"
  Write-Host 'CLI may print local credentials. Do not share them.'
  Invoke-LocalCLI -Arguments @('start')
- $running = & $docker.Source ps --format '{{.Names}}'
+ $running = & $dockerPath ps --format '{{.Names}}'
  if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
- $version = (& $docker.Source exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
  if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
- $empty = (& $docker.Source exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
  if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
  foreach ($name in $names) {
   Write-Host "Running $name against local test container ONLY"
-  & $docker.Source cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
   if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
-  & $docker.Source exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  & $dockerPath exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
   if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
  }
  Write-Host 'PASS: all SQL files executed; parity gate passed.'
