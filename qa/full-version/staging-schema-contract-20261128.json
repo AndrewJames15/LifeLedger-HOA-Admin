@@ -1,22 +1,3164 @@
 {
   "source": "Life Ledger Staging",
   "captured_at": "2026-11-28",
-  "scope": "Read-only catalog snapshot, no table rows or function bodies. Not executable DDL.",
+  "scope": "Catalog metadata only; no resident/payment rows, function bodies or executable DDL.",
   "sections": {
-    "tables": {
-      "error": "Query result could not be captured"
-    },
-    "columns": {
-      "error": "Query result could not be captured"
-    },
-    "rpcs": {
-      "error": "Query result could not be captured"
-    },
-    "policies": {
-      "error": "Query result could not be captured"
-    },
-    "buckets": {
-      "error": "Query result could not be captured"
-    }
+    "tables": [
+      {
+        "table_name": "accounts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "apartments",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "bills",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "bookings",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "budget_categories",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "business_expenses",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "business_transactions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "businesses",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "checklist_items",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "checklists",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "clients",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "customers",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "debts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "grocery_items",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "grocery_lists",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_announcement_change_history",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_announcements",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_audit_log",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_charge_adjustments",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_charges",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_collection_alerts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_collection_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_collection_schedules",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_blocked_dates",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_deposit_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_files",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_invoices",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_materials",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_passes",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_payment_claims",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_rate_revisions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_rules",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_trips",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_delivery_vehicle_classes",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_document_requests",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_document_types",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_document_verification_codes",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_candidates",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_committee",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_governance_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_paper_candidate_counts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_paper_issuances",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_paper_tallies",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_paper_templates",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_voter_revisions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_election_voter_roll",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_elections",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_facilities",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_facility_bookings",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_fee_types",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_guard_incidents",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_guard_shifts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_issued_documents",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_memberships",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_notification_inbox",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_notification_preferences",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_officer_history",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_officer_history_revisions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_online_method_revisions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_online_payment_evidence",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_online_payment_methods",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_online_payment_submissions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_payment_claims",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_payment_receipts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_phases",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_private_attachments",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_properties",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_property_lookup_attempts",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_property_occupancy",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_property_occupancy_history",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_push_jobs",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_push_tokens",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_resident_verification_revocations",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_secure_upload_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_secure_upload_processed_images",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_secure_uploads",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_service_tickets",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_staff_invitations",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_subdivisions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_truck_visits",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_trucks",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_vehicle_gate_visits",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_vehicle_stickers",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_vehicles",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_visitor_entries",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_visitor_passes",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_visual_assets",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_visual_scan_events",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "hoa_visual_scan_jobs",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "household_items",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "invoices",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "notifications",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "payment_history",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "products",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "properties",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "property_expenses",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "rent_payments",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "sales",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "savings_goals",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "services",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "tenants",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "transactions",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "units",
+        "rls_enabled": true,
+        "force_rls": false
+      },
+      {
+        "table_name": "user_extras",
+        "rls_enabled": true,
+        "force_rls": false
+      }
+    ],
+    "rpcs": [
+      {
+        "name": "hoa_add_collection_schedule",
+        "arguments": "p_subdivision uuid, p_phase uuid, p_day integer, p_time time without time zone",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_add_document_type",
+        "arguments": "p_subdivision uuid, p_name text, p_requirements text, p_fee numeric",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_add_facility",
+        "arguments": "p_subdivision uuid, p_name text, p_description text, p_fee numeric",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_add_fee_type",
+        "arguments": "p_subdivision uuid, p_name text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_add_phase",
+        "arguments": "p_subdivision uuid, p_name text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_add_property",
+        "arguments": "p_subdivision uuid, p_phase uuid, p_block text, p_lot text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_adjust_unpaid_charge",
+        "arguments": "p_charge uuid, p_amount numeric, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_announcement_change",
+        "arguments": "p_action text, p_subdivision uuid, p_announcement uuid, p_title text, p_body text, p_publish_at timestamp with time zone, p_expires_at timestamp with time zone, p_priority text, p_reason text",
+        "returns": "uuid",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_announcement_create_for_phase",
+        "arguments": "p_subdivision uuid, p_phase uuid, p_title text, p_body text, p_publish_at timestamp with time zone, p_expires_at timestamp with time zone, p_priority text",
+        "returns": "uuid",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_apply_resident",
+        "arguments": "p_property uuid, p_name text, p_phone text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_apply_vehicle",
+        "arguments": "p_property uuid, p_plate text, p_type text, p_make text, p_model text, p_color text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_archive_officer_history",
+        "arguments": "p_record uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_attach_document_template",
+        "arguments": "p_type uuid, p_path text, p_filename text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_attach_issued_document",
+        "arguments": "p_request uuid, p_path text, p_filename text",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_audit_announcement_insert",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_book_facility",
+        "arguments": "p_facility uuid, p_property uuid, p_start timestamp with time zone, p_end timestamp with time zone, p_purpose text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_delete_unused_document_template",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_delete_unused_issued_document",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_read_document_template",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_read_issued_document",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_read_private_path",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_request_secure_upload",
+        "arguments": "p_subdivision_id uuid, p_purpose text, p_target_id uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_upload_document_template",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_upload_issued_document",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_upload_private_path",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_can_view_own_property",
+        "arguments": "p_property uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_cancel_facility_booking",
+        "arguments": "p_booking uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_cancel_staff_invitation",
+        "arguments": "p_invite uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkin_truck",
+        "arguments": "p_token text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkin_vehicle",
+        "arguments": "p_vehicle uuid, p_sticker uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkin_visitor",
+        "arguments": "p_token text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkout_truck",
+        "arguments": "p_visit uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkout_vehicle",
+        "arguments": "p_visit uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_checkout_visitor",
+        "arguments": "p_visit uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_claim_push_jobs",
+        "arguments": "p_limit integer",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_claim_secure_image_release",
+        "arguments": "p_upload_id uuid, p_worker_id text",
+        "returns": "TABLE(release_token uuid, source_bucket text, source_path text, source_sha256 text, sanitized_bucket text, sanitized_path text, sanitized_sha256 text, sanitized_size_bytes bigint, approved_bucket text, approved_path text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_claim_secure_upload_scan",
+        "arguments": "p_upload_id uuid, p_worker_id text",
+        "returns": "TABLE(upload_id uuid, lease_token uuid, quarantine_path text, claimed_mime text, claimed_size_bytes bigint)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_claim_staff_invitation",
+        "arguments": "p_code text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_create_receipt_after_approval",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_create_service_ticket",
+        "arguments": "p_property uuid, p_category text, p_title text, p_details text, p_location text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_create_staff_invitation",
+        "arguments": "p_subdivision uuid, p_email text, p_role text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_approve_account",
+        "arguments": "p_pass uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_checkin",
+        "arguments": "p_token text, p_observed_plate text, p_notes text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_checkout",
+        "arguments": "p_trip uuid, p_notes text, p_damage text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_close_pass",
+        "arguments": "p_pass uuid, p_action text, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_create_pass",
+        "arguments": "p_subdivision uuid, p_property uuid, p_data jsonb, p_materials jsonb",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_event",
+        "arguments": "p_pass uuid, p_action text, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_expire",
+        "arguments": "p_subdivision uuid",
+        "returns": "integer",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_expire_due",
+        "arguments": "",
+        "returns": "integer",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_delivery_guard_search",
+        "arguments": "p_subdivision uuid, p_query text",
+        "returns": "TABLE(pass_id uuid, pass_no text, plate_number text, driver_name text, vehicle_class text, status text, valid_from timestamp with time zone, valid_until timestamp with time zone, payment_state text, trips_used bigint, trips_allowed integer)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_inside",
+        "arguments": "p_subdivision uuid",
+        "returns": "TABLE(trip_id uuid, pass_no text, plate_number text, vehicle_class text, entered_at timestamp with time zone)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_issue_qr",
+        "arguments": "p_pass uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_lookup",
+        "arguments": "p_token text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_manual_checkin",
+        "arguments": "p_pass uuid, p_observed_plate text, p_notes text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_register_file",
+        "arguments": "p_pass uuid, p_kind text, p_path text, p_filename text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_reschedule",
+        "arguments": "p_pass uuid, p_start timestamp with time zone, p_end timestamp with time zone, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_review",
+        "arguments": "p_pass uuid, p_action text, p_reason text, p_charge_account boolean",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_review_payment",
+        "arguments": "p_claim uuid, p_approved boolean, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_save_class",
+        "arguments": "p_subdivision uuid, p_data jsonb, p_id uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_save_material",
+        "arguments": "p_subdivision uuid, p_data jsonb, p_id uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_save_rules",
+        "arguments": "p_subdivision uuid, p_data jsonb",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_set_blocked_date",
+        "arguments": "p_subdivision uuid, p_date date, p_reason text, p_blocked boolean",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_set_deposit",
+        "arguments": "p_pass uuid, p_action text, p_amount numeric, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_storage_allowed",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_submit_payment",
+        "arguments": "p_pass uuid, p_method text, p_reference text, p_proof_path text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_delivery_waive",
+        "arguments": "p_pass uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_edit_document_type",
+        "arguments": "p_type uuid, p_name text, p_requirements text, p_fee numeric, p_active boolean",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_election_roster",
+        "arguments": "p_election uuid",
+        "returns": "TABLE(membership_id uuid, member_user_id uuid, member_name text, property_address text, eligibility text, reviewed_at timestamp with time zone)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_end_guard_shift",
+        "arguments": "p_shift uuid, p_handover text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_find_property_for_application",
+        "arguments": "p_subdivision_name text, p_phase_name text, p_block text, p_lot text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_finish_push_job",
+        "arguments": "p_job uuid, p_result text, p_error text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_finish_secure_image_release",
+        "arguments": "p_upload_id uuid, p_release_token uuid, p_worker_id text, p_approved_path text, p_verified_sha256 text, p_verified_size_bytes bigint",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_finish_secure_upload_scan",
+        "arguments": "p_upload_id uuid, p_lease_token uuid, p_worker_id text, p_outcome text, p_detected_mime text, p_actual_size_bytes bigint, p_sha256 text, p_reason text",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_get_property_occupancy",
+        "arguments": "p_subdivision uuid",
+        "returns": "TABLE(property_id uuid, occupancy_status text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_guard_frozen_election_notice",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_guard_frozen_election_roster",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_guard_secure_image_scan_transition",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_has_role",
+        "arguments": "p_subdivision uuid, p_roles text[]",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_inbox_announcement",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_booking_update",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_collection",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_election_notice",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_issued_document",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_payment",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_service_update",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_inbox_visitor_arrival",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_is_election_committee",
+        "arguments": "p_election uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_is_property_resident",
+        "arguments": "p_subdivision uuid, p_property uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_issue_document_verification",
+        "arguments": "p_request uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_issue_on_site_paper_ballot",
+        "arguments": "p_election uuid, p_membership uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_issue_phase_charges",
+        "arguments": "p_subdivision uuid, p_phase uuid, p_fee_type uuid, p_amount numeric, p_due_date date",
+        "returns": "integer",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_issue_vehicle_sticker",
+        "arguments": "p_vehicle uuid, p_valid_days integer",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_issue_visitor_pass",
+        "arguments": "p_membership uuid, p_visitor_name text, p_purpose text, p_vehicle_plate text, p_valid_from timestamp with time zone, p_valid_until timestamp with time zone",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_list_open_vehicle_visits",
+        "arguments": "p_subdivision uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_list_open_visitors",
+        "arguments": "p_subdivision uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_list_staff_invitations",
+        "arguments": "p_subdivision uuid",
+        "returns": "TABLE(id uuid, email text, role text, created_at timestamp with time zone, expires_at timestamp with time zone, claimed_at timestamp with time zone, revoked_at timestamp with time zone)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_lookup_truck",
+        "arguments": "p_token text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_lookup_vehicle",
+        "arguments": "p_subdivision uuid, p_token text, p_plate text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_lookup_visitor_pass",
+        "arguments": "p_token text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_mark_notification_read",
+        "arguments": "p_id uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_mark_secure_upload_received",
+        "arguments": "p_upload_id uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_monthly_billing_trends",
+        "arguments": "p_subdivision uuid, p_months integer",
+        "returns": "TABLE(month_start date, billed numeric, verified numeric)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_my_election_committee",
+        "arguments": "",
+        "returns": "TABLE(subdivision_id uuid, election_id uuid, election_title text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_my_election_eligibility",
+        "arguments": "p_election uuid",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_archive_method",
+        "arguments": "p_id uuid, p_expected_version integer, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_can_read_proof",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_can_read_qr",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_can_upload_proof",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_can_upload_qr",
+        "arguments": "p_path text",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_cancel_payment",
+        "arguments": "p_submission uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_create_payment",
+        "arguments": "p_charge uuid, p_method uuid, p_reference text, p_amount numeric, p_paid_at timestamp with time zone, p_sender text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_finalize_payment",
+        "arguments": "p_submission uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_mark_admin_notice_read",
+        "arguments": "p_id uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_notify",
+        "arguments": "p_subdivision uuid, p_user uuid, p_title text, p_body text, p_event uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_register_evidence",
+        "arguments": "p_submission uuid, p_path text, p_filename text, p_hash text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_reopen_rejected",
+        "arguments": "p_submission uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_restore_method",
+        "arguments": "p_id uuid, p_expected_version integer, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_review_payment",
+        "arguments": "p_submission uuid, p_action text, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_save_method",
+        "arguments": "p_subdivision uuid, p_record jsonb, p_id uuid, p_expected_version integer",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_online_set_method_qr",
+        "arguments": "p_id uuid, p_path text, p_expected_version integer, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_operations_summary",
+        "arguments": "p_subdivision uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_prepare_paper_ballot",
+        "arguments": "p_election uuid, p_position_rules jsonb, p_instructions text, p_approval_reference text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_public_officer_directory",
+        "arguments": "p_subdivision uuid",
+        "returns": "TABLE(id uuid, full_name text, \"position\" text, term_start date, term_end date, selection_method text, source_reference text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_push_job_deliverable",
+        "arguments": "p_job uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_queue_announcement_push",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_queue_collection_push",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_queue_due_reminders",
+        "arguments": "",
+        "returns": "integer",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_queue_new_due_push",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_record_phase_event",
+        "arguments": "p_visit uuid, p_phase uuid, p_event text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_record_secure_image_processing",
+        "arguments": "p_upload_id uuid, p_lease_token uuid, p_worker_id text, p_source_sha256 text, p_sanitized_sha256 text, p_sanitized_size_bytes bigint, p_sanitized_storage_path text, p_sanitized_width integer, p_sanitized_height integer",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_recover_expired_secure_upload",
+        "arguments": "p_upload_id uuid, p_expected_lease_token uuid, p_expected_worker_id text",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_register_push_token",
+        "arguments": "p_token text, p_platform text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_register_secure_upload",
+        "arguments": "p_subdivision_id uuid, p_purpose text, p_target_id uuid, p_original_name text, p_claimed_mime text, p_claimed_size_bytes bigint",
+        "returns": "TABLE(upload_id uuid, quarantine_path text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_register_truck",
+        "arguments": "p_subdivision uuid, p_plate text, p_description text",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_reject_visual_scan_event_mutation",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_remove_document_template",
+        "arguments": "p_type uuid",
+        "returns": "text",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_replace_truck_qr",
+        "arguments": "p_truck uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_report_guard_incident",
+        "arguments": "p_shift uuid, p_kind text, p_details text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_request_document",
+        "arguments": "p_type uuid, p_purpose text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_resolve_approved_image_for_staff",
+        "arguments": "p_upload_id uuid",
+        "returns": "TABLE(bucket_id text, object_path text)",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_resubmit_document",
+        "arguments": "p_request uuid, p_purpose text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_resubmit_vehicle",
+        "arguments": "p_vehicle uuid, p_plate text, p_type text, p_make text, p_model text, p_color text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_document",
+        "arguments": "p_request uuid, p_next_status text, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_election_voter",
+        "arguments": "p_election uuid, p_membership uuid, p_eligibility text, p_reason text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_facility_booking",
+        "arguments": "p_booking uuid, p_status text, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_membership",
+        "arguments": "p_membership uuid, p_status text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_paper_tally",
+        "arguments": "p_tally uuid, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_payment_claim",
+        "arguments": "p_claim uuid, p_approved boolean, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_resident",
+        "arguments": "p_membership uuid, p_status text, p_verification_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_service_ticket",
+        "arguments": "p_ticket uuid, p_status text, p_priority text, p_staff_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_vehicle",
+        "arguments": "p_vehicle uuid, p_approve boolean, p_note text, p_fee numeric",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_review_vehicle_payment",
+        "arguments": "p_vehicle uuid, p_approved boolean, p_note text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_revoke_document_verification",
+        "arguments": "p_request uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_revoke_resident_verification",
+        "arguments": "p_membership uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_revoke_truck",
+        "arguments": "p_truck uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_revoke_vehicle_sticker",
+        "arguments": "p_sticker uuid, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_revoke_visitor_pass",
+        "arguments": "p_pass uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_secure_image_cleanup_candidates",
+        "arguments": "",
+        "returns": "TABLE(upload_id uuid, storage_path text, upload_state text, object_created_at timestamp with time zone, reason text)",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_secure_image_metadata_reconciled",
+        "arguments": "p_upload_id uuid",
+        "returns": "boolean",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_secure_image_release_eligible",
+        "arguments": "p_upload_id uuid",
+        "returns": "boolean",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_secure_image_release_target_authorized",
+        "arguments": "p_upload_id uuid",
+        "returns": "boolean",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_secure_upload_event_immutable",
+        "arguments": "",
+        "returns": "trigger",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_secure_upload_recovery_report",
+        "arguments": "",
+        "returns": "TABLE(upload_id uuid, issue text, object_path text, observed_at timestamp with time zone, recommended_action text)",
+        "security_definer": false,
+        "anon_execute": false,
+        "authenticated_execute": false,
+        "service_role_execute": true
+      },
+      {
+        "name": "hoa_set_collection_schedule_active",
+        "arguments": "p_schedule uuid, p_active boolean",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_set_election_committee",
+        "arguments": "p_election uuid, p_resident_membership uuid, p_active boolean, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_set_notification_preferences",
+        "arguments": "p_subdivision uuid, p_announcements boolean, p_collection boolean, p_payments boolean",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_set_property_occupancy",
+        "arguments": "p_property uuid, p_status text, p_reason text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_start_guard_shift",
+        "arguments": "p_subdivision uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_submit_paper_tally",
+        "arguments": "p_election uuid, p_cast integer, p_valid integer, p_spoiled integer, p_unreturned integer, p_counts jsonb, p_evidence text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_submit_payment_claim",
+        "arguments": "p_charge uuid, p_reference text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_submit_vehicle_payment",
+        "arguments": "p_vehicle uuid, p_reference text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_suspend_staff",
+        "arguments": "p_membership uuid",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_unregister_push_token",
+        "arguments": "p_token text",
+        "returns": "void",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_upsert_election",
+        "arguments": "p_subdivision uuid, p_title text, p_date date, p_description text, p_status text, p_election uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_upsert_election_candidate",
+        "arguments": "p_election uuid, p_full_name text, p_position text, p_profile text, p_status text, p_candidate uuid",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_upsert_officer_history",
+        "arguments": "p_subdivision uuid, p_name text, p_position text, p_start date, p_end date, p_method text, p_source text, p_notes text, p_published boolean, p_election uuid, p_record uuid, p_reason text",
+        "returns": "uuid",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_verify_document",
+        "arguments": "p_code uuid",
+        "returns": "jsonb",
+        "security_definer": true,
+        "anon_execute": true,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_visual_media_authorized",
+        "arguments": "p_subdivision uuid, p_staff boolean",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      },
+      {
+        "name": "hoa_visual_media_target_valid",
+        "arguments": "p_subdivision uuid, p_kind text, p_id uuid",
+        "returns": "boolean",
+        "security_definer": true,
+        "anon_execute": false,
+        "authenticated_execute": true,
+        "service_role_execute": false
+      }
+    ],
+    "policies": [
+      {
+        "schemaname": "public",
+        "tablename": "accounts",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "apartments",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "bills",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "bookings",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "budget_categories",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "business_expenses",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "business_transactions",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "businesses",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "checklist_items",
+        "policyname": "owner_via_checklist",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "checklists",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "clients",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "customers",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "debts",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "grocery_items",
+        "policyname": "owner_via_list",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "grocery_lists",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_announcement_change_history",
+        "policyname": "hoa_announcement_change_history_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_announcements",
+        "policyname": "hoa_announcements_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_announcements",
+        "policyname": "hoa_announcements_staff_write",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_audit_log",
+        "policyname": "hoa_audit_admin_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_charge_adjustments",
+        "policyname": "hoa_charge_adjustments_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_charges",
+        "policyname": "hoa_charges_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_collection_alerts",
+        "policyname": "hoa_collection_alerts_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_collection_events",
+        "policyname": "hoa_events_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_collection_schedules",
+        "policyname": "hoa_schedules_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_blocked_dates",
+        "policyname": "hoa_delivery_blocked_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_deposit_events",
+        "policyname": "hoa_delivery_deposits_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_events",
+        "policyname": "hoa_delivery_events_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_files",
+        "policyname": "hoa_delivery_files_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_invoices",
+        "policyname": "hoa_delivery_invoices_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_materials",
+        "policyname": "hoa_delivery_materials_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_passes",
+        "policyname": "hoa_delivery_passes_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_payment_claims",
+        "policyname": "hoa_delivery_claims_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_rate_revisions",
+        "policyname": "hoa_delivery_rate_history_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_rules",
+        "policyname": "hoa_delivery_rules_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_trips",
+        "policyname": "hoa_delivery_trips_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_delivery_vehicle_classes",
+        "policyname": "hoa_delivery_classes_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_document_requests",
+        "policyname": "hoa_doc_requests_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_document_types",
+        "policyname": "hoa_doc_types_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_candidates",
+        "policyname": "hoa_election_candidates_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_committee",
+        "policyname": "hoa_election_committee_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_governance_events",
+        "policyname": "hoa_election_governance_events_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_paper_candidate_counts",
+        "policyname": "hoa_paper_counts_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_paper_issuances",
+        "policyname": "hoa_paper_issuances_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_paper_tallies",
+        "policyname": "hoa_paper_tallies_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_paper_templates",
+        "policyname": "hoa_paper_template_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_voter_revisions",
+        "policyname": "hoa_election_roll_revisions_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_election_voter_roll",
+        "policyname": "hoa_election_roll_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_elections",
+        "policyname": "hoa_election_notices_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_facilities",
+        "policyname": "hoa_facilities_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_facility_bookings",
+        "policyname": "hoa_booking_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_fee_types",
+        "policyname": "hoa_fee_types_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_guard_incidents",
+        "policyname": "hoa_guard_incident_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_guard_shifts",
+        "policyname": "hoa_guard_shift_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_issued_documents",
+        "policyname": "hoa_issued_documents_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_memberships",
+        "policyname": "hoa_memberships_own_or_staff",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_notification_inbox",
+        "policyname": "hoa_delivery_staff_inbox",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_notification_inbox",
+        "policyname": "hoa_notification_inbox_self",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_notification_inbox",
+        "policyname": "hoa_online_admin_inbox",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_notification_preferences",
+        "policyname": "hoa_notification_preferences_self",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_officer_history",
+        "policyname": "hoa_officers_admin_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_officer_history_revisions",
+        "policyname": "hoa_officer_revisions_admin_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_online_method_revisions",
+        "policyname": "hoa_online_revisions_admin",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_online_payment_evidence",
+        "policyname": "hoa_online_evidence_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_online_payment_methods",
+        "policyname": "hoa_online_methods_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_online_payment_submissions",
+        "policyname": "hoa_online_submissions_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_payment_claims",
+        "policyname": "hoa_payment_claims_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_payment_receipts",
+        "policyname": "hoa_receipts_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_phases",
+        "policyname": "hoa_phases_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_private_attachments",
+        "policyname": "hoa_private_attachment_insert",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_private_attachments",
+        "policyname": "hoa_private_attachment_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_properties",
+        "policyname": "hoa_properties_staff_or_own",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_push_tokens",
+        "policyname": "hoa_push_tokens_self",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_service_tickets",
+        "policyname": "hoa_service_tickets_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_subdivisions",
+        "policyname": "hoa_subdivisions_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_truck_visits",
+        "policyname": "hoa_visits_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_trucks",
+        "policyname": "hoa_trucks_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_vehicle_gate_visits",
+        "policyname": "hoa_vehicle_gate_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_vehicle_stickers",
+        "policyname": "hoa_vehicle_stickers_owner_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_vehicles",
+        "policyname": "hoa_vehicle_owner_staff_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_visitor_entries",
+        "policyname": "hoa_visitor_entries_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_visitor_passes",
+        "policyname": "hoa_visitor_passes_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_visual_assets",
+        "policyname": "hoa_visual_assets_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "hoa_visual_assets",
+        "policyname": "hoa_visual_assets_write",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "household_items",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "invoices",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "notifications",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "payment_history",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "products",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "properties",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "property_expenses",
+        "policyname": "owner_via_property2",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "rent_payments",
+        "policyname": "owner_via_tenant",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "sales",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "savings_goals",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "services",
+        "policyname": "owner_via_business",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "tenants",
+        "policyname": "owner_via_unit",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "transactions",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "units",
+        "policyname": "owner_via_property",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "public",
+        "tablename": "user_extras",
+        "policyname": "owner_all",
+        "roles": "{public}",
+        "cmd": "ALL",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_delivery_storage_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_delivery_storage_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_issued_pdf_authorized_download",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_issued_pdf_staff_cleanup",
+        "roles": "{authenticated}",
+        "cmd": "DELETE",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_issued_pdf_staff_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_online_proof_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_online_proof_view",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_online_qr_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_online_qr_view",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_private_download",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_private_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_template_admin_cleanup",
+        "roles": "{authenticated}",
+        "cmd": "DELETE",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_template_admin_manage_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_template_admin_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_template_authorized_download",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_visual_assets_storage_read",
+        "roles": "{authenticated}",
+        "cmd": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "schemaname": "storage",
+        "tablename": "objects",
+        "policyname": "hoa_visual_assets_storage_upload",
+        "roles": "{authenticated}",
+        "cmd": "INSERT",
+        "permissive": "PERMISSIVE"
+      }
+    ],
+    "buckets": [
+      {
+        "id": "hoa-delivery",
+        "public": false,
+        "file_size_limit": 10485760,
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      {
+        "id": "hoa-document-templates",
+        "public": false,
+        "file_size_limit": 10485760,
+        "allowed_mime_types": [
+          "application/pdf"
+        ]
+      },
+      {
+        "id": "hoa-issued-documents",
+        "public": false,
+        "file_size_limit": 10485760,
+        "allowed_mime_types": [
+          "application/pdf"
+        ]
+      },
+      {
+        "id": "hoa-online-proofs",
+        "public": false,
+        "file_size_limit": 10485760,
+        "allowed_mime_types": [
+          "image/png",
+          "image/jpeg",
+          "application/pdf"
+        ]
+      },
+      {
+        "id": "hoa-online-qr",
+        "public": false,
+        "file_size_limit": 3145728,
+        "allowed_mime_types": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ]
+      },
+      {
+        "id": "hoa-private",
+        "public": false,
+        "file_size_limit": 10485760,
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      {
+        "id": "hoa-upload-approved",
+        "public": false,
+        "file_size_limit": 26214400,
+        "allowed_mime_types": [
+          "image/png"
+        ]
+      },
+      {
+        "id": "hoa-upload-quarantine",
+        "public": false,
+        "file_size_limit": 26214400,
+        "allowed_mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "application/pdf"
+        ]
+      },
+      {
+        "id": "hoa-upload-sanitized",
+        "public": false,
+        "file_size_limit": 26214400,
+        "allowed_mime_types": [
+          "image/png"
+        ]
+      },
+      {
+        "id": "hoa-visual-assets",
+        "public": false,
+        "file_size_limit": 26214400,
+        "allowed_mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      }
+    ]
   }
 }
