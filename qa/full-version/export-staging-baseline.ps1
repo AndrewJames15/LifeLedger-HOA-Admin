@@ -53,14 +53,31 @@ try {
     if ($LASTEXITCODE -ne 0) { throw ('Supabase CLI command failed: ' + ($Arguments[0])) }
   }
   Invoke-LLSupabase -Arguments @('--version')
-  $help = (Invoke-LLSupabase -Arguments @('db','dump','--help') | Out-String)
-  if ($help -notmatch '(?m)^\s*(?:-\w,\s*)?--linked\b') {
-    throw 'CLI does not advertise --linked; no export performed.'
+  # Some releases write help to stderr or format flags differently.
+  # Merge streams and strip ANSI escape sequences before checking flags.
+  $help = (& $cliPath @cliPrefix db dump --help 2>&1 | Out-String)
+  if ($LASTEXITCODE -ne 0) { throw 'Could not read Supabase dump help.' }
+  $help = $help -replace '\x1B\[[0-?]*[ -/]*[@-~]', ''
+  foreach ($flag in @('--schema','--file')) {
+    if ($help -notmatch ('(?<![\w-])' + [regex]::Escape($flag) + '(?![\w-])')) {
+      Write-Host $help
+      throw "CLI does not advertise required flag $flag; no export performed."
+    }
+  }
+  $targetArgs = @()
+  if ($help -match '(?<![\w-])--linked(?![\w-])') {
+    $targetArgs = @('--linked')
+  } elseif ($help -match '(?<![\w-])--remote(?![\w-])') {
+    $targetArgs = @('--remote')
+  } else {
+    # Official db dump default is the linked remote database.
+    # The workspace was freshly created and is linked below to staging only.
+    Write-Host 'No explicit linked flag advertised. Using db dump default linked remote target after successful staging link.'
   }
   Invoke-LLSupabase -Arguments @('init')
   Invoke-LLSupabase -Arguments @('link','--project-ref',$StagingProjectRef)
   $file = Join-Path $run 'LifeLedger_Staging_Schema.sql'
-  Invoke-LLSupabase -Arguments @('db','dump','--linked','--schema','public','--file',$file)
+  Invoke-LLSupabase -Arguments (@('db','dump') + $targetArgs + @('--schema','public','--file',$file))
   if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -eq 0) {
     throw 'Schema export failed or empty.'
   }
