@@ -1,6 +1,8 @@
 -- Fresh disposable Supabase PostgreSQL 17 only, AFTER public dump.
 -- Recreates bucket metadata and Storage policies; does not copy stored files.
 BEGIN;
+-- Policy expressions are deparsed from staging with public visible.
+SET LOCAL search_path = pg_catalog, public, storage, extensions;
 DO $$ BEGIN
  IF to_regclass('public.hoa_properties') IS NULL OR to_regclass('public.hoa_tenant_affiliations') IS NULL OR to_regnamespace('lifeledger_internal') IS NULL THEN RAISE EXCEPTION 'Missing LifeLedger baseline'; END IF;
  IF EXISTS (SELECT 1 FROM public.hoa_subdivisions) THEN RAISE EXCEPTION 'Refusing populated LifeLedger database'; END IF;
