@@ -1,0 +1,3553 @@
+{
+  "source": "Life Ledger Staging",
+  "kind": "constraints",
+  "scope": "Catalog metadata; not a restore script",
+  "records": [
+    {
+      "table_name": "accounts",
+      "conname": "accounts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "accounts",
+      "conname": "accounts_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "apartments",
+      "conname": "apartments_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "apartments",
+      "conname": "apartments_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "bills",
+      "conname": "bills_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "bills",
+      "conname": "bills_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['unpaid'::text, 'overdue'::text, 'paid'::text])))"
+    },
+    {
+      "table_name": "bills",
+      "conname": "bills_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "bookings",
+      "conname": "bookings_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "bookings",
+      "conname": "bookings_customer_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "bookings",
+      "conname": "bookings_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "bookings",
+      "conname": "bookings_service_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "budget_categories",
+      "conname": "budget_categories_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "budget_categories",
+      "conname": "budget_categories_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "business_expenses",
+      "conname": "business_expenses_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "business_expenses",
+      "conname": "business_expenses_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "business_transactions",
+      "conname": "business_transactions_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "business_transactions",
+      "conname": "business_transactions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "business_transactions",
+      "conname": "business_transactions_type_check",
+      "contype": "c",
+      "definition": "CHECK ((type = ANY (ARRAY['income'::text, 'expense'::text])))"
+    },
+    {
+      "table_name": "businesses",
+      "conname": "businesses_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "businesses",
+      "conname": "businesses_type_check",
+      "contype": "c",
+      "definition": "CHECK ((type = ANY (ARRAY['SELLING'::text, 'FOOD'::text, 'RENTAL'::text, 'SERVICE'::text, 'FREELANCE'::text, 'OTHER'::text])))"
+    },
+    {
+      "table_name": "businesses",
+      "conname": "businesses_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "checklist_items",
+      "conname": "checklist_items_checklist_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (checklist_id) REFERENCES checklists(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "checklist_items",
+      "conname": "checklist_items_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "checklists",
+      "conname": "checklists_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "checklists",
+      "conname": "checklists_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "clients",
+      "conname": "clients_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "clients",
+      "conname": "clients_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "customers",
+      "conname": "customers_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "customers",
+      "conname": "customers_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "debts",
+      "conname": "debts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "debts",
+      "conname": "debts_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "grocery_items",
+      "conname": "grocery_items_list_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (list_id) REFERENCES grocery_lists(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "grocery_items",
+      "conname": "grocery_items_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "grocery_lists",
+      "conname": "grocery_lists_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "grocery_lists",
+      "conname": "grocery_lists_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_announcement_change_history",
+      "conname": "hoa_announcement_change_history_action_check",
+      "contype": "c",
+      "definition": "CHECK ((action = ANY (ARRAY['create'::text, 'repost'::text, 'archive'::text, 'restore'::text, 'extend'::text, 'auto_archive'::text])))"
+    },
+    {
+      "table_name": "hoa_announcement_change_history",
+      "conname": "hoa_announcement_change_history_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcement_lifecycle_status",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['published'::text, 'archived'::text, 'draft'::text])))"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcement_lifecycle_time",
+      "contype": "c",
+      "definition": "CHECK (((expires_at IS NULL) OR (expires_at > published_at)))"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcement_priority_allowed",
+      "contype": "c",
+      "definition": "CHECK ((priority = ANY (ARRAY['normal'::text, 'important'::text, 'urgent'::text])))"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcements_author_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (author_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcements_phase_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (phase_id, subdivision_id) REFERENCES hoa_phases(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcements_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_announcements",
+      "conname": "hoa_announcements_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_audit_log",
+      "conname": "hoa_audit_log_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_audit_log",
+      "conname": "hoa_audit_log_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_audit_log",
+      "conname": "hoa_audit_log_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_adjusted_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (adjusted_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_charge_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (charge_id) REFERENCES hoa_charges(id)"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_new_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((new_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_reason_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(reason)) >= 10) AND (length(btrim(reason)) <= 1000)))"
+    },
+    {
+      "table_name": "hoa_charge_adjustments",
+      "conname": "hoa_charge_adjustments_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_fee_type_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (fee_type_id, subdivision_id) REFERENCES hoa_fee_types(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['unpaid'::text, 'pending_verification'::text, 'paid'::text, 'waived'::text])))"
+    },
+    {
+      "table_name": "hoa_charges",
+      "conname": "hoa_charges_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_event_type_check",
+      "contype": "c",
+      "definition": "CHECK ((event_type = ANY (ARRAY['truck_arrived'::text, 'phase_started'::text, 'phase_completed'::text])))"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_phase_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (phase_id, subdivision_id) REFERENCES hoa_phases(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_visit_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (visit_id) REFERENCES hoa_truck_visits(id)"
+    },
+    {
+      "table_name": "hoa_collection_alerts",
+      "conname": "hoa_collection_alerts_visit_id_phase_id_event_type_key",
+      "contype": "u",
+      "definition": "UNIQUE (visit_id, phase_id, event_type)"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_event_type_check",
+      "contype": "c",
+      "definition": "CHECK ((event_type = ANY (ARRAY['phase_started'::text, 'phase_completed'::text])))"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_phase_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (phase_id, subdivision_id) REFERENCES hoa_phases(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_recorded_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (recorded_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_collection_events",
+      "conname": "hoa_collection_events_visit_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (visit_id) REFERENCES hoa_truck_visits(id)"
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "conname": "hoa_collection_schedules_day_of_week_check",
+      "contype": "c",
+      "definition": "CHECK (((day_of_week >= 0) AND (day_of_week <= 6)))"
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "conname": "hoa_collection_schedules_phase_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (phase_id, subdivision_id) REFERENCES hoa_phases(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "conname": "hoa_collection_schedules_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_collection_schedules",
+      "conname": "hoa_collection_schedules_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_delivery_blocked_dates",
+      "conname": "hoa_delivery_blocked_dates_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_blocked_dates",
+      "conname": "hoa_delivery_blocked_dates_reason_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(reason)) >= 4) AND (length(btrim(reason)) <= 250)))"
+    },
+    {
+      "table_name": "hoa_delivery_blocked_dates",
+      "conname": "hoa_delivery_blocked_dates_subdivision_id_blocked_on_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, blocked_on)"
+    },
+    {
+      "table_name": "hoa_delivery_blocked_dates",
+      "conname": "hoa_delivery_blocked_dates_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((amount > (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_event_type_check",
+      "contype": "c",
+      "definition": "CHECK ((event_type = ANY (ARRAY['held'::text, 'refunded'::text, 'deducted'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_pass_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id) REFERENCES hoa_delivery_passes(id)"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_deposit_events",
+      "conname": "hoa_delivery_deposit_events_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "conname": "hoa_delivery_events_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "conname": "hoa_delivery_events_pass_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id) REFERENCES hoa_delivery_passes(id)"
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "conname": "hoa_delivery_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_events",
+      "conname": "hoa_delivery_events_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_kind_check",
+      "contype": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['driver_id'::text, 'orcr'::text, 'building_permit'::text, 'hoa_approval'::text, 'payment_proof'::text, 'entry_photo'::text, 'exit_photo'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_pass_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id) REFERENCES hoa_delivery_passes(id)"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (path)"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_files",
+      "conname": "hoa_delivery_files_uploaded_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (uploaded_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_pass_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (pass_id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_pass_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id, subdivision_id) REFERENCES hoa_delivery_passes(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_receipt_no_key",
+      "contype": "u",
+      "definition": "UNIQUE (receipt_no)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['unpaid'::text, 'pending'::text, 'paid'::text, 'waived'::text, 'charged_to_account'::text, 'voided'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_invoices",
+      "conname": "hoa_delivery_invoices_verified_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (verified_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_extra_fee_check",
+      "contype": "c",
+      "definition": "CHECK ((extra_fee >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(name)) >= 2) AND (length(btrim(name)) <= 120)))"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_subdivision_id_name_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, name)"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_unit_weight_kg_check",
+      "contype": "c",
+      "definition": "CHECK ((unit_weight_kg >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_materials",
+      "conname": "hoa_delivery_materials_updated_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_check",
+      "contype": "c",
+      "definition": "CHECK (((valid_until > valid_from) AND (valid_until <= (valid_from + '15 days'::interval))))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_declared_volume_m3_check",
+      "contype": "c",
+      "definition": "CHECK ((declared_volume_m3 >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_declared_weight_kg_check",
+      "contype": "c",
+      "definition": "CHECK ((declared_weight_kg >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_deposit_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((deposit_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_fee_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((fee_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_helpers_check",
+      "contype": "c",
+      "definition": "CHECK (((helpers >= 0) AND (helpers <= 30)))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_pass_no_key",
+      "contype": "u",
+      "definition": "UNIQUE (pass_no)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_payment_state_check",
+      "contype": "c",
+      "definition": "CHECK ((payment_state = ANY (ARRAY['unpaid'::text, 'pending'::text, 'verified'::text, 'waived'::text, 'account_approved'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_plate_number_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(plate_number)) >= 3) AND (length(btrim(plate_number)) <= 24)))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_purpose_check",
+      "contype": "c",
+      "definition": "CHECK ((purpose = ANY (ARRAY['construction'::text, 'renovation'::text, 'repair'::text, 'furniture'::text, 'moving'::text, 'waste'::text, 'other'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_requester_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (requester_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'pending'::text, 'changes_requested'::text, 'rejected'::text, 'approved'::text, 'paid'::text, 'active'::text, 'completed'::text, 'expired'::text, 'cancelled'::text, 'voided'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_token_hash_key",
+      "contype": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_total_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((total_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_trips_allowed_check",
+      "contype": "c",
+      "definition": "CHECK (((trips_allowed >= 1) AND (trips_allowed <= 100)))"
+    },
+    {
+      "table_name": "hoa_delivery_passes",
+      "conname": "hoa_delivery_passes_vehicle_class_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (vehicle_class_id, subdivision_id) REFERENCES hoa_delivery_vehicle_classes(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_method_check",
+      "contype": "c",
+      "definition": "CHECK ((method = ANY (ARRAY['cash'::text, 'bank'::text, 'gcash'::text, 'maya'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_pass_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id) REFERENCES hoa_delivery_passes(id)"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_reference_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(reference)) >= 5) AND (length(btrim(reference)) <= 200)))"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_payment_claims",
+      "conname": "hoa_delivery_payment_claims_submitted_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (submitted_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "conname": "hoa_delivery_rate_revisions_changed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "conname": "hoa_delivery_rate_revisions_entity_type_check",
+      "contype": "c",
+      "definition": "CHECK ((entity_type = ANY (ARRAY['class'::text, 'material'::text, 'rules'::text, 'blocked_date'::text])))"
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "conname": "hoa_delivery_rate_revisions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_rate_revisions",
+      "conname": "hoa_delivery_rate_revisions_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_allowed_weekdays_check",
+      "contype": "c",
+      "definition": "CHECK ((allowed_weekdays <@ ARRAY[0, 1, 2, 3, 4, 5, 6]))"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_check",
+      "contype": "c",
+      "definition": "CHECK ((open_time < close_time))"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_max_household_daily_check",
+      "contype": "c",
+      "definition": "CHECK (((max_household_daily >= 1) AND (max_household_daily <= 100)))"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_max_trucks_daily_check",
+      "contype": "c",
+      "definition": "CHECK (((max_trucks_daily >= 1) AND (max_trucks_daily <= 1000)))"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_rules",
+      "conname": "hoa_delivery_rules_updated_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_check",
+      "contype": "c",
+      "definition": "CHECK (((exited_at IS NULL) OR (exited_at >= entered_at)))"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_entry_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (entry_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_exit_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (exit_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_pass_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id, subdivision_id) REFERENCES hoa_delivery_passes(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_trips",
+      "conname": "hoa_delivery_trips_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_afterhours_surcharge_check",
+      "contype": "c",
+      "definition": "CHECK ((afterhours_surcharge >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_capacity_m3_check",
+      "contype": "c",
+      "definition": "CHECK ((capacity_m3 >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_capacity_tons_check",
+      "contype": "c",
+      "definition": "CHECK ((capacity_tons >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_daily_rate_check",
+      "contype": "c",
+      "definition": "CHECK ((daily_rate >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_deposit_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((deposit_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_fee_per_trip_check",
+      "contype": "c",
+      "definition": "CHECK ((fee_per_trip >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_max_weight_kg_check",
+      "contype": "c",
+      "definition": "CHECK ((max_weight_kg >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(name)) >= 3) AND (length(btrim(name)) <= 110)))"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_subdivision_id_name_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, name)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_updated_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_delivery_vehicle_classes",
+      "conname": "hoa_delivery_vehicle_classes_weekly_rate_check",
+      "contype": "c",
+      "definition": "CHECK ((weekly_rate >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "conname": "hoa_document_requests_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "conname": "hoa_document_requests_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "conname": "hoa_document_requests_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['submitted'::text, 'reviewing'::text, 'needs_info'::text, 'approved'::text, 'rejected'::text, 'ready'::text, 'released'::text])))"
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "conname": "hoa_document_requests_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_document_requests",
+      "conname": "hoa_document_requests_type_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (type_id, subdivision_id) REFERENCES hoa_document_types(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_document_types",
+      "conname": "hoa_document_types_fee_check",
+      "contype": "c",
+      "definition": "CHECK ((fee >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_document_types",
+      "conname": "hoa_document_types_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_document_types",
+      "conname": "hoa_document_types_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_document_types",
+      "conname": "hoa_document_types_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_created_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (request_id)"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_public_code_key",
+      "contype": "u",
+      "definition": "UNIQUE (public_code)"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_request_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (request_id) REFERENCES hoa_document_requests(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_revoked_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (revoked_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_document_verification_codes",
+      "conname": "hoa_document_verification_codes_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_candidate_id_subdivision_unique",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_election_id_full_name_position_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id, full_name, \"position\")"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_full_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(full_name)) >= 3) AND (length(btrim(full_name)) <= 150)))"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_position_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(\"position\")) >= 2) AND (length(btrim(\"position\")) <= 100)))"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_profile_check",
+      "contype": "c",
+      "definition": "CHECK ((length(profile) <= 1500))"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['nominated'::text, 'qualified'::text, 'withdrawn'::text])))"
+    },
+    {
+      "table_name": "hoa_election_candidates",
+      "conname": "hoa_election_candidates_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_appointed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (appointed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_election_id_member_user_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id, member_user_id)"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_member_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (member_user_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['active'::text, 'removed'::text])))"
+    },
+    {
+      "table_name": "hoa_election_committee",
+      "conname": "hoa_election_committee_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "conname": "hoa_election_governance_events_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "conname": "hoa_election_governance_events_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "conname": "hoa_election_governance_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_governance_events",
+      "conname": "hoa_election_governance_events_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_c_candidate_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (candidate_id, subdivision_id) REFERENCES hoa_election_candidates(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_co_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_counts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (tally_id, candidate_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_counts_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_counts_tally_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (tally_id) REFERENCES hoa_election_paper_tallies(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_paper_candidate_counts",
+      "conname": "hoa_election_paper_candidate_counts_votes_check",
+      "contype": "c",
+      "definition": "CHECK ((votes >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_election_id_membership_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id, membership_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_election_id_voter_user_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id, voter_user_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_issued_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (issued_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_membership_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (membership_id, subdivision_id) REFERENCES hoa_memberships(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_paper_issuances",
+      "conname": "hoa_election_paper_issuances_voter_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (voter_user_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_ballot_issuances_check",
+      "contype": "c",
+      "definition": "CHECK ((ballot_issuances >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_ballots_cast_check",
+      "contype": "c",
+      "definition": "CHECK ((ballots_cast >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_check",
+      "contype": "c",
+      "definition": "CHECK (((valid_ballots + spoiled_ballots) = ballots_cast))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_check1",
+      "contype": "c",
+      "definition": "CHECK (((ballots_cast + unreturned_ballots) = ballot_issuances))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_election_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_entered_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (entered_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_evidence_reference_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(evidence_reference)) >= 10) AND (length(btrim(evidence_reference)) <= 1000)))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_spoiled_ballots_check",
+      "contype": "c",
+      "definition": "CHECK ((spoiled_ballots >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'reviewed'::text])))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_unreturned_ballots_check",
+      "contype": "c",
+      "definition": "CHECK ((unreturned_ballots >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_tallies",
+      "conname": "hoa_election_paper_tallies_valid_ballots_check",
+      "contype": "c",
+      "definition": "CHECK ((valid_ballots >= 0))"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_approval_reference_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(approval_reference)) >= 10) AND (length(btrim(approval_reference)) <= 1000)))"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_approved_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_ballot_definition_check",
+      "contype": "c",
+      "definition": "CHECK ((jsonb_typeof(ballot_definition) = 'object'::text))"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (election_id)"
+    },
+    {
+      "table_name": "hoa_election_paper_templates",
+      "conname": "hoa_election_paper_templates_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_changed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_reason_check",
+      "contype": "c",
+      "definition": "CHECK ((length(btrim(reason)) >= 10))"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_roll_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (roll_id) REFERENCES hoa_election_voter_roll(id)"
+    },
+    {
+      "table_name": "hoa_election_voter_revisions",
+      "conname": "hoa_election_voter_revisions_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_election_id_membership_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (election_id, membership_id)"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_eligibility_check",
+      "contype": "c",
+      "definition": "CHECK ((eligibility = ANY (ARRAY['eligible'::text, 'ineligible'::text, 'under_review'::text])))"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_membership_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (membership_id, subdivision_id) REFERENCES hoa_memberships(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_reason_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(reason)) >= 10) AND (length(reason) <= 1000)))"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_election_voter_roll",
+      "conname": "hoa_election_voter_roll_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_created_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_description_check",
+      "contype": "c",
+      "definition": "CHECK ((length(description) <= 2000))"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'announced'::text, 'cancelled'::text])))"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_elections",
+      "conname": "hoa_elections_title_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(title)) >= 5) AND (length(btrim(title)) <= 160)))"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_booking_fee_check",
+      "contype": "c",
+      "definition": "CHECK ((booking_fee >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(name)) >= 3) AND (length(btrim(name)) <= 120)))"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_facilities",
+      "conname": "hoa_facilities_subdivision_id_name_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, name)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_check",
+      "contype": "c",
+      "definition": "CHECK ((ends_at > starts_at))"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_facility_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (facility_id, subdivision_id) REFERENCES hoa_facilities(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_purpose_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(purpose)) >= 5) AND (length(btrim(purpose)) <= 400)))"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text])))"
+    },
+    {
+      "table_name": "hoa_facility_bookings",
+      "conname": "hoa_facility_bookings_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_fee_types",
+      "conname": "hoa_fee_types_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_fee_types",
+      "conname": "hoa_fee_types_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_fee_types",
+      "conname": "hoa_fee_types_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_details_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(details)) >= 10) AND (length(btrim(details)) <= 2000)))"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_kind_check",
+      "contype": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['security'::text, 'visitor'::text, 'vehicle'::text, 'emergency'::text, 'other'::text])))"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_reported_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reported_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_shift_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (shift_id) REFERENCES hoa_guard_shifts(id)"
+    },
+    {
+      "table_name": "hoa_guard_incidents",
+      "conname": "hoa_guard_incidents_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "conname": "hoa_guard_shifts_check",
+      "contype": "c",
+      "definition": "CHECK (((ended_at IS NULL) OR (ended_at >= started_at)))"
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "conname": "hoa_guard_shifts_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "conname": "hoa_guard_shifts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_guard_shifts",
+      "conname": "hoa_guard_shifts_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_filename_check",
+      "contype": "c",
+      "definition": "CHECK (((length(filename) >= 1) AND (length(filename) <= 200)))"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_object_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (object_path)"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (request_id)"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_request_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (request_id) REFERENCES hoa_document_requests(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_issued_documents",
+      "conname": "hoa_issued_documents_uploaded_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (uploaded_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_role_check",
+      "contype": "c",
+      "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'secretary'::text, 'guard'::text, 'resident'::text])))"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'rejected'::text, 'suspended'::text])))"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_subdivision_id_user_id_role_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, user_id, role)"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "hoa_memberships_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_memberships",
+      "conname": "resident_property_required",
+      "contype": "c",
+      "definition": "CHECK (((role <> 'resident'::text) OR (property_id IS NOT NULL)))"
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "conname": "hoa_notification_inbox_category_check",
+      "contype": "c",
+      "definition": "CHECK ((category = ANY (ARRAY['announcement'::text, 'collection'::text, 'payment'::text, 'document'::text, 'service'::text, 'booking'::text, 'election'::text, 'visitor'::text, 'delivery'::text])))"
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "conname": "hoa_notification_inbox_category_source_id_user_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (category, source_id, user_id)"
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "conname": "hoa_notification_inbox_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "conname": "hoa_notification_inbox_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_notification_inbox",
+      "conname": "hoa_notification_inbox_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "conname": "hoa_notification_preferences_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (user_id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "conname": "hoa_notification_preferences_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_notification_preferences",
+      "conname": "hoa_notification_preferences_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_created_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_election_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (election_id, subdivision_id) REFERENCES hoa_elections(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_full_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(full_name)) >= 3) AND (length(btrim(full_name)) <= 150)))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_notes_check",
+      "contype": "c",
+      "definition": "CHECK ((length(notes) <= 2000))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_position_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(\"position\")) >= 2) AND (length(btrim(\"position\")) <= 100)))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_revision_check",
+      "contype": "c",
+      "definition": "CHECK ((revision >= 1))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_selection_method_check",
+      "contype": "c",
+      "definition": "CHECK ((selection_method = ANY (ARRAY['elected'::text, 'appointed'::text, 'interim'::text])))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_source_reference_check",
+      "contype": "c",
+      "definition": "CHECK ((length(source_reference) <= 1000))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_history_updated_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_published_source",
+      "contype": "c",
+      "definition": "CHECK (((NOT published) OR (length(btrim(source_reference)) >= 5)))"
+    },
+    {
+      "table_name": "hoa_officer_history",
+      "conname": "hoa_officer_term_order",
+      "contype": "c",
+      "definition": "CHECK (((term_end IS NULL) OR (term_end >= term_start)))"
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "conname": "hoa_officer_history_revisions_edit_reason_check",
+      "contype": "c",
+      "definition": "CHECK ((length(btrim(edit_reason)) >= 10))"
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "conname": "hoa_officer_history_revisions_edited_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (edited_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "conname": "hoa_officer_history_revisions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "conname": "hoa_officer_history_revisions_record_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (record_id) REFERENCES hoa_officer_history(id)"
+    },
+    {
+      "table_name": "hoa_officer_history_revisions",
+      "conname": "hoa_officer_history_revisions_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "conname": "hoa_online_method_revisions_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "conname": "hoa_online_method_revisions_method_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (method_id) REFERENCES hoa_online_payment_methods(id)"
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "conname": "hoa_online_method_revisions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "conname": "hoa_online_method_revisions_reason_check",
+      "contype": "c",
+      "definition": "CHECK (((length(reason) >= 10) AND (length(reason) <= 500)))"
+    },
+    {
+      "table_name": "hoa_online_method_revisions",
+      "conname": "hoa_online_method_revisions_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_client_sha256_check",
+      "contype": "c",
+      "definition": "CHECK (((client_sha256 IS NULL) OR (client_sha256 ~ '^[0-9a-f]{64}$'::text)))"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_filename_check",
+      "contype": "c",
+      "definition": "CHECK (((length(filename) >= 1) AND (length(filename) <= 200)))"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_object_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (object_path)"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_submission_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (submission_id) REFERENCES hoa_online_payment_submissions(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_evidence",
+      "conname": "hoa_online_payment_evidence_uploader_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (uploader_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_method_minmax",
+      "contype": "c",
+      "definition": "CHECK (((max_amount IS NULL) OR (min_amount IS NULL) OR (max_amount >= min_amount)))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_account_name_check",
+      "contype": "c",
+      "definition": "CHECK ((length(account_name) <= 180))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_account_number_check",
+      "contype": "c",
+      "definition": "CHECK ((length(account_number) <= 100))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_created_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_instructions_check",
+      "contype": "c",
+      "definition": "CHECK ((length(instructions) <= 2000))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_max_amount_check",
+      "contype": "c",
+      "definition": "CHECK (((max_amount IS NULL) OR (max_amount > (0)::numeric)))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_method_type_check",
+      "contype": "c",
+      "definition": "CHECK ((method_type = ANY (ARRAY['bank'::text, 'gcash'::text, 'maya'::text, 'ewallet'::text, 'cash'::text, 'other'::text])))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_min_amount_check",
+      "contype": "c",
+      "definition": "CHECK (((min_amount IS NULL) OR (min_amount > (0)::numeric)))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(name) >= 3) AND (length(name) <= 120)))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_provider_check",
+      "contype": "c",
+      "definition": "CHECK ((length(provider) <= 120))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_scope_check",
+      "contype": "c",
+      "definition": "CHECK ((scope = ANY (ARRAY['dues'::text, 'all'::text])))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_sort_order_check",
+      "contype": "c",
+      "definition": "CHECK (((sort_order >= 0) AND (sort_order <= 9999)))"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_methods",
+      "conname": "hoa_online_payment_methods_updated_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_bank_reference_check",
+      "contype": "c",
+      "definition": "CHECK (((length(bank_reference) >= 5) AND (length(bank_reference) <= 120)))"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_canonical_claim_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (canonical_claim_id) REFERENCES hoa_payment_claims(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_canonical_claim_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (canonical_claim_id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_charge_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (charge_id) REFERENCES hoa_charges(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_method_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (method_id) REFERENCES hoa_online_payment_methods(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_paid_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((paid_amount > (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_property_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id) REFERENCES hoa_properties(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_requested_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((requested_amount > (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_sender_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(sender_name) >= 3) AND (length(sender_name) <= 150)))"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['draft_upload'::text, 'pending'::text, 'needs_resubmission'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text])))"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id)"
+    },
+    {
+      "table_name": "hoa_online_payment_submissions",
+      "conname": "hoa_online_payment_submissions_submitted_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (submitted_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_charge_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (charge_id) REFERENCES hoa_charges(id)"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_payment_claims",
+      "conname": "hoa_payment_claims_submitted_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (submitted_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_amount_check",
+      "contype": "c",
+      "definition": "CHECK ((amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_charge_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (charge_id) REFERENCES hoa_charges(id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_claim_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (claim_id) REFERENCES hoa_payment_claims(id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_claim_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (claim_id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_property_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id) REFERENCES hoa_properties(id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_receipt_number_key",
+      "contype": "u",
+      "definition": "UNIQUE (receipt_number)"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_payment_receipts",
+      "conname": "hoa_payment_receipts_verified_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (verified_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_phases",
+      "conname": "hoa_phases_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_phases",
+      "conname": "hoa_phases_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_phases",
+      "conname": "hoa_phases_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_phases",
+      "conname": "hoa_phases_subdivision_id_name_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, name)"
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "conname": "hoa_private_attachments_kind_check",
+      "contype": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['residency'::text, 'document'::text, 'vehicle'::text, 'service'::text])))"
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "conname": "hoa_private_attachments_object_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (object_path)"
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "conname": "hoa_private_attachments_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "conname": "hoa_private_attachments_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_private_attachments",
+      "conname": "hoa_private_attachments_uploader_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (uploader_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_properties",
+      "conname": "hoa_properties_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_properties",
+      "conname": "hoa_properties_phase_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (phase_id, subdivision_id) REFERENCES hoa_phases(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_properties",
+      "conname": "hoa_properties_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_properties",
+      "conname": "hoa_properties_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_properties",
+      "conname": "hoa_properties_subdivision_id_phase_id_block_lot_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, phase_id, block, lot)"
+    },
+    {
+      "table_name": "hoa_property_lookup_attempts",
+      "conname": "hoa_property_lookup_attempts_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_property_lookup_attempts",
+      "conname": "hoa_property_lookup_attempts_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "conname": "hoa_property_occupancy_occupancy_status_check",
+      "contype": "c",
+      "definition": "CHECK ((occupancy_status = ANY (ARRAY['unverified'::text, 'occupied'::text, 'vacant'::text])))"
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "conname": "hoa_property_occupancy_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (property_id)"
+    },
+    {
+      "table_name": "hoa_property_occupancy",
+      "conname": "hoa_property_occupancy_property_scope_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_property_occupancy_history",
+      "conname": "hoa_property_occupancy_history_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_property_occupancy_history",
+      "conname": "hoa_property_occupancy_history_property_scope_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_source_type_check",
+      "contype": "c",
+      "definition": "CHECK ((source_type = ANY (ARRAY['collection'::text, 'announcement'::text, 'new_due'::text, 'due_in_3_days'::text, 'due_today'::text, 'document_released'::text])))"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_source_type_source_id_user_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (source_type, source_id, user_id)"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'sending'::text, 'sent'::text, 'skipped'::text, 'failed'::text])))"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_push_jobs",
+      "conname": "hoa_push_jobs_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "conname": "hoa_push_tokens_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "conname": "hoa_push_tokens_platform_check",
+      "contype": "c",
+      "definition": "CHECK ((platform = ANY (ARRAY['ios'::text, 'android'::text, 'unknown'::text])))"
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "conname": "hoa_push_tokens_token_check",
+      "contype": "c",
+      "definition": "CHECK (((length(token) >= 30) AND (length(token) <= 255)))"
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "conname": "hoa_push_tokens_token_key",
+      "contype": "u",
+      "definition": "UNIQUE (token)"
+    },
+    {
+      "table_name": "hoa_push_tokens",
+      "conname": "hoa_push_tokens_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_resident_verification_revocations",
+      "conname": "hoa_resident_revocations_membership_scope_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (membership_id, subdivision_id) REFERENCES hoa_memberships(id, subdivision_id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_resident_verification_revocations",
+      "conname": "hoa_resident_verification_revocations_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "conname": "hoa_secure_upload_events_actor_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "conname": "hoa_secure_upload_events_event_type_check",
+      "contype": "c",
+      "definition": "CHECK ((event_type = ANY (ARRAY['registered'::text, 'upload_received'::text, 'scan_started'::text, 'scan_passed'::text, 'scan_failed'::text, 'malware_detected'::text, 'rejected'::text, 'approved'::text, 'access_granted'::text, 'replaced'::text, 'revoked'::text, 'expired'::text, 'deleted'::text, 'retention_hold'::text])))"
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "conname": "hoa_secure_upload_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_secure_upload_events",
+      "conname": "hoa_secure_upload_events_upload_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (upload_id) REFERENCES hoa_secure_uploads(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_check",
+      "contype": "c",
+      "definition": "CHECK ((((sanitized_width)::bigint * (sanitized_height)::bigint) <= 16000000))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (upload_id)"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_bucket_check",
+      "contype": "c",
+      "definition": "CHECK ((sanitized_bucket = 'hoa-upload-sanitized'::text))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_height_check",
+      "contype": "c",
+      "definition": "CHECK (((sanitized_height >= 1) AND (sanitized_height <= 4096)))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_mime_check",
+      "contype": "c",
+      "definition": "CHECK ((sanitized_mime = 'image/png'::text))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_sha256_check",
+      "contype": "c",
+      "definition": "CHECK ((sanitized_sha256 ~ '^[0-9a-f]{64}$'::text))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_size_bytes_check",
+      "contype": "c",
+      "definition": "CHECK (((sanitized_size_bytes >= 1) AND (sanitized_size_bytes <= 26214400)))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_storage_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (sanitized_storage_path)"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_sanitized_width_check",
+      "contype": "c",
+      "definition": "CHECK (((sanitized_width >= 1) AND (sanitized_width <= 4096)))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_source_sha256_check",
+      "contype": "c",
+      "definition": "CHECK ((source_sha256 ~ '^[0-9a-f]{64}$'::text))"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_upload_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (upload_id) REFERENCES hoa_secure_uploads(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_secure_upload_processed_images",
+      "conname": "hoa_secure_upload_processed_images_worker_id_check",
+      "contype": "c",
+      "definition": "CHECK (((length(worker_id) >= 1) AND (length(worker_id) <= 128)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_clean_has_scan",
+      "contype": "c",
+      "definition": "CHECK (((state <> 'clean'::text) OR ((detected_mime IS NOT NULL) AND (actual_size_bytes IS NOT NULL) AND (sha256 IS NOT NULL) AND (scanner_engine IS NOT NULL) AND (scanned_at IS NOT NULL) AND (approved_bucket IS NOT NULL) AND (approved_path IS NOT NULL))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_release_consistent",
+      "contype": "c",
+      "definition": "CHECK ((((approved_bucket IS NULL) AND (approved_path IS NULL) AND (approved_at IS NULL)) OR ((approved_bucket IS NOT NULL) AND (approved_path IS NOT NULL) AND (approved_at IS NOT NULL))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_release_lease_pair",
+      "contype": "c",
+      "definition": "CHECK ((((release_lease_token IS NULL) AND (release_worker_id IS NULL) AND (release_lease_expires_at IS NULL)) OR ((release_lease_token IS NOT NULL) AND (release_worker_id IS NOT NULL) AND ((length(btrim(release_worker_id)) >= 1) AND (length(btrim(release_worker_id)) <= 128)) AND (release_worker_id = btrim(release_worker_id)) AND (release_lease_expires_at IS NOT NULL) AND (state = 'scanning'::text))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_requires_receipt_check",
+      "contype": "c",
+      "definition": "CHECK (((state <> ALL (ARRAY['scanning'::text, 'clean'::text])) OR (upload_received_at IS NOT NULL)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_scan_attempts_check",
+      "contype": "c",
+      "definition": "CHECK (((scan_attempts >= 0) AND (scan_attempts <= 3)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_scan_lease_pair_check",
+      "contype": "c",
+      "definition": "CHECK ((((scan_lease_token IS NULL) AND (scan_lease_expires_at IS NULL)) OR ((scan_lease_token IS NOT NULL) AND (scan_lease_expires_at IS NOT NULL))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_upload_worker_lease_check",
+      "contype": "c",
+      "definition": "CHECK ((((scan_lease_token IS NULL) AND (scan_worker_id IS NULL)) OR ((scan_lease_token IS NOT NULL) AND (scan_worker_id IS NOT NULL) AND ((length(btrim(scan_worker_id)) >= 1) AND (length(btrim(scan_worker_id)) <= 128)))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_actual_size_bytes_check",
+      "contype": "c",
+      "definition": "CHECK (((actual_size_bytes IS NULL) OR ((actual_size_bytes >= 1) AND (actual_size_bytes <= 26214400))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_claimed_mime_check",
+      "contype": "c",
+      "definition": "CHECK ((claimed_mime = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text, 'application/pdf'::text])))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_claimed_size_bytes_check",
+      "contype": "c",
+      "definition": "CHECK (((claimed_size_bytes >= 1) AND (claimed_size_bytes <= 26214400)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_detected_mime_check",
+      "contype": "c",
+      "definition": "CHECK (((detected_mime IS NULL) OR (detected_mime = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text, 'application/pdf'::text]))))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_original_name_check",
+      "contype": "c",
+      "definition": "CHECK (((char_length(original_name) >= 1) AND (char_length(original_name) <= 255)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_purpose_check",
+      "contype": "c",
+      "definition": "CHECK ((purpose = ANY (ARRAY['property_photo'::text, 'facility_photo'::text, 'announcement_media'::text, 'residency_evidence'::text, 'document_attachment'::text, 'document_template'::text, 'issued_document'::text, 'vehicle_evidence'::text, 'service_evidence'::text, 'delivery_evidence'::text, 'payment_proof'::text, 'payment_qr'::text, 'incident_evidence'::text])))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_quarantine_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (quarantine_path)"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_sha256_check",
+      "contype": "c",
+      "definition": "CHECK (((sha256 IS NULL) OR (sha256 ~ '^[0-9a-f]{64}$'::text)))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_state_check",
+      "contype": "c",
+      "definition": "CHECK ((state = ANY (ARRAY['pending'::text, 'scanning'::text, 'clean'::text, 'rejected'::text, 'failed'::text, 'revoked'::text, 'expired'::text])))"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_secure_uploads",
+      "conname": "hoa_secure_uploads_uploaded_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (uploaded_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_assigned_to_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (assigned_to) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_category_check",
+      "contype": "c",
+      "definition": "CHECK ((category = ANY (ARRAY['repair'::text, 'complaint'::text, 'other'::text])))"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_details_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(details)) >= 10) AND (length(btrim(details)) <= 3000)))"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_priority_check",
+      "contype": "c",
+      "definition": "CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text])))"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['submitted'::text, 'in_progress'::text, 'resolved'::text, 'closed'::text])))"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_service_tickets",
+      "conname": "hoa_service_tickets_title_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(title)) >= 5) AND (length(btrim(title)) <= 140)))"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_invite_normalized_email",
+      "contype": "c",
+      "definition": "CHECK ((email = lower(btrim(email))))"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_claimed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (claimed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_created_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_role_check",
+      "contype": "c",
+      "definition": "CHECK ((role = ANY (ARRAY['secretary'::text, 'guard'::text])))"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_staff_invitations",
+      "conname": "hoa_staff_invitations_token_hash_key",
+      "contype": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "table_name": "hoa_subdivisions",
+      "conname": "hoa_subdivisions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "conname": "hoa_truck_visits_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "conname": "hoa_truck_visits_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "conname": "hoa_truck_visits_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_truck_visits",
+      "conname": "hoa_truck_visits_truck_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (truck_id, subdivision_id) REFERENCES hoa_trucks(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_trucks",
+      "conname": "hoa_trucks_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_trucks",
+      "conname": "hoa_trucks_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_trucks",
+      "conname": "hoa_trucks_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_trucks",
+      "conname": "hoa_trucks_subdivision_id_plate_number_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, plate_number)"
+    },
+    {
+      "table_name": "hoa_trucks",
+      "conname": "hoa_trucks_token_hash_key",
+      "contype": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_exit_after_entry",
+      "contype": "c",
+      "definition": "CHECK (((exited_at IS NULL) OR (exited_at >= entered_at)))"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_entry_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (entry_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_exit_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (exit_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_sticker_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (sticker_id) REFERENCES hoa_vehicle_stickers(id)"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_vehicle_gate_visits",
+      "conname": "hoa_vehicle_gate_visits_vehicle_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (vehicle_id, subdivision_id) REFERENCES hoa_vehicles(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_issued_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (issued_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_revoked_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (revoked_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_serial_key",
+      "contype": "u",
+      "definition": "UNIQUE (serial)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_token_hash_key",
+      "contype": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "table_name": "hoa_vehicle_stickers",
+      "conname": "hoa_vehicle_stickers_vehicle_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (vehicle_id, subdivision_id) REFERENCES hoa_vehicles(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_color_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(color)) >= 2) AND (length(btrim(color)) <= 40)))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_fee_amount_check",
+      "contype": "c",
+      "definition": "CHECK (((fee_amount >= (0)::numeric) AND (fee_amount <= (100000)::numeric)))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_make_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(make)) >= 2) AND (length(btrim(make)) <= 80)))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_model_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(model)) >= 1) AND (length(btrim(model)) <= 80)))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_payment_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (payment_reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_payment_status_check",
+      "contype": "c",
+      "definition": "CHECK ((payment_status = ANY (ARRAY['not_required'::text, 'unpaid'::text, 'pending'::text, 'verified'::text, 'rejected'::text])))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_plate_number_check",
+      "contype": "c",
+      "definition": "CHECK (((length(plate_number) >= 3) AND (length(plate_number) <= 24)))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_reviewed_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_subdivision_id_plate_number_key",
+      "contype": "u",
+      "definition": "UNIQUE (subdivision_id, plate_number)"
+    },
+    {
+      "table_name": "hoa_vehicles",
+      "conname": "hoa_vehicles_vehicle_type_check",
+      "contype": "c",
+      "definition": "CHECK ((vehicle_type = ANY (ARRAY['car'::text, 'suv'::text, 'motorcycle'::text, 'van'::text, 'pickup'::text, 'other'::text])))"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_exit_after_entry",
+      "contype": "c",
+      "definition": "CHECK (((exited_at IS NULL) OR (exited_at >= entered_at)))"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_entry_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (entry_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_exit_guard_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (exit_guard_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_pass_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (pass_id)"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_pass_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pass_id, subdivision_id) REFERENCES hoa_visitor_passes(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_visitor_entries",
+      "conname": "hoa_visitor_entries_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_pass_time_window",
+      "contype": "c",
+      "definition": "CHECK (((valid_until > valid_from) AND (valid_until <= (valid_from + '48:00:00'::interval))))"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_id_subdivision_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_property_id_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id, subdivision_id) REFERENCES hoa_properties(id, subdivision_id)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_purpose_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(purpose)) >= 3) AND (length(btrim(purpose)) <= 250)))"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_resident_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (resident_id) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_revoked_by_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (revoked_by) REFERENCES auth.users(id)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['issued'::text, 'revoked'::text])))"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_subdivision_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (subdivision_id) REFERENCES hoa_subdivisions(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_token_hash_key",
+      "contype": "u",
+      "definition": "UNIQUE (token_hash)"
+    },
+    {
+      "table_name": "hoa_visitor_passes",
+      "conname": "hoa_visitor_passes_visitor_name_check",
+      "contype": "c",
+      "definition": "CHECK (((length(btrim(visitor_name)) >= 2) AND (length(btrim(visitor_name)) <= 120)))"
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "conname": "hoa_visual_assets_caption_check",
+      "contype": "c",
+      "definition": "CHECK ((char_length(caption) <= 500))"
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "conname": "hoa_visual_assets_object_path_key",
+      "contype": "u",
+      "definition": "UNIQUE (object_path)"
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "conname": "hoa_visual_assets_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "conname": "hoa_visual_assets_scan_status_check",
+      "contype": "c",
+      "definition": "CHECK ((scan_status = ANY (ARRAY['pending'::text, 'clean'::text, 'rejected'::text])))"
+    },
+    {
+      "table_name": "hoa_visual_assets",
+      "conname": "hoa_visual_assets_target_type_check",
+      "contype": "c",
+      "definition": "CHECK ((target_type = ANY (ARRAY['announcement'::text, 'facility'::text])))"
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "conname": "hoa_visual_scan_events_asset_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (asset_id) REFERENCES hoa_visual_assets(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "conname": "hoa_visual_scan_events_event_type_check",
+      "contype": "c",
+      "definition": "CHECK ((event_type = ANY (ARRAY['queued'::text, 'started'::text, 'validation_failed'::text, 'malware_detected'::text, 'sanitized'::text, 'approved'::text, 'rejected'::text, 'processing_failed'::text, 'retry_scheduled'::text])))"
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "conname": "hoa_visual_scan_events_job_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (job_id) REFERENCES hoa_visual_scan_jobs(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_visual_scan_events",
+      "conname": "hoa_visual_scan_events_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_asset_id_attempt_key",
+      "contype": "u",
+      "definition": "UNIQUE (asset_id, attempt)"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_asset_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (asset_id) REFERENCES hoa_visual_assets(id) ON DELETE RESTRICT"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_attempt_check",
+      "contype": "c",
+      "definition": "CHECK ((attempt > 0))"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_processed_sha256_check",
+      "contype": "c",
+      "definition": "CHECK (((processed_sha256 IS NULL) OR (processed_sha256 ~ '^[0-9a-f]{64}$'::text)))"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_processed_size_bytes_check",
+      "contype": "c",
+      "definition": "CHECK (((processed_size_bytes IS NULL) OR ((processed_size_bytes >= 1) AND (processed_size_bytes <= 26214400))))"
+    },
+    {
+      "table_name": "hoa_visual_scan_jobs",
+      "conname": "hoa_visual_scan_jobs_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'processing'::text, 'completed'::text, 'rejected'::text, 'failed'::text])))"
+    },
+    {
+      "table_name": "household_items",
+      "conname": "household_items_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "household_items",
+      "conname": "household_items_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "invoices",
+      "conname": "invoices_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "invoices",
+      "conname": "invoices_client_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "invoices",
+      "conname": "invoices_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "invoices",
+      "conname": "invoices_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text, 'overdue'::text])))"
+    },
+    {
+      "table_name": "notifications",
+      "conname": "notifications_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "notifications",
+      "conname": "notifications_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "payment_history",
+      "conname": "payment_history_kind_check",
+      "contype": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['bill'::text, 'debt'::text])))"
+    },
+    {
+      "table_name": "payment_history",
+      "conname": "payment_history_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "payment_history",
+      "conname": "payment_history_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "products",
+      "conname": "products_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "products",
+      "conname": "products_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "properties",
+      "conname": "properties_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "properties",
+      "conname": "properties_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "property_expenses",
+      "conname": "property_expenses_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "property_expenses",
+      "conname": "property_expenses_property_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "rent_payments",
+      "conname": "rent_payments_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "rent_payments",
+      "conname": "rent_payments_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'overdue'::text])))"
+    },
+    {
+      "table_name": "rent_payments",
+      "conname": "rent_payments_tenant_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "sales",
+      "conname": "sales_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "sales",
+      "conname": "sales_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "sales",
+      "conname": "sales_product_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "savings_goals",
+      "conname": "savings_goals_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "savings_goals",
+      "conname": "savings_goals_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "services",
+      "conname": "services_business_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "services",
+      "conname": "services_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "tenants",
+      "conname": "tenants_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "tenants",
+      "conname": "tenants_unit_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "transactions",
+      "conname": "transactions_account_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL"
+    },
+    {
+      "table_name": "transactions",
+      "conname": "transactions_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "transactions",
+      "conname": "transactions_type_check",
+      "contype": "c",
+      "definition": "CHECK ((kind = ANY (ARRAY['income'::text, 'expense'::text])))"
+    },
+    {
+      "table_name": "transactions",
+      "conname": "transactions_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "units",
+      "conname": "units_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "units",
+      "conname": "units_property_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "units",
+      "conname": "units_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['available'::text, 'occupied'::text, 'reserved'::text, 'maintenance'::text])))"
+    },
+    {
+      "table_name": "user_extras",
+      "conname": "user_extras_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "table_name": "user_extras",
+      "conname": "user_extras_user_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    }
+  ]
+}
