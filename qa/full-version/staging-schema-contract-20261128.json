@@ -1,0 +1,22 @@
+{
+  "source": "Life Ledger Staging",
+  "captured_at": "2026-11-28",
+  "scope": "Read-only catalog snapshot, no table rows or function bodies. Not executable DDL.",
+  "sections": {
+    "tables": {
+      "error": "Query result could not be captured"
+    },
+    "columns": {
+      "error": "Query result could not be captured"
+    },
+    "rpcs": {
+      "error": "Query result could not be captured"
+    },
+    "policies": {
+      "error": "Query result could not be captured"
+    },
+    "buckets": {
+      "error": "Query result could not be captured"
+    }
+  }
+}
