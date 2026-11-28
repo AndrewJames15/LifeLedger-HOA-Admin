@@ -23,7 +23,8 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
   if(res.error)throw res.error;properties=res.data||[];
   if(isAdmin){
    const members=await db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',subdivisionId).eq('role','resident').eq('status','active').limit(500);
-   if(!members.error)memberUsers=members.data||[];
+   if(members.error)throw members.error;
+   memberUsers=members.data||[];
   }
   await rpc(db,'hoa_list_tenant_affiliations',{p_subdivision:subdivisionId});
  }catch(e){box.append(el('p','Tenant affiliations unavailable: '+e.message+'. Check staging migration 043 and role access.','warning'));return;}
@@ -35,6 +36,7 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
   closeEditor();const form=el('form',null,'form-grid');editor=form;
   form.append(el('h4',a?'Edit pending tenancy':'Add tenant to owner affiliation'));
   const property=fld('Property','select',true);
+  const placeholder=el('option','Select property');placeholder.value='';property.ctrl.append(placeholder);
   for(const p of properties){const opt=el('option',propertyName(p.id));opt.value=p.id;property.ctrl.append(opt);}
   if(a){property.ctrl.value=a.property_id;property.ctrl.disabled=true;}
   const ownerAccount=fld('Link verified owner account (optional)','select');
@@ -45,8 +47,8 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
    const emptyTenant=el('option','Tenant not registered / not linked');emptyTenant.value='';tenantAccount.ctrl.append(emptyTenant);
    for(const member of memberUsers){
     const display=(member.full_name||member.user_id.slice(0,8))+' · '+member.user_id.slice(0,8);
-    const opt=el('option',display);opt.value=member.user_id;tenantAccount.ctrl.append(opt);
     if(member.property_id===property.ctrl.value){
+      const opt=el('option',display);opt.value=member.user_id;tenantAccount.ctrl.append(opt);
       const own=el('option',display);own.value=member.user_id;ownerAccount.ctrl.append(own);
     }
    }
@@ -77,8 +79,11 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
    for(const f of fields)args[f.arg]=f.ctrl.value.trim()||null;
    args.p_owner_user_id=ownerAccount.ctrl.value||null;
    args.p_tenant_user_id=tenantAccount.ctrl.value||null;
-   const begin=args.p_lease_start,end=args.p_lease_end;
+   const begin=args.p_lease_start,end=args.p_lease_end,moveIn=args.p_move_in_date;
+   if(submit.disabled)return;
    if(end&&end<begin){alert('Lease end cannot precede start.');return;}
+   if(moveIn&&(moveIn<begin||(end&&moveIn>end))){alert('Move-in date must be within the lease period.');return;}
+   if(args.p_owner_user_id&&args.p_owner_user_id===args.p_tenant_user_id){alert('Owner and tenant must be different accounts.');return;}
    submit.disabled=true;try{
     await rpc(db,'hoa_upsert_tenant_affiliation',args);
     closeEditor();await refresh();
@@ -91,11 +96,11 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
   form.append(el('h4',(mode==='end'?'End tenancy':mode==='approve'?'Approve':'Reject')+' — '+a.tenant_name));
   const reason=fld('Documented reason (minimum 10 characters)','text',true);reason.ctrl.minLength=10;reason.ctrl.maxLength=2000;
   const date=mode==='end'?fld('Move-out date','date',true):null;
-  if(date){date.ctrl.max=new Date().toISOString().slice(0,10);date.ctrl.value=date.ctrl.max;form.append(date.wrap);}
+  if(date){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));date.ctrl.max=parts.year+'-'+parts.month+'-'+parts.day;date.ctrl.min=a.move_in_date||a.lease_start;date.ctrl.value=date.ctrl.max;form.append(date.wrap);}
   const submit=el('button','Confirm action');submit.type='submit';
   form.append(reason.wrap,submit,btn('Cancel',closeEditor));
   form.addEventListener('submit',async ev=>{
-   ev.preventDefault();if(!form.reportValidity())return;
+   ev.preventDefault();if(submit.disabled||!form.reportValidity())return;
    if(!confirm('Confirm '+mode+'? This action will be recorded in the audit history.'))return;
    submit.disabled=true;try{
     if(mode==='end')await rpc(db,'hoa_end_tenant_affiliation',{p_affiliation:a.id,p_move_out_date:date.ctrl.value,p_reason:reason.ctrl.value.trim()});
