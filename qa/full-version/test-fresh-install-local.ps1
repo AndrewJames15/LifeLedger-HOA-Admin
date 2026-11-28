@@ -64,19 +64,41 @@ try {
  if ($LASTEXITCODE -ne 0 -or $help -notmatch '--workdir') { throw 'CLI does not advertise --workdir; cannot guarantee isolation.' }
  Invoke-LocalCLI -Arguments @('init')
  $cfg = Join-Path $workspace 'supabase\config.toml'
+ $jsonc = Join-Path $workspace 'supabase\config.jsonc'
+ $json = Join-Path $workspace 'supabase\config.json'
  if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
-  Get-ChildItem -LiteralPath $workspace -Force | Select-Object Name, Mode | Out-Host
-  throw "CLI init returned success but did not create $cfg. Do not start the stack; inspect CLI version and workspace."
+  if ((Test-Path -LiteralPath $jsonc -PathType Leaf) -or (Test-Path -LiteralPath $json -PathType Leaf)) {
+   Write-Host 'Modern Supabase CLI JSON/JSONC configuration detected. Converting to TOML in disposable workspace.'
+   $convertHelp = (& $cliPath @prefix config convert --help --workdir $workspace 2>&1 | Out-String)
+   if ($LASTEXITCODE -ne 0 -or $convertHelp -notmatch '--to') { throw 'CLI does not advertise config convert --to; inspect installed CLI version.' }
+   Invoke-LocalCLI -Arguments @('config','convert','--to','toml')
+  }
+ }
+ if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) {
+  Get-ChildItem -LiteralPath $workspace -Force -Recurse | Select-Object FullName, Mode | Out-Host
+  throw "CLI did not produce a supported configuration at $cfg."
+ }
+ if ((Test-Path -LiteralPath $jsonc -PathType Leaf) -or (Test-Path -LiteralPath $json -PathType Leaf)) {
+  throw 'Multiple active config formats found after conversion; cannot guarantee which config will be loaded.'
  }
  Write-Host "Verified configuration: $cfg"
  $config = Get-Content -LiteralPath $cfg -Raw
- if ($config -notmatch '(?m)^\s*project_id\s*=' -or $config -notmatch '(?m)^\s*major_version\s*=') { throw 'Unexpected CLI config format.' }
- $config = $config -replace '(?m)^\s*project_id\s*=.*$',('project_id = "'+$project+'"')
- $config = $config -replace '(?m)^\s*major_version\s*=.*$','major_version = 17'
+ if ($config -match '(?m)^\s*project_id\s*=') {
+  $config = $config -replace '(?m)^\s*project_id\s*=.*$',('project_id = "'+$project+'"')
+ } else {
+  $config = ('project_id = "'+$project+'"' + [Environment]::NewLine + $config)
+ }
+ if ($config -match '(?m)^\s*major_version\s*=') {
+  $config = $config -replace '(?m)^\s*major_version\s*=.*$','major_version = 17'
+ } elseif ($config -match '(?m)^\s*\[db\]\s*$') {
+  $config = $config -replace '(?m)^\s*\[db\]\s*$',("[db]"+[Environment]::NewLine+"major_version = 17")
+ } else {
+  $config += ([Environment]::NewLine+"[db]"+[Environment]::NewLine+"major_version = 17"+[Environment]::NewLine)
+ }
  [IO.File]::WriteAllText($cfg,$config,(New-Object Text.UTF8Encoding($false)))
  $container = 'supabase_db_'+$project
  if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
- if (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) { throw 'Unexpected remote link. Refusing to proceed.' }
+ if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
  Write-Host "Starting NEW local project: $project"
  Write-Host 'CLI may print local credentials. Do not share them.'
  Invoke-LocalCLI -Arguments @('start')
