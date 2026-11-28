@@ -1,0 +1,1157 @@
+{
+  "source": "Life Ledger Staging",
+  "kind": "policy_expressions",
+  "scope": "Catalog metadata; not a restore script",
+  "records": [
+    {
+      "schemaname": "public",
+      "tablename": "accounts",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "apartments",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bills",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bookings",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = bookings.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = bookings.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "budget_categories",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "business_expenses",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = business_expenses.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = business_expenses.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "business_transactions",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = business_transactions.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = business_transactions.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "businesses",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "checklist_items",
+      "policyname": "owner_via_checklist",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM checklists c\n  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM checklists c\n  WHERE ((c.id = checklist_items.checklist_id) AND (c.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "checklists",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "clients",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = clients.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = clients.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "customers",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = customers.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = customers.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "debts",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "grocery_items",
+      "policyname": "owner_via_list",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM grocery_lists l\n  WHERE ((l.id = grocery_items.list_id) AND (l.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM grocery_lists l\n  WHERE ((l.id = grocery_items.list_id) AND (l.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "grocery_lists",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_announcement_change_history",
+      "policyname": "hoa_announcement_change_history_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_announcements",
+      "policyname": "hoa_announcements_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR ((status = 'published'::text) AND (archived_at IS NULL) AND (published_at <= statement_timestamp()) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())) AND (hoa_has_role(subdivision_id, ARRAY['guard'::text, 'maintenance'::text]) OR (hoa_has_role(subdivision_id, ARRAY['resident'::text]) AND ((phase_id IS NULL) OR lifeledger_internal.hoa_resident_in_announcement_phase(subdivision_id, phase_id))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_announcements",
+      "policyname": "hoa_announcements_staff_write",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text])"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_audit_log",
+      "policyname": "hoa_audit_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_charge_adjustments",
+      "policyname": "hoa_charge_adjustments_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_charges",
+      "policyname": "hoa_charges_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_is_property_resident(subdivision_id, property_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_collection_alerts",
+      "policyname": "hoa_collection_alerts_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text]) OR (EXISTS ( SELECT 1\n   FROM (hoa_memberships m\n     JOIN hoa_properties p ON (((p.id = m.property_id) AND (p.subdivision_id = m.subdivision_id))))\n  WHERE ((m.subdivision_id = hoa_collection_alerts.subdivision_id) AND (p.phase_id = hoa_collection_alerts.phase_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::text) AND (m.role = 'resident'::text)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_collection_events",
+      "policyname": "hoa_events_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_collection_schedules",
+      "policyname": "hoa_schedules_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_blocked_dates",
+      "policyname": "hoa_delivery_blocked_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_deposit_events",
+      "policyname": "hoa_delivery_deposits_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_delivery_passes p\n  WHERE ((p.id = hoa_delivery_deposit_events.pass_id) AND (p.requester_id = auth.uid())))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_events",
+      "policyname": "hoa_delivery_events_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_delivery_passes p\n  WHERE ((p.id = hoa_delivery_events.pass_id) AND (p.requester_id = auth.uid())))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_files",
+      "policyname": "hoa_delivery_files_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_delivery_passes p\n  WHERE ((p.id = hoa_delivery_files.pass_id) AND (p.requester_id = auth.uid())))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_invoices",
+      "policyname": "hoa_delivery_invoices_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_is_property_resident(subdivision_id, property_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_materials",
+      "policyname": "hoa_delivery_materials_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_passes",
+      "policyname": "hoa_delivery_passes_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR ((requester_id = auth.uid()) AND hoa_is_property_resident(subdivision_id, property_id)))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_payment_claims",
+      "policyname": "hoa_delivery_claims_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (submitted_by = auth.uid()))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_rate_revisions",
+      "policyname": "hoa_delivery_rate_history_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_rules",
+      "policyname": "hoa_delivery_rules_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_trips",
+      "policyname": "hoa_delivery_trips_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_delivery_passes p\n  WHERE ((p.id = hoa_delivery_trips.pass_id) AND (p.requester_id = auth.uid())))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_delivery_vehicle_classes",
+      "policyname": "hoa_delivery_classes_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_document_requests",
+      "policyname": "hoa_doc_requests_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((resident_id = ( SELECT auth.uid() AS uid)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_document_types",
+      "policyname": "hoa_doc_types_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_candidates",
+      "policyname": "hoa_election_candidates_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_is_election_committee(election_id) OR ((status = 'qualified'::text) AND hoa_has_role(subdivision_id, ARRAY['resident'::text]) AND (EXISTS ( SELECT 1\n   FROM hoa_elections e\n  WHERE ((e.id = hoa_election_candidates.election_id) AND (e.subdivision_id = hoa_election_candidates.subdivision_id) AND (e.status = 'announced'::text))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_committee",
+      "policyname": "hoa_election_committee_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_governance_events",
+      "policyname": "hoa_election_governance_events_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_paper_candidate_counts",
+      "policyname": "hoa_paper_counts_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_paper_issuances",
+      "policyname": "hoa_paper_issuances_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_paper_tallies",
+      "policyname": "hoa_paper_tallies_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_paper_templates",
+      "policyname": "hoa_paper_template_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_voter_revisions",
+      "policyname": "hoa_election_roll_revisions_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_election_voter_roll",
+      "policyname": "hoa_election_roll_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR hoa_is_election_committee(election_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_elections",
+      "policyname": "hoa_election_notices_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_is_election_committee(id) OR ((status = 'announced'::text) AND hoa_has_role(subdivision_id, ARRAY['resident'::text])))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_facilities",
+      "policyname": "hoa_facilities_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_facility_bookings",
+      "policyname": "hoa_booking_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((resident_id = auth.uid()) AND hoa_is_property_resident(subdivision_id, property_id)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_fee_types",
+      "policyname": "hoa_fee_types_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_guard_incidents",
+      "policyname": "hoa_guard_incident_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((reported_by = auth.uid()) AND hoa_has_role(subdivision_id, ARRAY['guard'::text])) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_guard_shifts",
+      "policyname": "hoa_guard_shift_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((guard_id = auth.uid()) AND hoa_has_role(subdivision_id, ARRAY['guard'::text])) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_issued_documents",
+      "policyname": "hoa_issued_documents_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM hoa_document_requests r\n  WHERE ((r.id = hoa_issued_documents.request_id) AND (r.subdivision_id = hoa_issued_documents.subdivision_id) AND (r.resident_id = hoa_issued_documents.resident_id) AND (hoa_has_role(r.subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR ((r.status = 'released'::text) AND (r.resident_id = ( SELECT auth.uid() AS uid)) AND hoa_has_role(r.subdivision_id, ARRAY['resident'::text]))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_memberships",
+      "policyname": "hoa_memberships_own_or_staff",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_notification_inbox",
+      "policyname": "hoa_delivery_staff_inbox",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = auth.uid()) AND (category = 'delivery'::text) AND hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_notification_inbox",
+      "policyname": "hoa_notification_inbox_self",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = auth.uid()) AND hoa_has_role(subdivision_id, ARRAY['resident'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_notification_inbox",
+      "policyname": "hoa_online_admin_inbox",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = auth.uid()) AND (category = 'payment'::text) AND hoa_has_role(subdivision_id, ARRAY['admin'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_notification_preferences",
+      "policyname": "hoa_notification_preferences_self",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = auth.uid()) AND hoa_has_role(subdivision_id, ARRAY['resident'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_officer_history",
+      "policyname": "hoa_officers_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_officer_history_revisions",
+      "policyname": "hoa_officer_revisions_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_online_method_revisions",
+      "policyname": "hoa_online_revisions_admin",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_online_payment_evidence",
+      "policyname": "hoa_online_evidence_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((uploader_id = auth.uid()) OR hoa_has_role(subdivision_id, ARRAY['admin'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_online_payment_methods",
+      "policyname": "hoa_online_methods_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text]) OR (active AND (archived_at IS NULL) AND (EXISTS ( SELECT 1\n   FROM hoa_memberships m\n  WHERE ((m.subdivision_id = hoa_online_payment_methods.subdivision_id) AND (m.user_id = auth.uid()) AND (m.role = 'resident'::text) AND (m.status = 'active'::text))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_online_payment_submissions",
+      "policyname": "hoa_online_submissions_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((submitted_by = auth.uid()) OR hoa_has_role(subdivision_id, ARRAY['admin'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_payment_claims",
+      "policyname": "hoa_payment_claims_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((submitted_by = auth.uid()) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_payment_receipts",
+      "policyname": "hoa_receipts_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_is_property_resident(subdivision_id, property_id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_phases",
+      "policyname": "hoa_phases_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_private_attachments",
+      "policyname": "hoa_private_attachment_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((uploader_id = auth.uid()) AND hoa_can_upload_private_path(object_path) AND (split_part(object_path, '/'::text, 2) = (subdivision_id)::text) AND (split_part(object_path, '/'::text, 4) = (reference_id)::text) AND (split_part(object_path, '/'::text, 1) = kind) AND ((length(display_name) >= 1) AND (length(display_name) <= 200)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_private_attachments",
+      "policyname": "hoa_private_attachment_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_can_read_private_path(object_path)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_properties",
+      "policyname": "hoa_properties_staff_or_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR hoa_can_view_own_property(id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_push_tokens",
+      "policyname": "hoa_push_tokens_self",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_service_tickets",
+      "policyname": "hoa_service_tickets_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((resident_id = auth.uid()) AND hoa_is_property_resident(subdivision_id, property_id)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_subdivisions",
+      "policyname": "hoa_subdivisions_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text, 'resident'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_truck_visits",
+      "policyname": "hoa_visits_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_trucks",
+      "policyname": "hoa_trucks_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_vehicle_gate_visits",
+      "policyname": "hoa_vehicle_gate_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text, 'guard'::text])",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_vehicle_stickers",
+      "policyname": "hoa_vehicle_stickers_owner_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_vehicles v\n  WHERE ((v.id = hoa_vehicle_stickers.vehicle_id) AND (v.resident_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_vehicles",
+      "policyname": "hoa_vehicle_owner_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((resident_id = ( SELECT auth.uid() AS uid)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_visitor_entries",
+      "policyname": "hoa_visitor_entries_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]) OR (EXISTS ( SELECT 1\n   FROM hoa_visitor_passes p\n  WHERE ((p.id = hoa_visitor_entries.pass_id) AND (p.resident_id = ( SELECT auth.uid() AS uid)) AND hoa_is_property_resident(p.subdivision_id, p.property_id)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_visitor_passes",
+      "policyname": "hoa_visitor_passes_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((resident_id = ( SELECT auth.uid() AS uid)) AND hoa_is_property_resident(subdivision_id, property_id)) OR hoa_has_role(subdivision_id, ARRAY['admin'::text, 'secretary'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_visual_assets",
+      "policyname": "hoa_visual_assets_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(hoa_visual_media_target_valid(subdivision_id, target_type, target_id) AND (((scan_status = 'clean'::text) AND hoa_visual_media_authorized(subdivision_id, false)) OR hoa_visual_media_authorized(subdivision_id, true)))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "hoa_visual_assets",
+      "policyname": "hoa_visual_assets_write",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(hoa_visual_media_authorized(subdivision_id, true) AND (uploaded_by = ( SELECT auth.uid() AS uid)) AND hoa_visual_media_target_valid(subdivision_id, target_type, target_id) AND (object_path ~~ ((((((subdivision_id)::text || '/'::text) || target_type) || '/'::text) || (target_id)::text) || '/%'::text)))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "household_items",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "invoices",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = invoices.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = invoices.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "notifications",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payment_history",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "products",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = products.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = products.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "properties",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = properties.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = properties.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "property_expenses",
+      "policyname": "owner_via_property2",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (properties p\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((p.id = property_expenses.property_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (properties p\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((p.id = property_expenses.property_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "rent_payments",
+      "policyname": "owner_via_tenant",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (((tenants t\n     JOIN units u ON ((u.id = t.unit_id)))\n     JOIN properties p ON ((p.id = u.property_id)))\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((t.id = rent_payments.tenant_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (((tenants t\n     JOIN units u ON ((u.id = t.unit_id)))\n     JOIN properties p ON ((p.id = u.property_id)))\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((t.id = rent_payments.tenant_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "sales",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = sales.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = sales.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "savings_goals",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "services",
+      "policyname": "owner_via_business",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = services.business_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM businesses b\n  WHERE ((b.id = services.business_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tenants",
+      "policyname": "owner_via_unit",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM ((units u\n     JOIN properties p ON ((p.id = u.property_id)))\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((u.id = tenants.unit_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM ((units u\n     JOIN properties p ON ((p.id = u.property_id)))\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((u.id = tenants.unit_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "transactions",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "units",
+      "policyname": "owner_via_property",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (properties p\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((p.id = units.property_id) AND (b.user_id = auth.uid()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (properties p\n     JOIN businesses b ON ((b.id = p.business_id)))\n  WHERE ((p.id = units.property_id) AND (b.user_id = auth.uid()))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_extras",
+      "policyname": "owner_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_delivery_storage_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-delivery'::text) AND (EXISTS ( SELECT 1\n   FROM hoa_delivery_passes p\n  WHERE (((p.subdivision_id)::text = split_part(objects.name, '/'::text, 2)) AND ((p.id)::text = split_part(objects.name, '/'::text, 4)) AND ((p.requester_id = auth.uid()) OR hoa_has_role(p.subdivision_id, ARRAY['admin'::text, 'secretary'::text]))))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_delivery_storage_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-delivery'::text) AND hoa_delivery_storage_allowed(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_issued_pdf_authorized_download",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-issued-documents'::text) AND hoa_can_read_issued_document(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_issued_pdf_staff_cleanup",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'hoa-issued-documents'::text) AND hoa_can_delete_unused_issued_document(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_issued_pdf_staff_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-issued-documents'::text) AND hoa_can_upload_issued_document(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_online_proof_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-online-proofs'::text) AND hoa_online_can_upload_proof(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_online_proof_view",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-online-proofs'::text) AND hoa_online_can_read_proof(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_online_qr_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-online-qr'::text) AND hoa_online_can_upload_qr(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_online_qr_view",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-online-qr'::text) AND hoa_online_can_read_qr(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_private_download",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-private'::text) AND hoa_can_read_private_path(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_private_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-private'::text) AND hoa_can_upload_private_path(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_template_admin_cleanup",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'hoa-document-templates'::text) AND hoa_can_delete_unused_document_template(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_template_admin_manage_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-document-templates'::text) AND hoa_can_upload_document_template(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_template_admin_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-document-templates'::text) AND hoa_can_upload_document_template(name))"
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_template_authorized_download",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-document-templates'::text) AND hoa_can_read_document_template(name))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_visual_assets_storage_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'hoa-visual-assets'::text) AND (EXISTS ( SELECT 1\n   FROM hoa_visual_assets m\n  WHERE ((m.object_path = objects.name) AND (m.scan_status = 'clean'::text) AND hoa_visual_media_authorized(m.subdivision_id, false) AND hoa_visual_media_target_valid(m.subdivision_id, m.target_type, m.target_id)))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "hoa_visual_assets_storage_upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'hoa-visual-assets'::text) AND (EXISTS ( SELECT 1\n   FROM hoa_memberships m\n  WHERE ((m.status = 'active'::text) AND (m.role = ANY (ARRAY['admin'::text, 'secretary'::text])) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (objects.name ~~ ((m.subdivision_id)::text || '/%'::text))))) AND (split_part(name, '/'::text, 2) = ANY (ARRAY['announcement'::text, 'facility'::text])) AND (split_part(name, '/'::text, 3) <> ''::text) AND (split_part(name, '/'::text, 4) <> ''::text))"
+    }
+  ]
+}
