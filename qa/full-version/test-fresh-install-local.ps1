@@ -95,6 +95,181 @@ try {
  } else {
   $config += ([Environment]::NewLine+"[db]"+[Environment]::NewLine+"major_version = 17"+[Environment]::NewLine)
  }
+ # Allocate non-default host ports in the new workspace only. Avoid reserved
+ # Windows port ranges, active listeners and duplicate allocations.
+ $excluded = @()
+ foreach ($family in @('ipv4','ipv6')) {
+  $ranges = & netsh interface $family show excludedportrange protocol=tcp 2>$null
+  if ($LASTEXITCODE -eq 0) {
+   foreach ($line in $ranges) {
+    if ($line -match '^\s*(\d+)\s+(\d+)(?:\s+\*)?\s*
+ $container = 'supabase_db_'+$project
+ if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
+ Write-Host "Starting NEW local project: $project"
+ Write-Host 'CLI may print local credentials. Do not share them.'
+ Invoke-LocalCLI -Arguments @('start')
+ $running = & $dockerPath ps --format '{{.Names}}'
+ if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
+ $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
+ $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ foreach ($name in $names) {
+  Write-Host "Running $name against local test container ONLY"
+  & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
+  & $dockerPath exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
+ }
+ Write-Host 'PASS: all SQL files executed; parity gate passed.'
+ Write-Host "Disposable local workspace: $workspace"
+} finally {
+ $env:SUPABASE_WORKDIR = $previousWorkdir
+ $env:SUPABASE_EXPERIMENTAL_STACK = $previousStack
+ [Environment]::CurrentDirectory = $previousNativeDirectory
+ Pop-Location
+ Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
+}
+) {
+     $excluded += ,@([int]$Matches[1],[int]$Matches[2])
+    }
+   }
+  }
+ }
+ $allocated = New-Object 'System.Collections.Generic.HashSet[int]'
+ $portMap = @{}
+ function Get-LLFreePort {
+  for ($attempt=0; $attempt -lt 400; $attempt++) {
+   $candidate = Get-Random -Minimum 20000 -Maximum 32768
+   if ($allocated.Contains($candidate)) { continue }
+   $reserved = $false
+   foreach ($range in $excluded) {
+    if ($candidate -ge $range[0] -and $candidate -le $range[1]) { $reserved = $true; break }
+   }
+   if ($reserved) { continue }
+   $listener = $null
+   try {
+    $listener = New-Object System.Net.Sockets.TcpListener -ArgumentList ([System.Net.IPAddress]::Any),$candidate
+    $listener.ExclusiveAddressUse = $true
+    $listener.Start()
+    [void]$allocated.Add($candidate)
+    return $candidate
+   } catch {
+    # Port not bindable; try another candidate without changing Windows settings.
+   } finally {
+    if ($null -ne $listener) { $listener.Stop() }
+   }
+  }
+  throw 'Unable to find an available non-reserved TCP port in 20000-32767.'
+ }
+ $section = ''
+ $lines = $config -split '\r?\n'
+ for ($i=0; $i -lt $lines.Count; $i++) {
+  if ($lines[$i] -match '^\s*\[([^\[\]]+)\]\s*(?:#.*)?
+ $container = 'supabase_db_'+$project
+ if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
+ Write-Host "Starting NEW local project: $project"
+ Write-Host 'CLI may print local credentials. Do not share them.'
+ Invoke-LocalCLI -Arguments @('start')
+ $running = & $dockerPath ps --format '{{.Names}}'
+ if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
+ $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
+ $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ foreach ($name in $names) {
+  Write-Host "Running $name against local test container ONLY"
+  & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
+  & $dockerPath exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
+ }
+ Write-Host 'PASS: all SQL files executed; parity gate passed.'
+ Write-Host "Disposable local workspace: $workspace"
+} finally {
+ $env:SUPABASE_WORKDIR = $previousWorkdir
+ $env:SUPABASE_EXPERIMENTAL_STACK = $previousStack
+ [Environment]::CurrentDirectory = $previousNativeDirectory
+ Pop-Location
+ Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
+}
+) { $section = $Matches[1].Trim(); continue }
+  if ($lines[$i] -match '^(\s*)(port|shadow_port|smtp_port|pop3_port|inspector_port|vector_port|dashboard_port)\s*=\s*(\d+)\s*(#.*)?
+ $container = 'supabase_db_'+$project
+ if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
+ Write-Host "Starting NEW local project: $project"
+ Write-Host 'CLI may print local credentials. Do not share them.'
+ Invoke-LocalCLI -Arguments @('start')
+ $running = & $dockerPath ps --format '{{.Names}}'
+ if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
+ $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
+ $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ foreach ($name in $names) {
+  Write-Host "Running $name against local test container ONLY"
+  & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
+  & $dockerPath exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
+ }
+ Write-Host 'PASS: all SQL files executed; parity gate passed.'
+ Write-Host "Disposable local workspace: $workspace"
+} finally {
+ $env:SUPABASE_WORKDIR = $previousWorkdir
+ $env:SUPABASE_EXPERIMENTAL_STACK = $previousStack
+ [Environment]::CurrentDirectory = $previousNativeDirectory
+ Pop-Location
+ Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
+}
+) {
+   $indent = $Matches[1]; $key = $Matches[2]; $oldPort = [int]$Matches[3]; $comment = $Matches[4]
+   if ($oldPort -le 0) { continue }
+   # Only generated local service host-port settings, not external auth/mail config.
+   if ($section -notmatch '^(api|db(?:\.pooler)?|studio|inbucket|analytics|edge_runtime|realtime|storage|mailpit)
+ $container = 'supabase_db_'+$project
+ if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if ((Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) -or (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.link.json'))) { throw 'Unexpected remote link. Refusing to proceed.' }
+ Write-Host "Starting NEW local project: $project"
+ Write-Host 'CLI may print local credentials. Do not share them.'
+ Invoke-LocalCLI -Arguments @('start')
+ $running = & $dockerPath ps --format '{{.Names}}'
+ if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
+ $version = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
+ $empty = (& $dockerPath exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ foreach ($name in $names) {
+  Write-Host "Running $name against local test container ONLY"
+  & $dockerPath cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
+  & $dockerPath exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
+ }
+ Write-Host 'PASS: all SQL files executed; parity gate passed.'
+ Write-Host "Disposable local workspace: $workspace"
+} finally {
+ $env:SUPABASE_WORKDIR = $previousWorkdir
+ $env:SUPABASE_EXPERIMENTAL_STACK = $previousStack
+ [Environment]::CurrentDirectory = $previousNativeDirectory
+ Pop-Location
+ Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
+}
+) { continue }
+   $newPort = Get-LLFreePort
+   $portMap["$section.$key"] = $newPort
+   $lines[$i] = "$indent$key = $newPort"
+   if ($comment) { $lines[$i] += " $comment" }
+   Write-Host "Local port $section.$key : $oldPort -> $newPort"
+  }
+ }
+ if (-not $portMap.ContainsKey('db.port')) { throw 'Could not locate [db] port in generated local configuration.' }
+ $config = $lines -join [Environment]::NewLine
+ # Port probes are advisory: another process may claim a port before Docker binds it.
+
  [IO.File]::WriteAllText($cfg,$config,(New-Object Text.UTF8Encoding($false)))
  $container = 'supabase_db_'+$project
  if ((& $dockerPath ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
