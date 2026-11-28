@@ -1,0 +1,81 @@
+# Restore test in a new, isolated local Supabase project. Never links a remote project.
+[CmdletBinding()]
+param(
+ [Parameter(Mandatory=$true)][string]$PackageDirectory,
+ [string]$WorkspaceRoot = 'C:\LifeLedger-Database-Recovery\LocalRestoreTests',
+ [ValidatePattern('^\d+\.\d+\.\d+$')][string]$CliVersion
+)
+$ErrorActionPreference = 'Stop'
+$pkg = (Resolve-Path -LiteralPath $PackageDirectory).Path
+$names = @('01_internal_and_extensions.sql','02_public_schema.sql','03_storage.sql','04_privileges.sql','05_verify.READ_ONLY.sql')
+$manifest = Join-Path $pkg 'SHA256SUMS.txt'
+if (-not (Test-Path -LiteralPath $manifest)) { throw 'Missing package checksum manifest.' }
+$expected = @{}
+foreach ($line in Get-Content -LiteralPath $manifest) {
+ if ($line -notmatch '^([0-9a-fA-F]{64})  ([A-Za-z0-9_.-]+\.sql)$') { throw 'Malformed manifest.' }
+ $expected[$Matches[2]] = $Matches[1].ToLowerInvariant()
+}
+foreach ($name in $names) {
+ $f = Join-Path $pkg $name
+ if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "Missing file: $name" }
+ if (-not $expected.ContainsKey($name) -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]) { throw "Checksum mismatch: $name" }
+}
+if ($expected['02_public_schema.sql'] -ne 'f8625779128f8d710dd60b869d1508d3e5b75ac239f1400c8be5dee78f5b9197') { throw 'Not the reviewed public schema.' }
+$docker = Get-Command docker -CommandType Application -ErrorAction Stop
+& $docker.Source info --format '{{.ServerVersion}}'
+if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
+$cli = Get-Command supabase -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$prefix = @()
+if ($cli -and -not $CliVersion) { $cliPath = $cli.Source }
+else {
+ $npx = Get-Command npx.cmd -CommandType Application -ErrorAction Stop
+ $npm = Get-Command npm.cmd -CommandType Application -ErrorAction Stop
+ if (-not $CliVersion) {
+  $CliVersion = (& $npm.Source view supabase@latest version | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or $CliVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Could not resolve a stable CLI version.' }
+ }
+ $cliPath = $npx.Source
+ $prefix = @('--yes',('supabase@'+$CliVersion))
+}
+function Invoke-LocalCLI {
+ param([string[]]$Arguments)
+ & $cliPath @prefix @Arguments
+ if ($LASTEXITCODE -ne 0) { throw ('CLI command failed: '+$Arguments[0]) }
+}
+$project = 'll_restore_' + (Get-Date -Format 'yyyyMMddHHmmss') + '_' + ([guid]::NewGuid().ToString('N').Substring(0,8))
+$workspace = Join-Path ([IO.Path]::GetFullPath($WorkspaceRoot)) $project
+New-Item -ItemType Directory -Path $workspace -Force | Out-Null
+Push-Location $workspace
+try {
+ Invoke-LocalCLI -Arguments @('init')
+ $cfg = Join-Path $workspace 'supabase\config.toml'
+ $config = Get-Content -LiteralPath $cfg -Raw
+ if ($config -notmatch '(?m)^\s*project_id\s*=' -or $config -notmatch '(?m)^\s*major_version\s*=') { throw 'Unexpected CLI config format.' }
+ $config = $config -replace '(?m)^\s*project_id\s*=.*$',('project_id = "'+$project+'"')
+ $config = $config -replace '(?m)^\s*major_version\s*=.*$','major_version = 17'
+ [IO.File]::WriteAllText($cfg,$config,(New-Object Text.UTF8Encoding($false)))
+ $container = 'supabase_db_'+$project
+ if ((& $docker.Source ps -a --format '{{.Names}}') -contains $container) { throw 'Target container already exists.' }
+ if (Test-Path -LiteralPath (Join-Path $workspace 'supabase\.temp\project-ref')) { throw 'Unexpected remote link. Refusing to proceed.' }
+ Write-Host "Starting NEW local project: $project"
+ Write-Host 'CLI may print local credentials. Do not share them.'
+ Invoke-LocalCLI -Arguments @('start')
+ $running = & $docker.Source ps --format '{{.Names}}'
+ if ($LASTEXITCODE -ne 0 -or $running -notcontains $container) { throw 'Expected local test database container not found.' }
+ $version = (& $docker.Source exec $container psql -X -U postgres -d postgres -At -c 'SHOW server_version_num;' | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $version -notmatch '^17[0-9]{4}$') { throw "Expected local PostgreSQL 17; found $version" }
+ $empty = (& $docker.Source exec $container psql -X -U postgres -d postgres -At -c "SELECT (to_regclass('public.hoa_properties') IS NULL AND to_regnamespace('lifeledger_internal') IS NULL)::text;" | Out-String).Trim()
+ if ($LASTEXITCODE -ne 0 -or $empty -ne 'true') { throw 'Local database is not a fresh LifeLedger target.' }
+ foreach ($name in $names) {
+  Write-Host "Running $name against local test container ONLY"
+  & $docker.Source cp (Join-Path $pkg $name) "$($container):/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Cannot copy $name" }
+  & $docker.Source exec $container psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/$name"
+  if ($LASTEXITCODE -ne 0) { throw "Restore stopped at $name. Local test workspace: $workspace" }
+ }
+ Write-Host 'PASS: all SQL files executed; parity gate passed.'
+ Write-Host "Disposable local workspace: $workspace"
+} finally {
+ Pop-Location
+ Write-Host "Test workspace: $workspace (preserved; not automatically deleted)."
+}
