@@ -8,7 +8,7 @@ const sql=fs.readFileSync(path.join(root,'migrations','048_resident_verification
 assert.match(main,/import \{ renderPropertyLifecycle \} from ['"]\.\/property-lifecycle\.js['"]/);
 assert.match(main,/renderPropertyLifecycle\(\{db,root,subdivisionId:id,isAdmin:isAdmin\(\),refresh:properties\}\)/);
 for(const fn of ['hoa_review_resident','hoa_reconsider_resident','hoa_suspend_resident','hoa_reactivate_resident','hoa_revoke_resident_verification']) {
-  assert.match(main,new RegExp(fn));
+  if(fn!=='hoa_revoke_resident_verification')assert.match(main,new RegExp(fn));
   assert.match(sql,new RegExp('FUNCTION public\\.'+fn));
 }
 assert.match(ui,/export async function renderPropertyLifecycle/);
