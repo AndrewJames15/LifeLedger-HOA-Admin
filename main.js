@@ -559,30 +559,29 @@ async function properties(){
   const phaseCard=makeCard('Add a phase');const phaseName=field('Phase name',{required:true,placeholder:'Phase 2',maxLength:80});
   const phaseForm=E('form',null,'form-grid');const phaseButton=E('button','Save phase');phaseButton.type='submit';phaseForm.append(phaseName.wrap,phaseButton);
   phaseForm.addEventListener('submit',async ev=>{ev.preventDefault();phaseButton.disabled=true;
-    try{await rpc('hoa_add_phase',{p_subdivision:id,p_name:phaseName.input.value});await properties();notice('Phase added.');}catch(err){notice(err.message,true);}finally{phaseButton.disabled=false;}
+   try{await rpc('hoa_add_phase',{p_subdivision:id,p_name:phaseName.input.value});await properties();notice('Phase added.');}catch(err){notice(err.message,true);}finally{phaseButton.disabled=false;}
   });phaseCard.append(phaseForm);root.append(phaseCard);
   const propertyCard=makeCard('Register a property');const phase=field('Phase',{tag:'select',options:phases.data.map(p=>[p.id,p.name])});
-  const block=field('Block',{required:true,placeholder:'5',maxLength:40});const lot=field('Lot',{required:true,placeholder:'12',maxLength:40});
+  const block=field('Block',{required:true,placeholder:'5',maxLength:40}),lot=field('Lot',{required:true,placeholder:'12',maxLength:40});
   const propForm=E('form',null,'form-grid'),save=E('button','Save property');save.type='submit';save.disabled=!phases.data.length;
   propForm.append(phase.wrap,block.wrap,lot.wrap,save);
   propForm.addEventListener('submit',async ev=>{ev.preventDefault();save.disabled=true;
-    try{await rpc('hoa_add_property',{p_subdivision:id,p_phase:phase.input.value,p_block:block.input.value,p_lot:lot.input.value});await properties();notice('Property registered.');}
-    catch(err){notice(err.message,true);}finally{save.disabled=false;}
+   try{await rpc('hoa_add_property',{p_subdivision:id,p_phase:phase.input.value,p_block:block.input.value,p_lot:lot.input.value});await properties();notice('Property registered.');}
+   catch(err){notice(err.message,true);}finally{save.disabled=false;}
   });propertyCard.append(propForm);root.append(propertyCard);
  }
  let list;
- try{
-  list=await query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at,lifecycle_revision').eq('subdivision_id',id).order('block').limit(500));
- }catch(err){
-  console.warn('Property lifecycle columns unavailable:',err);
-  list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));
- }
+ try{list=await query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at,lifecycle_revision').eq('subdivision_id',id).order('block').limit(500));}
+ catch(err){console.warn('Property lifecycle columns unavailable:',err);list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));}
  root.append(E('h3',\`Properties (\${list.data.length} shown)\`));
+ let occupancy=[];
+ try{occupancy=(await query(db.from('hoa_property_occupancy').select('property_id,occupancy_status,updated_at,reason').eq('subdivision_id',id))).data;}
+ catch(err){console.warn('Property occupancy data unavailable:',err);}
+ const occupancyMap=new Map(occupancy.map(o=>[o.property_id,o]));
  let history=[];
  if(isAdmin()){
-  try{
-   history=(await query(db.from('hoa_property_lifecycle_history').select('property_id,revision,action,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(1000))).data;
-  }catch(err){console.warn('Property lifecycle history unavailable:',err);}
+  try{history=(await query(db.from('hoa_property_lifecycle_history').select('property_id,revision,action,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(1000))).data;}
+  catch(err){console.warn('Property lifecycle history unavailable:',err);}
  }
  const historyMap=new Map();
  for(const entry of history){const rows=historyMap.get(entry.property_id)||[];rows.push(entry);historyMap.set(entry.property_id,rows);}
@@ -594,50 +593,32 @@ async function properties(){
   const expected=Number.isInteger(property.lifecycle_revision)?property.lifecycle_revision:1;
   if(!confirm(\`\${verb} this property? The action is audited and preserves the property history.\`))return;
   await rpc('hoa_change_property_lifecycle',{p_property:property.id,p_action:actionName,p_expected_revision:expected,p_reason:reason.trim()});
-  await properties();
-  notice(\`Property \${actionName==='archive'?'archived':'restored'}.\`);
+  await properties();notice(\`Property \${actionName==='archive'?'archived':'restored'}.\`);
  };
- // Occupant identities are private: use a staff-authorized RPC, not a public table query.
- let occupancy=[];
- try{occupancy=await rpc('hoa_get_property_occupancy_details',{p_subdivision:id});}
- catch(err){root.append(E('p','Occupancy details are unavailable. Apply reviewed migration 042 on staging before editing occupants.','warning'));console.warn('Occupancy details unavailable:',err);}
- const occupantMap=new Map((occupancy||[]).map(o=>[o.property_id,o]));
- root.append(table(['Phase','Block','Lot','Lifecycle','Occupancy','Occupant / Actions'],list.data.map(p=>{
-  const o=occupantMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
+ root.append(table(['Phase','Block','Lot','Lifecycle','Occupancy','Actions'],list.data.map(p=>{
+  const o=occupancyMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
   controls.append(status(archived?'archived':'active'));
   if(isAdmin())controls.append(action(archived?'Restore':'Archive',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'secondary':'danger'));
-  if(o?.occupant_name)controls.append(E('span',\`\${o.occupant_name} · \${o.occupant_type||'occupant'} · \${o.occupant_phone||'No contact'} · Moved in \${o.move_in_date||'Unknown'}\`,'muted'));
-  if(isAdmin()&&occupancy?.length){
-   const details=E('details');details.append(E('summary','Change Property Occupancy'));
+  if(isAdmin()){
+   const details=E('details');details.append(E('summary','Change occupancy status'));
    const form=E('form',null,'form-grid');
    const occStatus=field('Occupancy status',{tag:'select',options:[['unverified','Unverified'],['occupied','Occupied'],['vacant','Vacant']]});
-   const occType=field('Occupant type',{tag:'select',options:[['owner','Owner'],['tenant','Tenant'],['family','Family member'],['authorized','Authorized occupant']]});
-   const name=field('Occupant full name',{maxLength:160}),phone=field('Occupant contact number',{maxLength:40});
-   const email=field('Occupant email (optional)',{type:'email',maxLength:254}),moved=field('Move-in date',{type:'date'});
-   const relation=field('Relationship to homeowner (optional)',{maxLength:160});
-   const reasonField=field('Reason / verification notes (10+ characters)',{tag:'textarea',required:true,maxLength:2000});
-   const saveOccupancy=E('button','Save occupancy details');saveOccupancy.type='submit';
-   occStatus.input.value=o?.occupancy_status||'unverified';occType.input.value=o?.occupant_type||'owner';
-   name.input.value=o?.occupant_name||'';phone.input.value=o?.occupant_phone||'';email.input.value=o?.occupant_email||'';
-   moved.input.value=o?.move_in_date||'';relation.input.value=o?.occupant_relationship||'';
-   const syncRequirements=()=>{const occupied=occStatus.input.value==='occupied';for(const v of [occType,name,phone,email,moved,relation])v.input.disabled=!occupied;name.input.required=occupied;phone.input.required=occupied;moved.input.required=occupied;};
-   occStatus.input.addEventListener('change',syncRequirements);syncRequirements();
-   form.append(occStatus.wrap,occType.wrap,name.wrap,phone.wrap,email.wrap,moved.wrap,relation.wrap,reasonField.wrap,saveOccupancy);
+   const reasonField=field('Reason (10+ characters)',{tag:'textarea',required:true,maxLength:2000});
+   const saveOccupancy=E('button','Save occupancy');saveOccupancy.type='submit';occStatus.input.value=o?.occupancy_status||'unverified';
+   form.append(occStatus.wrap,reasonField.wrap,saveOccupancy);
    form.addEventListener('submit',async ev=>{
     ev.preventDefault();if(!form.reportValidity())return;
     if(reasonField.input.value.trim().length<10)return notice('Provide a reason of at least 10 characters.',true);
-    const occupied=occStatus.input.value==='occupied';
-    if(occupied&&(!name.input.value.trim()||!phone.input.value.trim()||!moved.input.value))return notice('Full name, contact number and move-in date are required.',true);
-    if(!confirm(\`Save \${occStatus.input.value} occupancy for Block \${p.block}, Lot \${p.lot}? Changes are audited; occupancy does not grant login access.\`))return;
+    if(!confirm(\`Save \${occStatus.input.value} occupancy for Block \${p.block}, Lot \${p.lot}? The change is audited.\`))return;
     saveOccupancy.disabled=true;
-    try{await rpc('hoa_set_property_occupancy_details',{p_property:p.id,p_status:occStatus.input.value,p_reason:reasonField.input.value.trim(),p_occupant_name:occupied?name.input.value.trim():null,p_occupant_type:occupied?occType.input.value:null,p_occupant_phone:occupied?phone.input.value.trim():null,p_move_in_date:occupied?moved.input.value:null,p_occupant_email:occupied?(email.input.value.trim()||null):null,p_occupant_relationship:occupied?(relation.input.value.trim()||null):null});await properties();notice('Occupancy and occupant details saved.');}
-    catch(err){notice(err.message||'Could not save occupancy.',true);}finally{saveOccupancy.disabled=false;}
+    try{await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occStatus.input.value,p_expected_updated_at:o?.updated_at||null,p_reason:reasonField.input.value.trim()});await properties();notice('Occupancy status saved.');}
+    catch(err){notice(err.message||'Could not save occupancy status.',true);}finally{saveOccupancy.disabled=false;}
    });
    details.append(form);controls.append(details);
   }
-  const lifecycle=archived?\`Archived \${fmt(p.archived_at)}\`:'Active',rows=historyMap.get(p.id)||[];
+  const rows=historyMap.get(p.id)||[];
   if(rows.length){const details=E('details');details.append(E('summary',\`History (\${rows.length})\`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
-  return [phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot,lifecycle,o?.occupancy_status||'Unverified',controls];
+  return [phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot,archived?\`Archived \${fmt(p.archived_at)}\`:'Active',o?.occupancy_status||'Unverified',controls];
  })));
 }
 async function trucks(){
