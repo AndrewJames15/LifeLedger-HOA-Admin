@@ -1,3 +1,4 @@
+import { renderPropertyLifecycle } from './property-lifecycle.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
@@ -573,6 +574,7 @@ async function properties(){
  const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));
  root.append(E('h3',`Properties (${list.data.length} shown)`));
  root.append(table(['Phase','Block','Lot'],list.data.map(p=>[phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot])));
+ await renderPropertyLifecycle({db,root,subdivisionId:id,isAdmin:isAdmin(),refresh:properties});
 }
 async function trucks(){
  const id=selectedId(),root=section('Permanent truck QR credentials','Each registered truck has one QR credential valid indefinitely, unless revoked or replaced by the admin. Guards must verify the physical truck.');
