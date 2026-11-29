@@ -62,7 +62,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
    read(db.from('hoa_delivery_materials').select('*').eq('subdivision_id',subdivisionId).order('name')),
    read(db.from('hoa_delivery_rules').select('*').eq('subdivision_id',subdivisionId).limit(1)),
    read(db.from('hoa_delivery_blocked_dates').select('*').eq('subdivision_id',subdivisionId).gte('blocked_on',today()).order('blocked_on').limit(150)),
-   read(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).limit(1000))
+   read(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).is('archived_at',null).limit(1000))
   ]);
   Object.assign(C,{classes:classes.rows,materials:materials.rows,rules:rules.rows[0],blocked:blocked.rows,properties:properties.rows});
  }
