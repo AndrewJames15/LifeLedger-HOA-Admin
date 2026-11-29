@@ -42,3 +42,6 @@ main.js passed node --check after the integration.
 ## Remaining verification
 
 Real browser sessions with administrator and secretary MFA, mobile resident behavior, and accessibility review remain pending.
+## Property lifecycle reconciliation
+
+Operational property readers now exclude archived properties from the dashboard count, property list, vehicle, visitor, payment, billing, ownership, tenancy, household, correction, and delivery selectors. The dedicated lifecycle panel remains the path for viewing and restoring archived properties.
