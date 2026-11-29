@@ -275,7 +275,7 @@ window.LLHomeAPI=Object.freeze({
  context:()=>({subdivisionId:selectedId(),role:current?.role||null,userId:user?.id||null}),
  summary:()=>rpc('hoa_operations_summary',{p_subdivision:selectedId()}),
  monthly:(months=6)=>rpc('hoa_monthly_billing_trends',{p_subdivision:selectedId(),p_months:months}),
- propertiesCount:()=>llCount(db.from('hoa_properties').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId())),
+ propertiesCount:()=>llCount(db.from('hoa_properties').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).is('archived_at',null)),
  pendingResidents:()=>llCount(db.from('hoa_memberships').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('role','resident').eq('status','pending')),
  pendingClaims:()=>llCount(db.from('hoa_payment_claims').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('status','pending')),
  pendingOnline:()=>isAdmin()?llCount(db.from('hoa_online_payment_submissions').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('status','pending')):Promise.resolve(0),
@@ -629,7 +629,7 @@ async function properties(){
     catch(err){notice(err.message,true);}finally{save.disabled=false;}
   });propertyCard.append(propForm);root.append(propertyCard);
  }
- const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));
+ const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null).order('block').limit(500));
  root.append(E('h3',`Properties (${list.data.length} shown)`));
  root.append(table(['Phase','Block','Lot'],list.data.map(p=>[phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot])));
  await renderPropertyLifecycle({db,root,subdivisionId:id,isAdmin:isAdmin(),refresh:properties});
@@ -669,7 +669,7 @@ async function vehicles(){
  const [registered,stickers,properties,phases,members,evidence,gates]=await Promise.all([
   query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
-  query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
+  query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).is('archived_at',null).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',id).eq('role','resident').limit(500)),
   query(db.from('hoa_private_attachments').select('id,reference_id,display_name,object_path').eq('subdivision_id',id).eq('kind','vehicle').order('uploaded_at',{ascending:false}).limit(500)),
@@ -757,7 +757,7 @@ async function visitors(){
  const [passes,entries,properties,phases]=await Promise.all([
   query(db.from('hoa_visitor_passes').select('id,visitor_name,purpose,vehicle_plate,property_id,valid_from,valid_until,status,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(150)),
   query(db.from('hoa_visitor_entries').select('id,pass_id,entered_at,exited_at').eq('subdivision_id',id).order('entered_at',{ascending:false}).limit(150)),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id)),
+  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id))
  ]);
  const lookup=new Map(passes.data.map(p=>[p.id,p]));
@@ -929,7 +929,7 @@ async function payments(){
  const [types,phases,properties]=await Promise.all([
   query(db.from('hoa_fee_types').select('id,name,active').eq('subdivision_id',id).order('name')),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id).order('name')),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).limit(1000))]);
+  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null).limit(1000))]);
  if(isAdmin()){
   const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field('Fee type',{required:true,maxLength:120});
   const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
@@ -1348,7 +1348,7 @@ async function billingExtension(){
   query(db.from('hoa_charge_adjustments').select('charge_id,old_amount,new_amount,reason,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(40)),
   query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(500)),
   query(db.from('hoa_fee_types').select('id,name').eq('subdivision_id',id)),
-  query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).limit(2000))
+  query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).is('archived_at',null).limit(2000))
  ]);
  const propName=(p)=>{const a=properties.data.find(x=>x.id===p);return a?`Block ${a.block}, Lot ${a.lot}`:'Property';};
  root.append(table(['Receipt #','Property','Verified amount','Issued'],receipts.data.map(r=>[r.receipt_number,propName(r.property_id),money(r.amount),fmt(r.issued_at)])));
