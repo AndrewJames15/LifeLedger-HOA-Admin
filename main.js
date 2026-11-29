@@ -480,33 +480,59 @@ async function auditTrail(){
 }
 
 async function residents(){
- const id=selectedId();const [people,props,phases]=await Promise.all([
+ const id=selectedId(),canReview=isAdmin()||current?.role==='secretary';
+ const [people,props,phases]=await Promise.all([
   query(db.from('hoa_memberships').select('id,user_id,full_name,phone,status,property_id,created_at,reviewed_at,verification_note').eq('subdivision_id',id).eq('role','resident').order('created_at',{ascending:false})),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id)),
+  query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at').eq('subdivision_id',id)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id))
  ]);
- const locations=new Map(props.data.map(p=>[p.id,`${phases.data.find(f=>f.id===p.phase_id)?.name||'No phase'} · Block ${p.block}, Lot ${p.lot}`]));
- const root=section('Resident verification','Approve residents only after independently checking authorized property/occupancy records and supporting evidence.');
+ const locations=new Map(props.data.map(p=>[p.id,(phases.data.find(f=>f.id===p.phase_id)?.name||'No phase')+' · Block '+p.block+', Lot '+p.lot]));
+ const propertyMap=new Map(props.data.map(p=>[p.id,p]));
+ const root=section('Resident verification','Review applications, maintain verification history, and control resident access without changing ownership or property records.');
  const allEvidence=await query(db.from('hoa_private_attachments').select('id,object_path,display_name,uploaded_at,reference_id').eq('kind','residency').eq('subdivision_id',id).order('uploaded_at',{ascending:false}).limit(1000));
+ let history=[],revocations=[];
+ if(canReview){
+  try{history=(await query(db.from('hoa_resident_verification_history').select('membership_id,previous_status,new_status,previous_verification_note,new_verification_note,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(2000))).data;}catch(err){console.warn('Resident verification history unavailable:',err);}
+  try{revocations=(await query(db.from('hoa_resident_verification_revocations').select('membership_id,reason,previous_status,revoked_by,revoked_at').eq('subdivision_id',id).order('revoked_at',{ascending:false}).limit(1000))).data;}catch(err){console.warn('Resident revocation history unavailable:',err);}
+ }
+ const historyMap=new Map();
+ for(const entry of history){const rows=historyMap.get(entry.membership_id)||[];rows.push(entry);historyMap.set(entry.membership_id,rows);}
+ const revocationMap=new Map(revocations.map(r=>[r.membership_id,r]));
  if(!people.data.length)root.append(E('p','No resident applications.','muted'));
- for(const r of people.data){const c=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
-  c.append(E('div',`Status: ${r.status} · Phone: ${r.phone||'not supplied'} · Applied ${fmt(r.created_at)}`,'muted'));
-  if(r.verification_note)c.append(E('p',`Review note: ${r.verification_note}`,'muted'));
+ for(const r of people.data){
+  const property=propertyMap.get(r.property_id),card=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
+  card.append(E('div','Status: '+r.status+' · Phone: '+(r.phone||'not supplied')+' · Applied '+fmt(r.created_at),'muted'));
+  if(r.reviewed_at)card.append(E('p','Last reviewed '+fmt(r.reviewed_at)+'.','muted'));
+  if(r.verification_note)card.append(E('p','Verification note: '+r.verification_note,'muted'));
+  if(property?.archived_at)card.append(E('p','The linked property is archived. Active verification cannot be granted until the property is restored.','warning'));
   const evidence=allEvidence.data.filter(f=>f.reference_id===r.id);
-  if(evidence.length){const files=actions();for(const f of evidence)files.append(action(`View evidence: ${f.display_name}`,()=>openPrivateFile(f.object_path),'outline'));c.append(files);}
-  else if(r.status==='pending')c.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
-  if(r.status==='pending'){
-    const review=async target=>{
-      if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected property?'))return;
-      const note=prompt(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for rejection:');
-      if(note===null)return;
-      if(note.trim().length<10){notice('A meaningful review note (minimum 10 characters) is required.',true);return;}
-      await rpc('hoa_review_resident',{p_membership:r.id,p_status:target,p_verification_note:note.trim()});
-      notice(`Resident ${target==='active'?'approved':'rejected'}.`);await residents();
-    };
-    c.append(actions(action('Approve',()=>review('active')),action('Reject',()=>review('rejected'),'danger')));
+  if(evidence.length){const files=actions();for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));card.append(files);}
+  else if(r.status==='pending')card.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
+  if(canReview){
+   const review=async(target,method)=>{
+    if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected active property?'))return;
+    const note=prompt(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for this status change:');
+    if(note===null)return;
+    if(note.trim().length<10){notice('A meaningful reason or verification note of at least 10 characters is required.',true);return;}
+    const args=method==='hoa_review_resident'?{p_membership:r.id,p_status:target,p_verification_note:note.trim()}:{p_membership:r.id,p_reason:note.trim()};
+    await rpc(method,args);
+    await residents();notice('Resident status changed to '+target+'.');
+   };
+   const controls=actions();
+   if(r.status==='pending'){controls.append(action('Approve',()=>review('active','hoa_review_resident')));controls.append(action('Reject',()=>review('rejected','hoa_review_resident'),'danger'));}
+   if(r.status==='rejected')controls.append(action('Reconsider',()=>review('pending','hoa_reconsider_resident')));
+   if(r.status==='active'&&isAdmin())controls.append(action('Suspend verification',()=>review('suspended','hoa_revoke_resident_verification'),'danger'));
+   if(r.status==='suspended'&&isAdmin())controls.append(action('Reactivate verification',()=>review('active','hoa_reactivate_resident')));
+   if(controls.childElementCount)card.append(controls);
   }
-  root.append(c);
+  const entries=historyMap.get(r.id)||[],revocation=revocationMap.get(r.id);
+  if(entries.length||revocation){
+   const details=E('details');details.append(E('summary','Verification history ('+(entries.length+(revocation?1:0))+')'));
+   const rows=entries.map(h=>[h.previous_status+' → '+h.new_status,h.reason||h.new_verification_note||'—',fmt(h.created_at),h.actor_id||'—']);
+   if(revocation)rows.push(['revocation',revocation.reason,fmt(revocation.revoked_at),revocation.revoked_by||'—']);
+   details.append(table(['Change','Reason / note','When','Actor'],rows));card.append(details);
+  }
+  root.append(card);
  }
 }
 async function staff(){
