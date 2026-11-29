@@ -25,7 +25,7 @@ export async function renderPropertyOwners({db,root,subdivisionId,isAdmin}) {
   const request=++propToken;++token;clear();list.replaceChildren();picker.replaceChildren();picker.disabled=true;prevProp.disabled=nextProp.disabled=true;prev.disabled=next.disabled=true;tell('Loading properties…');
   try{
    const [p,f]=await Promise.all([
-    db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).order('id').range(propPage*propertySize,propPage*propertySize+propertySize),
+    db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).is('archived_at',null).order('id').range(propPage*propertySize,propPage*propertySize+propertySize),
     db.from('hoa_phases').select('id,name').eq('subdivision_id',subdivisionId).order('id').limit(1000)
    ]);
    if(request!==propToken)return;
