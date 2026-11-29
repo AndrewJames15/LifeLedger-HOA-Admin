@@ -45,3 +45,6 @@ Real browser sessions with administrator and secretary MFA, mobile resident beha
 ## Property lifecycle reconciliation
 
 Operational property readers now exclude archived properties from the dashboard count, property list, vehicle, visitor, payment, billing, ownership, tenancy, household, correction, and delivery selectors. The dedicated lifecycle panel remains the path for viewing and restoring archived properties.
+## Automated source verification
+
+`node qa/full-version/resident-verification-lifecycle-source.test.cjs` passed. The check covers lifecycle RPC references, the property lifecycle mount, security-definer declarations, RLS history protection, and the absence of unsafe DOM injection in the lifecycle UI.
