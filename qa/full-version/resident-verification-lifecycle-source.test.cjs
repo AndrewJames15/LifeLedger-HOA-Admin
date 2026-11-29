@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'../..');
 const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
 const ui=fs.readFileSync(path.join(root,'property-lifecycle.js'),'utf8');
 const sql=fs.readFileSync(path.join(root,'migrations','048_resident_verification_lifecycle.sql'),'utf8');
+const revocation=fs.readFileSync(path.join(root,'migrations','049_resident_verification_revocation_access.sql'),'utf8');
 
 assert.match(main,/import \{ renderPropertyLifecycle \} from ['"]\.\/property-lifecycle\.js['"]/);
 assert.match(main,/renderPropertyLifecycle\(\{db,root,subdivisionId:id,isAdmin:isAdmin\(\),refresh:properties\}\)/);
@@ -23,4 +24,7 @@ assert.match(sql,/SECURITY DEFINER SET search_path=''/);
 assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.hoa_reconsider_resident/);
 assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.hoa_suspend_resident/);
 assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.hoa_reactivate_resident/);
+assert.match(revocation,/resident_verification_revocations_staff_read/);
+assert.match(revocation,/GRANT SELECT ON public\.hoa_resident_verification_revocations TO authenticated/);
+assert.match(revocation,/hoa_resident_verification_revocations_scope_idx/);
 console.log('PASS: Property and resident lifecycle source contracts are present. LIVE ROLE AND BROWSER TESTS STILL REQUIRED.');
