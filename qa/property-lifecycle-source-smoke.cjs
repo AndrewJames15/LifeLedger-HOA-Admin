@@ -18,4 +18,10 @@ for (const contract of [
 
 assert.doesNotMatch(properties, /hoa_(get|set)_property_occupancy_details/);
 assert.doesNotMatch(properties, /delete\\s+from\\s+hoa_properties/i);
-console.log('PASS property lifecycle and occupancy source contracts');
+const residents = main.slice(main.indexOf('async function residents(){'), main.indexOf('async function staff(){'));
+for (const contract of ['hoa_review_resident','p_verification_note','hoa_reconsider_resident','hoa_revoke_resident_verification','hoa_reactivate_resident','hoa_resident_verification_history']) {
+  assert.ok(residents.includes(contract), `Missing resident verification contract: ${contract}`);
+}
+assert.doesNotMatch(residents, /hoa_review_resident',\{p_membership:r.id,p_status:target\}/);
+
+console.log('PASS property lifecycle, occupancy and resident verification source contracts');
