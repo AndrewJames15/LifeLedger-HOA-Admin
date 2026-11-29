@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
-const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+const main = fs.readFileSync(require('node:path').join(__dirname, '..', 'main.js'), 'utf8');
 const properties = main.slice(main.indexOf('async function properties(){'), main.indexOf('async function trucks(){'));
 
 for (const contract of [
