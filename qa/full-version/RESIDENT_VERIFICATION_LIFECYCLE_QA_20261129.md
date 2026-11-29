@@ -1,6 +1,6 @@
-# Migration 048 — resident verification lifecycle
+# Resident verification lifecycle QA — 2026-11-29
 
-Applied to LifeLedger Staging on 2026-11-29 with migration name resident_verification_lifecycle_048. Production was not changed.
+Applied to LifeLedger Staging on 2026-11-29 with migration names resident_verification_lifecycle_048 and resident_verification_revocation_access_049. Production was not changed.
 
 ## Implemented
 
@@ -11,6 +11,7 @@ Applied to LifeLedger Staging on 2026-11-29 with migration name resident_verific
 - Preserved the existing hoa_review_resident signature and added archived-property checks before activation.
 - Kept hoa_revoke_resident_verification as a compatibility wrapper that now records a suspension transition.
 - Preserved active-status access restrictions used by resident RPCs and RLS policies.
+- Added staff-scoped read access and an index for the resident verification revocation ledger.
 
 ## Staging verification
 
@@ -39,12 +40,18 @@ The Residents panel now provides:
 
 main.js passed node --check after the integration.
 
-## Remaining verification
-
-Real browser sessions with administrator and secretary MFA, mobile resident behavior, and accessibility review remain pending.
 ## Property lifecycle reconciliation
 
 Operational property readers now exclude archived properties from the dashboard count, property list, vehicle, visitor, payment, billing, ownership, tenancy, household, correction, and delivery selectors. The dedicated lifecycle panel remains the path for viewing and restoring archived properties.
+
 ## Automated source verification
 
-`node qa/full-version/resident-verification-lifecycle-source.test.cjs` passed. The check covers lifecycle RPC references, the property lifecycle mount, security-definer declarations, RLS history protection, and the absence of unsafe DOM injection in the lifecycle UI.
+`node qa/full-version/resident-verification-lifecycle-source.test.cjs` passed. The check covers lifecycle RPC references, the property lifecycle mount, security-definer declarations, RLS history and revocation protection, and the absence of unsafe DOM injection in the lifecycle UI.
+
+## Staging security review
+
+The Supabase security advisor now reports 11 pre-existing RLS-enabled tables without policies. The new revocation ledger is no longer included in that finding. Existing function privilege and password-protection advisories remain outside this lifecycle change.
+
+## Remaining verification
+
+Real browser sessions with administrator and secretary MFA, mobile resident behavior, and accessibility review remain pending.
