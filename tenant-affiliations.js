@@ -19,7 +19,7 @@ export async function renderTenantAffiliations({db,root,subdivisionId,isAdmin=fa
  root.append(box);
  let properties=[];let memberUsers=[];
  try{
-  const res=await db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',subdivisionId).limit(500);
+  const res=await db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',subdivisionId).is('archived_at',null).limit(500);
   if(res.error)throw res.error;properties=res.data||[];
   if(isAdmin){
    const members=await db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',subdivisionId).eq('role','resident').eq('status','active').limit(500);

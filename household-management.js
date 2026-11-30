@@ -24,7 +24,7 @@ export async function renderHouseholdManagement({db,root,subdivisionId,isAdmin})
  async function loadProperties(){
   const seq=++request;busy=true;setControls();editor.replaceChildren();occupancy.replaceChildren();roster.replaceChildren();tell('Loading properties…');
   try{
-   const [p,f]=await Promise.all([db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).order('id').range(propertyPage*100,propertyPage*100+100),db.from('hoa_phases').select('id,name').eq('subdivision_id',subdivisionId).limit(1000)]);
+   const [p,f]=await Promise.all([db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',subdivisionId).is('archived_at',null).order('id').range(propertyPage*100,propertyPage*100+100),db.from('hoa_phases').select('id,name').eq('subdivision_id',subdivisionId).limit(1000)]);
    if(seq!==request)return;const rows=data(p),phases=new Map(data(f).map(x=>[x.id,x.name]));picker.replaceChildren();
    for(const x of rows.slice(0,100)){const o=el('option',(phases.get(x.phase_id)||'Unassigned/unknown phase')+' · Block '+x.block+' · Lot '+x.lot);o.value=x.id;picker.append(o);}
    propMore=rows.length>100;memberPage=0;await load();

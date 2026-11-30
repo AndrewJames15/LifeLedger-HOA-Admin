@@ -1,3 +1,4 @@
+import { renderPropertyLifecycle } from './property-lifecycle.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
@@ -274,7 +275,7 @@ window.LLHomeAPI=Object.freeze({
  context:()=>({subdivisionId:selectedId(),role:current?.role||null,userId:user?.id||null}),
  summary:()=>rpc('hoa_operations_summary',{p_subdivision:selectedId()}),
  monthly:(months=6)=>rpc('hoa_monthly_billing_trends',{p_subdivision:selectedId(),p_months:months}),
- propertiesCount:()=>llCount(db.from('hoa_properties').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId())),
+ propertiesCount:()=>llCount(db.from('hoa_properties').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).is('archived_at',null)),
  pendingResidents:()=>llCount(db.from('hoa_memberships').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('role','resident').eq('status','pending')),
  pendingClaims:()=>llCount(db.from('hoa_payment_claims').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('status','pending')),
  pendingOnline:()=>isAdmin()?llCount(db.from('hoa_online_payment_submissions').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('status','pending')):Promise.resolve(0),
@@ -481,31 +482,89 @@ async function auditTrail(){
 
 async function residents(){
  const id=selectedId();const [people,props,phases]=await Promise.all([
-  query(db.from('hoa_memberships').select('id,user_id,full_name,phone,status,property_id,created_at,reviewed_at,verification_note').eq('subdivision_id',id).eq('role','resident').order('created_at',{ascending:false})),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id)),
+  query(db.from('hoa_memberships').select('id,user_id,full_name,phone,status,property_id,created_at,reviewed_at,reviewed_by,verification_note').eq('subdivision_id',id).eq('role','resident').order('created_at',{ascending:false})),
+  query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at').eq('subdivision_id',id)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id))
  ]);
- const locations=new Map(props.data.map(p=>[p.id,`${phases.data.find(f=>f.id===p.phase_id)?.name||'No phase'} · Block ${p.block}, Lot ${p.lot}`]));
- const root=section('Resident verification','Approve residents only after independently checking authorized property/occupancy records and supporting evidence.');
+ const phaseMap=new Map(phases.data.map(p=>[p.id,p.name]));
+ const propertyMap=new Map(props.data.map(p=>[p.id,p]));
+ const root=section('Resident verification','Review applications, record verification decisions, and control active resident access without deleting the resident history.');
  const allEvidence=await query(db.from('hoa_private_attachments').select('id,object_path,display_name,uploaded_at,reference_id').eq('kind','residency').eq('subdivision_id',id).order('uploaded_at',{ascending:false}).limit(1000));
+ async function showHistory(row,host){
+  host.replaceChildren(E('p','Loading verification history…','muted'));
+  try{
+   const history=await query(db.from('hoa_resident_verification_history').select('previous_status,new_status,previous_verification_note,new_verification_note,reason,actor_id,created_at').eq('subdivision_id',id).eq('membership_id',row.id).order('created_at',{ascending:false}).limit(100));
+   host.replaceChildren();
+   if(!history.data.length){host.append(E('p','No verification history recorded.','muted'));return;}
+   for(const h of history.data){
+    const item=E('details');const title=(h.previous_status||'new')+' → '+h.new_status+' · '+fmt(h.created_at);
+    item.append(E('summary',title),E('p','Reason: '+h.reason),E('p','Recorded by account '+(h.actor_id||'unknown')));
+    if(h.new_verification_note)item.append(E('p','Note: '+h.new_verification_note,'muted'));
+    host.append(item);
+   }
+  }catch(err){host.replaceChildren(E('p','Unable to load verification history: '+err.message,'warning'));}
+ }
+ function askReason(promptText){
+  const value=prompt(promptText);
+  if(value===null)return null;
+  const reason=value.trim();
+  if(reason.length<10){notice('A meaningful reason of at least 10 characters is required.',true);return null;}
+  return reason;
+ }
  if(!people.data.length)root.append(E('p','No resident applications.','muted'));
- for(const r of people.data){const c=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
-  c.append(E('div',`Status: ${r.status} · Phone: ${r.phone||'not supplied'} · Applied ${fmt(r.created_at)}`,'muted'));
-  if(r.verification_note)c.append(E('p',`Review note: ${r.verification_note}`,'muted'));
+ for(const r of people.data){
+  const property=propertyMap.get(r.property_id);
+  const location=property
+   ? (phaseMap.get(property.phase_id)||'No phase')+' · Block '+property.block+', Lot '+property.lot+(property.archived_at?' · Archived property':'')
+   : 'Property not found';
+  const c=makeCard(r.full_name||'Unnamed applicant',location);
+  c.append(E('div','Status: '+r.status+' · Phone: '+(r.phone||'not supplied')+' · Applied '+fmt(r.created_at),'muted'));
+  if(r.reviewed_at)c.append(E('div','Last reviewed '+fmt(r.reviewed_at)+(r.reviewed_by?' · account '+r.reviewed_by:'') ,'muted'));
+  if(r.verification_note)c.append(E('p','Review note: '+r.verification_note,'muted'));
   const evidence=allEvidence.data.filter(f=>f.reference_id===r.id);
-  if(evidence.length){const files=actions();for(const f of evidence)files.append(action(`View evidence: ${f.display_name}`,()=>openPrivateFile(f.object_path),'outline'));c.append(files);}
-  else if(r.status==='pending')c.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
+  if(evidence.length){
+   const files=actions();
+   for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));
+   c.append(files);
+  }else if(r.status==='pending')c.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
+
+  const review=async target=>{
+   if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected property?'))return;
+   const note=askReason(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for rejection:');
+   if(note===null)return;
+   await rpc('hoa_review_resident',{p_membership:r.id,p_status:target,p_verification_note:note});
+   notice('Resident '+(target==='active'?'approved':'rejected')+'.');await residents();
+  };
+  const rowActions=actions();
   if(r.status==='pending'){
-    const review=async target=>{
-      if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected property?'))return;
-      const note=prompt(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for rejection:');
-      if(note===null)return;
-      if(note.trim().length<10){notice('A meaningful review note (minimum 10 characters) is required.',true);return;}
-      await rpc('hoa_review_resident',{p_membership:r.id,p_status:target,p_verification_note:note.trim()});
-      notice(`Resident ${target==='active'?'approved':'rejected'}.`);await residents();
-    };
-    c.append(actions(action('Approve',()=>review('active')),action('Reject',()=>review('rejected'),'danger')));
+   rowActions.append(action('Approve',()=>review('active')));
+   rowActions.append(action('Reject',()=>review('rejected'),'danger'));
+  }else if(r.status==='rejected'){
+   rowActions.append(action('Reopen for reconsideration',async()=>{
+    const reason=askReason('Why is this rejected application being reopened for reconsideration?');
+    if(reason===null)return;
+    await rpc('hoa_reconsider_resident',{p_membership:r.id,p_reason:reason});
+    notice('Resident application reopened for reconsideration.');await residents();
+   }));
+  }else if(r.status==='active'&&isAdmin()){
+   rowActions.append(action('Suspend verification',async()=>{
+    if(!confirm('Suspend this resident verification? Resident-only operations will stop until reactivated.'))return;
+    const reason=askReason('Enter the reason for suspending this resident verification:');
+    if(reason===null)return;
+    await rpc('hoa_suspend_resident',{p_membership:r.id,p_reason:reason});
+    notice('Resident verification suspended.');await residents();
+   },'danger'));
+  }else if(r.status==='suspended'&&isAdmin()){
+   rowActions.append(action('Reactivate verification',async()=>{
+    const reason=askReason('Enter the reason for reactivating this resident verification:');
+    if(reason===null)return;
+    await rpc('hoa_reactivate_resident',{p_membership:r.id,p_reason:reason});
+    notice('Resident verification reactivated.');await residents();
+   }));
   }
+  if(rowActions.childElementCount)c.append(rowActions);
+  const historyHost=E('div');
+  c.append(actions(action('View verification history',()=>showHistory(r,historyHost),'outline')),historyHost);
   root.append(c);
  }
 }
@@ -570,9 +629,10 @@ async function properties(){
     catch(err){notice(err.message,true);}finally{save.disabled=false;}
   });propertyCard.append(propForm);root.append(propertyCard);
  }
- const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));
+ const list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null).order('block').limit(500));
  root.append(E('h3',`Properties (${list.data.length} shown)`));
  root.append(table(['Phase','Block','Lot'],list.data.map(p=>[phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot])));
+ await renderPropertyLifecycle({db,root,subdivisionId:id,isAdmin:isAdmin(),refresh:properties});
 }
 async function trucks(){
  const id=selectedId(),root=section('Permanent truck QR credentials','Each registered truck has one QR credential valid indefinitely, unless revoked or replaced by the admin. Guards must verify the physical truck.');
@@ -609,7 +669,7 @@ async function vehicles(){
  const [registered,stickers,properties,phases,members,evidence,gates]=await Promise.all([
   query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
-  query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
+  query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).is('archived_at',null).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',id).eq('role','resident').limit(500)),
   query(db.from('hoa_private_attachments').select('id,reference_id,display_name,object_path').eq('subdivision_id',id).eq('kind','vehicle').order('uploaded_at',{ascending:false}).limit(500)),
@@ -697,7 +757,7 @@ async function visitors(){
  const [passes,entries,properties,phases]=await Promise.all([
   query(db.from('hoa_visitor_passes').select('id,visitor_name,purpose,vehicle_plate,property_id,valid_from,valid_until,status,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(150)),
   query(db.from('hoa_visitor_entries').select('id,pass_id,entered_at,exited_at').eq('subdivision_id',id).order('entered_at',{ascending:false}).limit(150)),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id)),
+  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id))
  ]);
  const lookup=new Map(passes.data.map(p=>[p.id,p]));
@@ -869,7 +929,7 @@ async function payments(){
  const [types,phases,properties]=await Promise.all([
   query(db.from('hoa_fee_types').select('id,name,active').eq('subdivision_id',id).order('name')),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id).order('name')),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).limit(1000))]);
+  query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).is('archived_at',null).limit(1000))]);
  if(isAdmin()){
   const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field('Fee type',{required:true,maxLength:120});
   const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
@@ -1288,7 +1348,7 @@ async function billingExtension(){
   query(db.from('hoa_charge_adjustments').select('charge_id,old_amount,new_amount,reason,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(40)),
   query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(500)),
   query(db.from('hoa_fee_types').select('id,name').eq('subdivision_id',id)),
-  query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).limit(2000))
+  query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).is('archived_at',null).limit(2000))
  ]);
  const propName=(p)=>{const a=properties.data.find(x=>x.id===p);return a?`Block ${a.block}, Lot ${a.lot}`:'Property';};
  root.append(table(['Receipt #','Property','Verified amount','Issued'],receipts.data.map(r=>[r.receipt_number,propName(r.property_id),money(r.amount),fmt(r.issued_at)])));

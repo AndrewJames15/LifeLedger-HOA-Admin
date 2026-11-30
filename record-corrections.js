@@ -22,7 +22,7 @@ async function renderCorrections({db,root,subdivisionId,isAdmin,refresh,kind}){
  async function load(){
   const id=++seq;loading=true;controls();host.replaceChildren();historyHost.replaceChildren();say('Loading records…');
   try{
-   let query=prop?db.from('hoa_properties').select('id,phase_id,block,lot'):db.from('hoa_memberships').select('id,property_id,status,full_name,phone').eq('role','resident');
+   let query=prop?db.from('hoa_properties').select('id,phase_id,block,lot').is('archived_at',null):db.from('hoa_memberships').select('id,property_id,status,full_name,phone').eq('role','resident');
    const result=await query.eq('subdivision_id',subdivisionId).order('id').range(page*50,page*50+50);
    if(id!==seq)return;
    const list=rows(result);more=list.length>50;records=list.slice(0,50);picker.replaceChildren();
