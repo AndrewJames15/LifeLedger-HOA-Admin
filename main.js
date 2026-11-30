@@ -113,6 +113,7 @@ function openDocumentTypePdf(path){
 }
 function section(title,description){const root=el('content');root.replaceChildren(E('h2',title));if(description)root.append(E('p',description,'muted'));return root;}
 function makeCard(title,description){const card=E('div',null,'card');card.append(E('div',title,'card-title'));if(description)card.append(E('p',description,'muted'));return card;}
+function detailPanel(summary,rows){const details=E('details');details.append(E('summary',summary),table(['Field','Value'],rows));return details;}
 function statBox(label,value){const s=E('div',null,'stat');s.append(E('strong',value),E('span',label));return s;}
 function status(name){return E('span',name,'status '+String(name).toLowerCase());}
 function table(headers,rows){const box=E('div',null,'table-wrap'),t=E('table'),head=E('thead'),tr=E('tr');
@@ -527,6 +528,9 @@ async function residents(){
   card.append(E('div','Status: '+r.status+' · Phone: '+(r.phone||'not supplied')+' · Applied '+fmt(r.created_at),'muted'));
   if(r.reviewed_at)card.append(E('p','Last reviewed '+fmt(r.reviewed_at)+'.','muted'));
   if(r.verification_note)card.append(E('p','Verification note: '+r.verification_note,'muted'));
+  card.append(detailPanel('Resident details',[
+   ['Full name',r.full_name||'Unnamed applicant'],['Phone',r.phone||'Not supplied'],['Status',r.status],['Property',locations.get(r.property_id)||'Property not found'],['Applied',fmt(r.created_at)],['Last reviewed',fmt(r.reviewed_at)]
+  ]));
   if(property?.archived_at)card.append(E('p','The linked property is archived. Active verification cannot be granted until the property is restored.','warning'));
   const evidence=allEvidence.data.filter(f=>f.reference_id===r.id);
   if(evidence.length){const files=actions();for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));card.append(files);}
@@ -657,6 +661,9 @@ async function properties(){
  };
  root.append(table(['Phase','Block','Lot','Lifecycle','Occupancy','Actions'],list.data.map(p=>{
   const o=occupancyMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
+  controls.append(detailPanel('Property details',[
+   ['Phase',phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned'],['Block',p.block],['Lot',p.lot],['Lifecycle',archived?'Archived':'Active'],['Archived at',fmt(p.archived_at)],['Occupancy',o?.occupancy_status||'Unverified'],['Occupancy updated',fmt(o?.updated_at)]
+  ]));
   controls.append(status(archived?'archived':'active'));
   if(isAdmin())controls.append(action(archived?'Restore':'Archive',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'secondary':'danger'));
   if(isAdmin()){
