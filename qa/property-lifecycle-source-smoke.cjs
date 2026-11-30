@@ -29,5 +29,8 @@ for (const contract of ['hoa_list_property_photos','hoa_list_resident_profile_ph
 }
 assert.match(secureImages, /createSignedUrl/);
 assert.match(secureImages, /approved image/);
+assert.match(main, /function detailPanel\(/);
+assert.match(main.slice(main.indexOf('async function residents(){'), main.indexOf('async function staff(){')), /Resident details/);
+assert.match(main.slice(main.indexOf('async function properties(){'), main.indexOf('async function trucks(){')), /Property details/);
 
 console.log('PASS property lifecycle, occupancy, resident verification and secure image source contracts');
