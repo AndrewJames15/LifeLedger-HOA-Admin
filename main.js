@@ -47,6 +47,29 @@ async function openSignedFile(bucketName,path,seconds,blockedMessage){
 function openPrivateFile(path){
  return openSignedFile('hoa-private',path,60,'Pop-up blocked. Permit new windows for this portal.');
 }
+function openApprovedImage(bucketName,path){
+ return openSignedFile(bucketName,path,90,'Pop-up blocked. Permit new windows to view the approved image.');
+}
+async function renderSecurePhotoReview(card,photos,{admin=false}={}){
+ const details=E('details');details.append(E('summary',`Secure images (${photos.length})`));
+ if(!photos.length){details.append(E('p','No approved or pending images are linked to this record.','muted'));card.append(details);return;}
+ const list=E('div','', 'stack');
+ for(const photo of photos){
+  const row=E('div',null,'row');
+  row.append(E('span',`${photo.original_name} · ${photo.state} · ${photo.detected_mime||'unknown type'} · ${photo.actual_size_bytes?Math.round(photo.actual_size_bytes/1024)+' KB':'size pending'}`,'muted'));
+  if(photo.approved_bucket&&photo.approved_path&&photo.state==='approved')row.append(action('View approved image',()=>openApprovedImage(photo.approved_bucket,photo.approved_path),'outline'));
+  if(admin&&photo.state!=='revoked')row.append(action('Archive image',async()=>{
+   const reason=prompt('Why should this image be archived? Enter at least 10 characters.');
+   if(reason===null)return;
+   if(reason.trim().length<10)throw new Error('Archive reason must be at least 10 characters.');
+   if(!confirm('Archive this image? It will no longer be available as an approved image.'))return;
+   await rpc('hoa_archive_secure_photo',{p_upload_id:photo.upload_id,p_reason:reason.trim()});
+   notice('Secure image archived.');
+  },'danger'));
+  list.append(row);
+ }
+ details.append(list);card.append(details);
+}
 const MAX_HOA_PDF_BYTES = 10 * 1024 * 1024;
 async function validateHoaPdf(file){
  if(!file || !file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type!=='application/pdf'))
@@ -509,6 +532,10 @@ async function residents(){
   if(evidence.length){const files=actions();for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));card.append(files);}
   else if(r.status==='pending')card.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
   if(canReview){
+   try{const profilePhotos=await rpc('hoa_list_resident_profile_photos',{p_subdivision_id:id,p_membership_id:r.id});await renderSecurePhotoReview(card,profilePhotos,{admin:isAdmin()});}
+   catch(err){console.warn('Resident secure image list unavailable:',err);}
+  }
+  if(canReview){
    const review=async(target,method)=>{
     if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected active property?'))return;
     const note=prompt(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for this status change:');
@@ -604,6 +631,13 @@ async function properties(){
  try{occupancy=(await query(db.from('hoa_property_occupancy').select('property_id,occupancy_status,updated_at,reason').eq('subdivision_id',id))).data;}
  catch(err){console.warn('Property occupancy data unavailable:',err);}
  const occupancyMap=new Map(occupancy.map(o=>[o.property_id,o]));
+ const propertyPhotos=new Map();
+ if(isAdmin()||current?.role==='secretary'){
+  await Promise.all(list.data.map(async property=>{
+   try{propertyPhotos.set(property.id,await rpc('hoa_list_property_photos',{p_subdivision_id:id,p_property_id:property.id}));}
+   catch(err){console.warn('Property secure image list unavailable:',err);}
+  }));
+ }
  let history=[];
  if(isAdmin()){
   try{history=(await query(db.from('hoa_property_lifecycle_history').select('property_id,revision,action,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(1000))).data;}
@@ -644,6 +678,8 @@ async function properties(){
   }
   const rows=historyMap.get(p.id)||[];
   if(rows.length){const details=E('details');details.append(E('summary',\`History (\${rows.length})\`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
+  const photos=propertyPhotos.get(p.id)||[];
+  if(photos.length||isAdmin())renderSecurePhotoReview(controls,photos,{admin:isAdmin()});
   return [phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot,archived?\`Archived \${fmt(p.archived_at)}\`:'Active',o?.occupancy_status||'Unverified',controls];
  })));
 }
