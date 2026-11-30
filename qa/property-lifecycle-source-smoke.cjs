@@ -24,7 +24,7 @@ for (const contract of ['hoa_review_resident','p_verification_note','hoa_reconsi
 }
 assert.doesNotMatch(residents, /hoa_review_resident',\{p_membership:r.id,p_status:target\}/);
 const secureImages = main.slice(main.indexOf('function openApprovedImage'), main.indexOf('const MAX_HOA_PDF_BYTES'));
-for (const contract of ['hoa_list_property_photos','hoa_list_resident_profile_photos','hoa_archive_secure_photo','hoa-upload-approved']) {
+for (const contract of ['hoa_list_property_photos','hoa_list_resident_profile_photos','hoa_archive_secure_photo','approved_bucket']) {
   assert.ok(main.includes(contract), `Missing secure image contract: ${contract}`);
 }
 assert.match(secureImages, /createSignedUrl/);
