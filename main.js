@@ -809,7 +809,7 @@ async function vehicles(){
 }
 
 async function visitors(){
- const id=selectedId(),root=section('Visitor access & gate records','Residents issue time-limited single-entry QR codes. Guards verify the physical visitor before recording entry or exit. Admin/secretary may revoke a pass; revoked passes cannot authorize new entry.');
+ const id=selectedId(),root=section('Visitor access & gate records','Residents issue single-entry QR codes valid for at most 7 days. Guards verify the physical visitor before recording entry or exit. Admin/secretary may revoke a pass; revoked passes cannot authorize new entry.');
  const [passes,entries,properties,phases]=await Promise.all([
   query(db.from('hoa_visitor_passes').select('id,visitor_name,purpose,vehicle_plate,property_id,valid_from,valid_until,status,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(150)),
   query(db.from('hoa_visitor_entries').select('id,pass_id,entered_at,exited_at').eq('subdivision_id',id).order('entered_at',{ascending:false}).limit(150)),
