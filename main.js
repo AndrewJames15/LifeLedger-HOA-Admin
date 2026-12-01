@@ -1703,6 +1703,34 @@ el('recoveryCancel').addEventListener('click',async()=>{
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
 });
 
+function adminSmsFeedback(message,bad=false){
+ const box=el('adminSmsFeedback');box.textContent=message;box.classList.toggle('error',bad);box.hidden=!message;
+}
+function normalizeAdminSmsPhone(){
+ const phone=el('adminSmsPhone').value.trim();
+ if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ return phone;
+}
+el('adminSmsSend').addEventListener('click',async()=>{
+ const button=el('adminSmsSend');button.disabled=true;adminSmsFeedback('');
+ try{
+  const phone=normalizeAdminSmsPhone();
+  const {error}=await db.auth.signInWithOtp({phone});
+  if(error)throw error;
+  el('adminSmsCodeWrap').hidden=false;el('adminSmsVerify').hidden=false;el('adminSmsCode').focus();
+  adminSmsFeedback('SMS code sent. It expires according to the Supabase Auth policy.');
+ }catch(err){adminSmsFeedback(err.message,true);}finally{button.disabled=false;}
+});
+el('adminSmsVerify').addEventListener('click',async()=>{
+ const button=el('adminSmsVerify');button.disabled=true;adminSmsFeedback('');
+ try{
+  const phone=normalizeAdminSmsPhone(),code=el('adminSmsCode').value.trim();
+  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  const {error}=await db.auth.verifyOtp({phone,token:code,type:'sms'});
+  if(error)throw error;
+  await init();adminSmsFeedback('SMS verification completed.');
+ }catch(err){adminSmsFeedback(err.message,true);}finally{button.disabled=false;}
+});
 el('loginForm').addEventListener('submit',async ev=>{
  ev.preventDefault();clearNotice();el('authProviderFeedback').hidden=true;
  const button=el('emailSignIn');button.disabled=true;el('googleSignIn').disabled=true;
