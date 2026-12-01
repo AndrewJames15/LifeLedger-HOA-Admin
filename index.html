@@ -248,6 +248,18 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="securityTitle">
     <h2 id="securityTitle">Change account password</h2><p class="muted">Use at least 12 characters. Enter your current password to authorize the change.</p>
     <p id="securityFeedback" role="alert" class="warning" hidden></p>
+    <section class="stack" aria-labelledby="securityPhoneTitle">
+      <h3 id="securityPhoneTitle">Phone verification</h3>
+      <p class="muted">Add a verified phone number for SMS sign-in. Use international format such as +639171234567.</p>
+      <p id="securityPhoneStatus" class="muted" role="status">No verified phone number</p>
+      <label>Phone number <input id="securityPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+639171234567"></label>
+      <button type="button" id="securityPhoneSend">Send SMS code</button>
+      <label id="securityPhoneCodeWrap" hidden>Six-digit SMS code
+        <input id="securityPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+      </label>
+      <button type="button" id="securityPhoneVerify" hidden>Verify phone number</button>
+      <p id="securityPhoneFeedback" class="warning" role="alert" hidden></p>
+    </section>
     <form id="securityForm" class="stack">
       <label>Current password <input type="password" id="securityCurrent" autocomplete="current-password" required></label>
       <label>New password <input type="password" id="securityNew" autocomplete="new-password" minlength="12" required></label>
