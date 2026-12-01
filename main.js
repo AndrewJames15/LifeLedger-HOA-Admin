@@ -1631,7 +1631,26 @@ el('adminProfile').addEventListener('click',()=>{
  el('profileModal').hidden=false;el('profileClose').focus();
 });
 el('profileClose').addEventListener('click',()=>{el('profileModal').hidden=true;el('userMenuTrigger').focus();});
-el('adminSecurity').addEventListener('click',()=>{closeUserMenu();el('securityFeedback').hidden=true;el('securityModal').hidden=false;el('securityCurrent').focus();});
+function securityPhoneFeedback(message,bad=false){
+ const box=el('securityPhoneFeedback');box.textContent=message;box.classList.toggle('error',bad);box.hidden=!message;
+}
+function normalizeSecurityPhone(){
+ const phone=el('securityPhone').value.trim();
+ if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ return phone;
+}
+function renderSecurityPhoneStatus(){
+ const phone=user?.phone||'';
+ el('securityPhone').value=phone;
+ el('securityPhoneCode').value='';
+ el('securityPhoneCodeWrap').hidden=true;
+ el('securityPhoneVerify').hidden=true;
+ el('securityPhoneStatus').textContent=user?.phone_confirmed_at
+   ? `Verified phone: ${phone}`
+   : phone ? `Phone added but verification is incomplete: ${phone}` : 'No verified phone number';
+ securityPhoneFeedback('');
+}
+el('adminSecurity').addEventListener('click',()=>{closeUserMenu();el('securityFeedback').hidden=true;el('securityModal').hidden=false;renderSecurityPhoneStatus();el('securityCurrent').focus();});
 el('securityCancel').addEventListener('click',()=>{el('securityForm').reset();el('securityFeedback').hidden=true;el('securityModal').hidden=true;});
 el('securityForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -1645,6 +1664,27 @@ el('securityForm').addEventListener('submit',async e=>{
   if(error)throw error;
   el('securityForm').reset();el('securityFeedback').hidden=true;el('securityModal').hidden=true;notice('Password changed successfully.');
  }catch(err){el('securityFeedback').hidden=false;el('securityFeedback').textContent=err.message;}finally{save.disabled=false;}
+});
+el('securityPhoneSend').addEventListener('click',async()=>{
+ const button=el('securityPhoneSend');button.disabled=true;securityPhoneFeedback('');
+ try{
+  const phone=normalizeSecurityPhone();
+  const {error}=await db.auth.updateUser({phone});
+  if(error)throw error;
+  el('securityPhoneCodeWrap').hidden=false;el('securityPhoneVerify').hidden=false;el('securityPhoneCode').focus();
+  securityPhoneFeedback('SMS code sent. Enter the six-digit code to verify this phone.');
+ }catch(err){securityPhoneFeedback(err.message,true);}finally{button.disabled=false;}
+});
+el('securityPhoneVerify').addEventListener('click',async()=>{
+ const button=el('securityPhoneVerify');button.disabled=true;securityPhoneFeedback('');
+ try{
+  const phone=normalizeSecurityPhone(),code=el('securityPhoneCode').value.trim();
+  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  const {error}=await db.auth.verifyOtp({phone,token:code,type:'phone_change'});
+  if(error)throw error;
+  const refreshed=await db.auth.getUser();if(refreshed.error)throw refreshed.error;user=refreshed.data.user;
+  renderSecurityPhoneStatus();securityPhoneFeedback('Phone number verified and attached to this account.');
+ }catch(err){securityPhoneFeedback(err.message,true);}finally{button.disabled=false;}
 });
 db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){
  el('recoveryFeedback').hidden=true;el('recoveryModal').hidden=false;
