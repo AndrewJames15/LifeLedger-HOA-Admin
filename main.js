@@ -1,4 +1,5 @@
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
+import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
@@ -659,36 +660,80 @@ async function properties(){
   await rpc('hoa_change_property_lifecycle',{p_property:property.id,p_action:actionName,p_expected_revision:expected,p_reason:reason.trim()});
   await properties();notice(\`Property \${actionName==='archive'?'archived':'restored'}.\`);
  };
- root.append(table(['Phase','Block','Lot','Lifecycle','Occupancy','Actions'],list.data.map(p=>{
-  const o=occupancyMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
-  controls.append(detailPanel('Property details',[
-   ['Phase',phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned'],['Block',p.block],['Lot',p.lot],['Lifecycle',archived?'Archived':'Active'],['Archived at',fmt(p.archived_at)],['Occupancy',o?.occupancy_status||'Unverified'],['Occupancy updated',fmt(o?.updated_at)]
-  ]));
-  controls.append(status(archived?'archived':'active'));
-  if(isAdmin())controls.append(action(archived?'Restore':'Archive',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'secondary':'danger'));
-  if(isAdmin()){
-   const details=E('details');details.append(E('summary','Change occupancy status'));
-   const form=E('form',null,'form-grid');
-   const occStatus=field('Occupancy status',{tag:'select',options:[['unverified','Unverified'],['occupied','Occupied'],['vacant','Vacant']]});
-   const reasonField=field('Reason (10+ characters)',{tag:'textarea',required:true,maxLength:2000});
-   const saveOccupancy=E('button','Save occupancy');saveOccupancy.type='submit';occStatus.input.value=o?.occupancy_status||'unverified';
-   form.append(occStatus.wrap,reasonField.wrap,saveOccupancy);
-   form.addEventListener('submit',async ev=>{
-    ev.preventDefault();if(!form.reportValidity())return;
-    if(reasonField.input.value.trim().length<10)return notice('Provide a reason of at least 10 characters.',true);
-    if(!confirm(\`Save \${occStatus.input.value} occupancy for Block \${p.block}, Lot \${p.lot}? The change is audited.\`))return;
-    saveOccupancy.disabled=true;
-    try{await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occStatus.input.value,p_expected_updated_at:o?.updated_at||null,p_reason:reasonField.input.value.trim()});await properties();notice('Occupancy status saved.');}
-    catch(err){notice(err.message||'Could not save occupancy status.',true);}finally{saveOccupancy.disabled=false;}
-   });
-   details.append(form);controls.append(details);
+ const propertyPhaseName=property=>phases.data.find(f=>f.id===property.phase_id)?.name||'Unassigned';
+ const listDefaults={q:'',lifecycle:'all',sort:'block',direction:'asc'};
+ const listState=readListState({key:'properties',defaults:listDefaults});
+ const toolbar=createListToolbar({
+  initial:listState,
+  search:{key:'q',label:'Search properties',placeholder:'Search block, lot or phase'},
+  filters:[{key:'lifecycle',label:'Lifecycle',options:[['all','All lifecycle states'],['active','Active'],['archived','Archived']]}],
+  sorts:[{key:'sort',label:'Sort by',options:[['block','Block'],['lot','Lot'],['lifecycle','Lifecycle'],['occupancy','Occupancy']]}],
+  directions:{key:'direction',label:'Direction',options:[['asc','Ascending'],['desc','Descending']]},
+  onChange:next=>{Object.assign(listState,next);writeListState({key:'properties',state:listState});renderList();}
+ });
+ let summaryNode=createResultsSummary({shown:list.data.length,total:list.data.length,label:'properties'});
+ const tableSlot=E('div');
+ root.append(toolbar.root,summaryNode,tableSlot);
+ const resetList=()=>{
+  Object.assign(listState,listDefaults);
+  toolbar.setState(listDefaults);
+  writeListState({key:'properties',state:listState});
+  renderList();
+ };
+ const getPropertyValue=(property,key)=>{
+  const occupancyStatus=occupancyMap.get(property.id)?.occupancy_status||'unverified';
+  if(key==='block')return property.block;
+  if(key==='lot')return property.lot;
+  if(key==='lifecycle')return property.archived_at?'archived':'active';
+  if(key==='occupancy')return occupancyStatus;
+  return propertyPhaseName(property);
+ };
+ const renderList=()=>{
+  const searched=filterListRows(list.data,{
+   query:listState.q,
+   fields:[propertyPhaseName,property=>property.block,property=>property.lot,property=>property.archived_at?'archived':'active',property=>occupancyMap.get(property.id)?.occupancy_status||'unverified']
+  });
+  const scoped=searched.filter(property=>listState.lifecycle==='all'||getPropertyValue(property,'lifecycle')===listState.lifecycle);
+  const visible=sortListRows(scoped,{key:listState.sort,direction:listState.direction,getValue:getPropertyValue});
+  const nextSummary=createResultsSummary({shown:visible.length,total:list.data.length,label:'properties'});
+  summaryNode.replaceWith(nextSummary);
+  summaryNode=nextSummary;
+  if(!visible.length){
+   tableSlot.replaceChildren(createEmptyState({message:'No properties match the current search or filters.',actionLabel:'Clear filters',onAction:resetList}));
+   return;
   }
-  const rows=historyMap.get(p.id)||[];
-  if(rows.length){const details=E('details');details.append(E('summary',\`History (\${rows.length})\`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
-  const photos=propertyPhotos.get(p.id)||[];
-  if(photos.length||isAdmin())renderSecurePhotoReview(controls,photos,{admin:isAdmin()});
-  return [phases.data.find(f=>f.id===p.phase_id)?.name||'Unassigned',p.block,p.lot,archived?\`Archived \${fmt(p.archived_at)}\`:'Active',o?.occupancy_status||'Unverified',controls];
- })));
+  tableSlot.replaceChildren(table(['Phase','Block','Lot','Lifecycle','Occupancy','Actions'],visible.map(p=>{
+   const o=occupancyMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
+   controls.append(detailPanel('Property details',[
+    ['Phase',propertyPhaseName(p)],['Block',p.block],['Lot',p.lot],['Lifecycle',archived?'Archived':'Active'],['Archived at',fmt(p.archived_at)],['Occupancy',o?.occupancy_status||'Unverified'],['Occupancy updated',fmt(o?.updated_at)]
+   ]));
+   controls.append(status(archived?'archived':'active'));
+   if(isAdmin())controls.append(action(archived?'Restore':'Archive',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'secondary':'danger'));
+   if(isAdmin()){
+    const details=E('details');details.append(E('summary','Change occupancy status'));
+    const form=E('form',null,'form-grid');
+    const occStatus=field('Occupancy status',{tag:'select',options:[['unverified','Unverified'],['occupied','Occupied'],['vacant','Vacant']]});
+    const reasonField=field('Reason (10+ characters)',{tag:'textarea',required:true,maxLength:2000});
+    const saveOccupancy=E('button','Save occupancy');saveOccupancy.type='submit';occStatus.input.value=o?.occupancy_status||'unverified';
+    form.append(occStatus.wrap,reasonField.wrap,saveOccupancy);
+    form.addEventListener('submit',async ev=>{
+     ev.preventDefault();if(!form.reportValidity())return;
+     if(reasonField.input.value.trim().length<10)return notice('Provide a reason of at least 10 characters.',true);
+     if(!confirm(\`Save \${occStatus.input.value} occupancy for Block \${p.block}, Lot \${p.lot}? The change is audited.\`))return;
+     saveOccupancy.disabled=true;
+     try{await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occStatus.input.value,p_expected_updated_at:o?.updated_at||null,p_reason:reasonField.input.value.trim()});await properties();notice('Occupancy status saved.');}
+     catch(err){notice(err.message||'Could not save occupancy status.',true);}finally{saveOccupancy.disabled=false;}
+    });
+    details.append(form);controls.append(details);
+   }
+   const rows=historyMap.get(p.id)||[];
+   if(rows.length){const details=E('details');details.append(E('summary',\`History (\${rows.length})\`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
+   const photos=propertyPhotos.get(p.id)||[];
+   if(photos.length||isAdmin())renderSecurePhotoReview(controls,photos,{admin:isAdmin()});
+   return [propertyPhaseName(p),p.block,p.lot,archived?\`Archived \${fmt(p.archived_at)}\`:'Active',o?.occupancy_status||'Unverified',controls];
+  })));
+ };
+ renderList();
 }
 async function trucks(){
  const id=selectedId(),root=section('Permanent truck QR credentials','Each registered truck has one QR credential valid indefinitely, unless revoked or replaced by the admin. Guards must verify the physical truck.');
