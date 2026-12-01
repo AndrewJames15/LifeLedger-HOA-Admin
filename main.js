@@ -1715,7 +1715,7 @@ el('adminSmsSend').addEventListener('click',async()=>{
  const button=el('adminSmsSend');button.disabled=true;adminSmsFeedback('');
  try{
   const phone=normalizeAdminSmsPhone();
-  const {error}=await db.auth.signInWithOtp({phone});
+  const {error}=await db.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
   if(error)throw error;
   el('adminSmsCodeWrap').hidden=false;el('adminSmsVerify').hidden=false;el('adminSmsCode').focus();
   adminSmsFeedback('SMS code sent. It expires according to the Supabase Auth policy.');
