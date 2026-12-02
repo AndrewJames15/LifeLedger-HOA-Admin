@@ -1,3 +1,4 @@
+import { createEmptyState, createListToolbar, createResultsSummary, readListState, sortListRows, writeListState } from './list-controls.js';
 /** LifeLedger HOA delivery and construction passes — admin module (vanilla JS).
  * Server RPCs own all mutations, authorization, fee snapshots, trip limits and audit.
  * No direct table writes, credential storage or hard-coded HOA rates.
@@ -223,27 +224,54 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
   page.replaceChildren();
   try{await call(db,'hoa_delivery_expire',{p_subdivision:subdivisionId});}
   catch(e){console.warn('[Delivery Pass] Expiry reconciliation unavailable:',e.message);}
-  const toolbar=H('div','ll-delivery-toolbar');page.append(toolbar);
-  toolbar.append(btn('Add delivery pass',requestForm));
-  const query=input('query','search',{placeholder:'Search plate, pass number or contractor'});
-  const status=select('status',[['','All statuses'],...['pending','approved','paid','active','completed','rejected','expired','cancelled','voided'].map(x=>[x,x])]);
-  const classFilter=select('class',[['','All vehicle classes'],...C.classes.map(x=>[x.id,x.name])]);
-  toolbar.append(query,status,classFilter);
+  const listDefaults={q:'',status:'',class:'',sort:'created_at',direction:'desc',page:'0'};
+  const listState=readListState({key:'deliveryPasses',defaults:listDefaults});
+  let pageNo=Math.max(0,Number.parseInt(listState.page,10)||0),total=0,shown=[];
+  let debounce=0;
+  const toolbar=createListToolbar({
+   initial:listState,
+   search:{key:'q',label:'Search gate passes',placeholder:'Search plate, pass number or contractor'},
+   filters:[
+    {key:'status',label:'Status',options:[['','All statuses'],...['pending','approved','paid','active','completed','rejected','expired','cancelled','voided'].map(x=>[x,x])]},
+    {key:'class',label:'Vehicle class',options:[['','All vehicle classes'],...C.classes.map(x=>[x.id,x.name])]}
+   ],
+   sorts:[{key:'sort',label:'Sort current page',options:[['created_at','Created'],['valid_from','Entry window'],['status','Status'],['amount','Charge']]}],
+   directions:{key:'direction',label:'Direction',options:[['desc','Newest or highest first'],['asc','Oldest or lowest first']]},
+   onChange:nextState=>{
+    Object.assign(listState,nextState);pageNo=0;persistListState();scheduleFetch();
+   }
+  });
+  toolbar.root.classList.add('ll-delivery-toolbar');
+  toolbar.root.prepend(btn('Add delivery pass',requestForm));
+  page.append(toolbar.root);
   const result=H('div','ll-table-status','Loading delivery passes…');page.append(result);
   const table=makeTable(['Pass','Plate / Class','Household','Window','Charge','Status','Actions']);page.append(table.wrap);
   const footer=H('div','ll-delivery-footer');page.append(footer);
-  let pageNo=0,total=0,shown=[];
+  const persistListState=()=>{listState.page=String(pageNo);writeListState({key:'deliveryPasses',state:listState});};
+  const scheduleFetch=()=>{clearTimeout(debounce);debounce=setTimeout(fetchList,200);};
+  const getPassValue=(pass,key)=>{
+   if(key==='valid_from')return pass.valid_from;
+   if(key==='status')return pass.status;
+   if(key==='amount')return Number(pass.total_amount)||0;
+   return pass.created_at;
+  };
   async function fetchList(){
-   const seq=++revision;result.textContent='Loading passes…';table.body.replaceChildren();
+   const seq=++revision;result.replaceChildren(H('span','ll-table-status','Loading passes…'));table.wrap.hidden=true;
    try{
     let q=db.from('hoa_delivery_passes').select('*',{count:'exact'}).eq('subdivision_id',subdivisionId);
-    if(status.value)q=q.eq('status',status.value);if(classFilter.value)q=q.eq('vehicle_class_id',classFilter.value);
-    if(query.value){const safe=query.value.replace(/[%,()]/g,'').trim();if(safe)q=q.or(`plate_number.ilike.%${safe}%,pass_no.ilike.%${safe}%,contractor_name.ilike.%${safe}%`);}
-    const {rows,count}=await read(q.order('created_at',{ascending:false}).range(pageNo*20,pageNo*20+19));
+    if(listState.status)q=q.eq('status',listState.status);
+    if(listState.class)q=q.eq('vehicle_class_id',listState.class);
+    const searchValue=listState.q.trim();
+    if(searchValue){const safe=searchValue.replace(/[%,()]/g,'').trim();if(safe)q=q.or(\`plate_number.ilike.%\${safe}%,pass_no.ilike.%\${safe}%,contractor_name.ilike.%\${safe}%\`);}
+    const response=await read(q.order('created_at',{ascending:false}).range(pageNo*20,pageNo*20+19));
     if(seq!==revision)return;
-    shown=rows;total=count;result.textContent=`Showing ${rows.length} of ${count} matching gate passes.`;
-    if(!rows.length){const empty=H('tr');const cell=H('td','','No passes found. Use Add delivery pass to create one.');cell.colSpan=7;empty.append(cell);table.body.append(empty);}
-    for(const p of rows){const tr=H('tr');const acts=H('div','ll-actions');
+    const visibleRows=sortListRows(response.rows,{key:listState.sort,direction:listState.direction,getValue:getPassValue});
+    shown=visibleRows;total=response.count;table.body.replaceChildren();
+    const summary=createResultsSummary({shown:shown.length,total,label:'matching gate passes'});
+    result.replaceChildren(summary);
+    table.wrap.hidden=!shown.length;
+    if(!shown.length)result.append(createEmptyState({message:'No gate passes match the current search or filters.'}));
+    for(const p of visibleRows){const tr=H('tr');const acts=H('div','ll-actions');
      acts.append(btn('Details',()=>showPass(p),'secondary'));
      if(['pending','changes_requested'].includes(p.status)){
       acts.append(btn('Approve',async()=>{const note=prompt('Approval note (optional)')||'';
@@ -290,14 +318,13 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
      const pr=C.properties.find(x=>x.id===p.property_id);td(tr,pr?`Block ${pr.block} Lot ${pr.lot}`:p.property_id.slice(0,8));
      td(tr,`${stamp(p.valid_from)} → ${stamp(p.valid_until)}`);td(tr,pesos(p.total_amount));td(tr,statusBadge(p.status));td(tr,acts);table.body.append(tr);
     }
-    footer.replaceChildren(btn('Previous',()=>{pageNo=Math.max(0,pageNo-1);return fetchList();},'secondary'),
-     H('span','',`Page ${pageNo+1} of ${Math.max(1,Math.ceil(total/20))}`),btn('Next',()=>{pageNo++;return fetchList();},'secondary'),
+
+    footer.replaceChildren(btn('Previous',()=>{pageNo=Math.max(0,pageNo-1);persistListState();return fetchList();},'secondary'),
+     H('span','',\`Page \${pageNo+1} of \${Math.max(1,Math.ceil(total/20))}\`),btn('Next',()=>{pageNo++;persistListState();return fetchList();},'secondary'),
      btn('Export visible CSV',()=>exportCsv(shown),'secondary'));
     footer.firstChild.disabled=pageNo===0;footer.children[2].disabled=(pageNo+1)*20>=total;
-   }catch(err){result.replaceChildren(H('span','warning',err.message),btn('Retry',fetchList));}
+   }catch(err){table.wrap.hidden=true;result.replaceChildren(H('span','warning',err.message),btn('Retry',fetchList));}
   }
-  let debounce=0;query.addEventListener('input',()=>{clearTimeout(debounce);debounce=setTimeout(()=>{pageNo=0;fetchList();},200)});
-  for(const filter of [status,classFilter])filter.addEventListener('change',()=>{pageNo=0;fetchList();});
   await fetchList();
  }
  function exportCsv(rows){const cols=['pass_no','plate_number','requester_name','purpose','contractor_name','driver_name',
