@@ -262,7 +262,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
     if(listState.status)q=q.eq('status',listState.status);
     if(listState.class)q=q.eq('vehicle_class_id',listState.class);
     const searchValue=listState.q.trim();
-    if(searchValue){const safe=searchValue.replace(/[%,()]/g,'').trim();if(safe)q=q.or(\`plate_number.ilike.%\${safe}%,pass_no.ilike.%\${safe}%,contractor_name.ilike.%\${safe}%\`);}
+    if(searchValue){const safe=searchValue.replace(/[%,()]/g,'').trim();if(safe)q=q.or(`plate_number.ilike.%${safe}%,pass_no.ilike.%${safe}%,contractor_name.ilike.%${safe}%`);}
     const response=await read(q.order('created_at',{ascending:false}).range(pageNo*20,pageNo*20+19));
     if(seq!==revision)return;
     const visibleRows=sortListRows(response.rows,{key:listState.sort,direction:listState.direction,getValue:getPassValue});
@@ -320,7 +320,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
     }
 
     footer.replaceChildren(btn('Previous',()=>{pageNo=Math.max(0,pageNo-1);persistListState();return fetchList();},'secondary'),
-     H('span','',\`Page \${pageNo+1} of \${Math.max(1,Math.ceil(total/20))}\`),btn('Next',()=>{pageNo++;persistListState();return fetchList();},'secondary'),
+     H('span','',`Page ${pageNo+1} of ${Math.max(1,Math.ceil(total/20))}`),btn('Next',()=>{pageNo++;persistListState();return fetchList();},'secondary'),
      btn('Export visible CSV',()=>exportCsv(shown),'secondary'));
     footer.firstChild.disabled=pageNo===0;footer.children[2].disabled=(pageNo+1)*20>=total;
    }catch(err){table.wrap.hidden=true;result.replaceChildren(H('span','warning',err.message),btn('Retry',fetchList));}
