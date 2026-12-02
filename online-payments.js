@@ -162,11 +162,12 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
   sorts:[{key:'sort',label:'Sort current page',options:[['created_at','Submitted'],['amount','Amount'],['sender','Sender']]}],
   directions:{key:'direction',label:'Direction',options:[['desc','Newest or highest first'],['asc','Oldest or lowest first']]},
   onChange:nextState=>{
-   const resetPage=nextState.status!==listState.status||nextState.q!==listState.q||nextState.sort!==listState.sort||nextState.direction!==listState.direction;
+   const statusChanged=nextState.status!==listState.status;
+   const resetPage=statusChanged||nextState.q!==listState.q||nextState.sort!==listState.sort||nextState.direction!==listState.direction;
    Object.assign(listState,nextState);
    if(resetPage)page=0;
    persistListState();
-   if(nextState.status!==listState.status)refresh();else draw();
+   if(statusChanged)refresh();else draw();
   }
  });
  const pager=el('div','ll-online-actions');pager.append(previous,next,exportButton);toolbar.root.append(pager);
