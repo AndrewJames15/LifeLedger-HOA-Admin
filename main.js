@@ -612,7 +612,6 @@ async function residents(){
   }
   listSlot.append(card);
  }
-}
  };
  await renderResidents();
 
