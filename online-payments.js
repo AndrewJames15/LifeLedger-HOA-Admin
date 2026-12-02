@@ -205,7 +205,7 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
    td(tr,pesos(s.paid_amount));td(tr,s.method_snapshot?.name||'Method snapshot');
    td(tr,button('Review',()=>review(s)));t.body.append(tr);
   }
-  list.replaceChildren(summary,t.wrap,el('p','muted',\`Page \${page+1} · \${total} records in this status. Search filters the current 25 results.\`));
+  list.replaceChildren(summary,t.wrap,el('p','muted',`Page ${page+1} · ${total} records in this status. Search filters the current 25 results.`));
  }
  async function review(s){
   const dlg=modal('Payment review — '+s.bank_reference);const grid=el('div','ll-online-review-grid');dlg.append(grid);
