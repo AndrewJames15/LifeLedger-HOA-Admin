@@ -26,6 +26,7 @@
     module('members','community','Residents','Review resident records','users','households people members applications'),
     module('properties','community','Properties','Manage phases, blocks and lots','home','houses households addresses'),
     module('announcements','community','Announcements','Publish HOA notices','bell','messages alerts updates'),
+    module('contacts','community','Important Contacts','Emergency and subdivision phone numbers','call','emergency police fire hospital barangay phone contacts',['admin']),
     module('documents','community','Documents','Requests and certificates','file','pdf clearance forms'),
     module('services','facilities','Services & Facilities','Maintenance and reservations','calendar','booking pool clubhouse court event repairs schedule'),
     module('payments','finance','HOA Dues','Billing and verified payments','wallet','finance charges payments invoices collection receipts'),
@@ -61,7 +62,8 @@
     check:'M4 4h16v16H4z M8 12l3 3 5-6',
     menu:'M4 6h16 M4 12h16 M4 18h16',
     search:'M11 19a8 8 0 1 0 0-16a8 8 0 0 0 0 16 M17 17l5 5',
-    x:'M5 5l14 14 M19 5L5 19'
+    x:'M5 5l14 14 M19 5L5 19',
+     call:'M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z'
   };
   const icon = name => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
