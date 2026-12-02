@@ -523,8 +523,50 @@ async function residents(){
  const historyMap=new Map();
  for(const entry of history){const rows=historyMap.get(entry.membership_id)||[];rows.push(entry);historyMap.set(entry.membership_id,rows);}
  const revocationMap=new Map(revocations.map(r=>[r.membership_id,r]));
- if(!people.data.length)root.append(E('p','No resident applications.','muted'));
- for(const r of people.data){
+
+ const listDefaults={q:'',status:'all',sort:'created_at',direction:'desc'};
+ const listState=readListState({key:'residents',defaults:listDefaults});
+ const profilePhotoCache=new Map();
+ let summaryNode=createResultsSummary({shown:people.data.length,total:people.data.length,label:'residents'});
+ const listSlot=E('div');
+ let renderResidents=async()=>{};
+ const toolbar=createListToolbar({
+  initial:listState,
+  search:{key:'q',label:'Search residents',placeholder:'Search name, phone or property'},
+  filters:[{key:'status',label:'Status',options:[['all','All statuses'],['pending','Pending'],['active','Active'],['rejected','Rejected'],['suspended','Suspended']]}],
+  sorts:[{key:'sort',label:'Sort by',options:[['created_at','Applied date'],['name','Name'],['status','Status'],['property','Property']]}],
+  directions:{key:'direction',label:'Direction',options:[['desc','Newest first'],['asc','Oldest first']]},
+  onChange:next=>{Object.assign(listState,next);writeListState({key:'residents',state:listState});renderResidents().catch(err=>notice(err.message||'Could not render residents.',true));}
+ });
+ root.append(toolbar.root,summaryNode,listSlot);
+ const resetList=()=>{
+  Object.assign(listState,listDefaults);
+  toolbar.setState(listDefaults);
+  writeListState({key:'residents',state:listState});
+  renderResidents().catch(err=>notice(err.message||'Could not render residents.',true));
+ };
+ const getResidentValue=(resident,key)=>{
+  if(key==='name')return resident.full_name||'Unnamed applicant';
+  if(key==='status')return resident.status;
+  if(key==='property')return locations.get(resident.property_id)||'Property not found';
+  return resident.created_at;
+ };
+ renderResidents=async()=>{
+  const searched=filterListRows(people.data,{
+   query:listState.q,
+   fields:[resident=>resident.full_name,resident=>resident.phone,resident=>resident.status,resident=>locations.get(resident.property_id),resident=>resident.verification_note]
+  });
+  const scoped=searched.filter(resident=>listState.status==='all'||resident.status===listState.status);
+  const visible=sortListRows(scoped,{key:listState.sort,direction:listState.direction,getValue:getResidentValue});
+  const nextSummary=createResultsSummary({shown:visible.length,total:people.data.length,label:'residents'});
+  summaryNode.replaceWith(nextSummary);
+  summaryNode=nextSummary;
+  listSlot.replaceChildren();
+  if(!visible.length){
+   listSlot.append(createEmptyState({message:'No residents match the current search or filters.',actionLabel:'Clear filters',onAction:resetList}));
+   return;
+  }
+ for(const r of visible){
   const property=propertyMap.get(r.property_id),card=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
   card.append(E('div','Status: '+r.status+' · Phone: '+(r.phone||'not supplied')+' · Applied '+fmt(r.created_at),'muted'));
   if(r.reviewed_at)card.append(E('p','Last reviewed '+fmt(r.reviewed_at)+'.','muted'));
@@ -537,8 +579,12 @@ async function residents(){
   if(evidence.length){const files=actions();for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));card.append(files);}
   else if(r.status==='pending')card.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
   if(canReview){
-   try{const profilePhotos=await rpc('hoa_list_resident_profile_photos',{p_subdivision_id:id,p_membership_id:r.id});await renderSecurePhotoReview(card,profilePhotos,{admin:isAdmin()});}
-   catch(err){console.warn('Resident secure image list unavailable:',err);}
+   let profilePhotos=profilePhotoCache.get(r.id);
+   if(!profilePhotos){
+    try{profilePhotos=await rpc('hoa_list_resident_profile_photos',{p_subdivision_id:id,p_membership_id:r.id});profilePhotoCache.set(r.id,profilePhotos);}
+    catch(err){console.warn('Resident secure image list unavailable:',err);}
+   }
+   if(profilePhotos)await renderSecurePhotoReview(card,profilePhotos,{admin:isAdmin()});
   }
   if(canReview){
    const review=async(target,method)=>{
@@ -564,9 +610,12 @@ async function residents(){
    if(revocation)rows.push(['revocation',revocation.reason,fmt(revocation.revoked_at),revocation.revoked_by||'—']);
    details.append(table(['Change','Reason / note','When','Actor'],rows));card.append(details);
   }
-  root.append(card);
+  listSlot.append(card);
  }
 }
+ };
+ await renderResidents();
+
 async function staff(){
  const id=selectedId();const root=section('Staff & security guards','The admin issues staff invitations. Staff claim them using their confirmed sign-in email.');
  if(isAdmin()){
