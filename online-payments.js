@@ -1,3 +1,4 @@
+import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
 /** LifeLedger HOA online QR payment administration.
  * Extends existing HOA Dues; all writes go through audited Supabase RPCs.
  * This module deliberately does not change existing manual payment flows.
@@ -147,20 +148,35 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
  const root=$('content');root.replaceChildren();header(root,'Payment Verification',
   'Review transfer proofs against the official HOA bank ledger. A screenshot or reference is not proof of funds.');
  if(role!=='admin'){root.append(el('p','muted','Online payment verification requires an authorized HOA administrator with MFA.'));return;}
- const toolbar=el('div','ll-online-toolbar'),status=select('status',
- [['pending','Pending'],['needs_resubmission','Needs resubmission'],['approved','Approved'],['rejected','Rejected'],['cancelled','Cancelled'],['all','All']],'pending');
- const find=input('query','search','',{placeholder:'Filter current page by sender / reference'});
- const previous=button('‹ Previous',()=>{page=Math.max(0,page-1);refresh();});
- const next=button('Next ›',()=>{page++;refresh();});
+ const listDefaults={q:'',status:'pending',sort:'created_at',direction:'desc',page:'0'};
+ const listState=readListState({key:'paymentVerification',defaults:listDefaults});
+ let page=Math.max(0,Number.parseInt(listState.page,10)||0),rows=[],total=0;
+ const list=el('div','ll-online-list');
+ const previous=button('‹ Previous',()=>{page=Math.max(0,page-1);persistListState();return refresh();});
+ const next=button('Next ›',()=>{page+=1;persistListState();return refresh();});
  const exportButton=button('Export this page',()=>exportRows());
- toolbar.append(control('Status',status),control('Search',find),previous,next,exportButton);
- root.append(toolbar);const list=el('div','ll-online-list');root.append(list);let page=0,rows=[],total=0;
- status.addEventListener('change',()=>{page=0;refresh();});find.addEventListener('input',()=>draw());
+ const toolbar=createListToolbar({
+  initial:listState,
+  search:{key:'q',label:'Search submissions',placeholder:'Search sender, reference or ID'},
+  filters:[{key:'status',label:'Status',options:[['pending','Pending'],['needs_resubmission','Needs resubmission'],['approved','Approved'],['rejected','Rejected'],['cancelled','Cancelled'],['all','All']]}],
+  sorts:[{key:'sort',label:'Sort current page',options:[['created_at','Submitted'],['amount','Amount'],['sender','Sender']]}],
+  directions:{key:'direction',label:'Direction',options:[['desc','Newest or highest first'],['asc','Oldest or lowest first']]},
+  onChange:nextState=>{
+   const resetPage=nextState.status!==listState.status||nextState.q!==listState.q||nextState.sort!==listState.sort||nextState.direction!==listState.direction;
+   Object.assign(listState,nextState);
+   if(resetPage)page=0;
+   persistListState();
+   if(nextState.status!==listState.status)refresh();else draw();
+  }
+ });
+ const pager=el('div','ll-online-actions');pager.append(previous,next,exportButton);toolbar.root.append(pager);
+ root.append(toolbar.root,list);
+ function persistListState(){listState.page=String(page);writeListState({key:'paymentVerification',state:listState});}
  async function refresh(){skeleton(list);try{
   let q=db.from('hoa_online_payment_submissions')
    .select('id,charge_id,property_id,submitted_by,method_snapshot,paid_amount,requested_amount,bank_reference,sender_name,paid_at,status,review_note,canonical_claim_id,created_at,submitted_at,reviewed_at,reviewed_by', {count:'exact'})
    .eq('subdivision_id',subdivisionId).order('created_at',{ascending:false}).range(page*25,page*25+24);
-  if(status.value!=='all')q=q.eq('status',status.value);
+  if(listState.status!=='all')q=q.eq('status',listState.status);
   const res=await read(q);rows=res.rows;total=res.count;draw();
   previous.disabled=page===0;next.disabled=25*(page+1)>=total;
   const {count,error}=await db.from('hoa_online_payment_submissions').select('id',{count:'exact',head:true}).eq('subdivision_id',subdivisionId).eq('status','pending');
@@ -170,15 +186,25 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
   ['ID','Submitted','Status','Sender','Reference','Method','Amount'],
   ...selected.map(s=>[s.id,manila(s.submitted_at),s.status,s.sender_name,s.bank_reference,s.method_snapshot?.name,pesos(s.paid_amount)])
  ]);}
- function filtered(){const q=find.value.trim().toLowerCase();return rows.filter(r=>!q||[r.bank_reference,r.sender_name,r.method_snapshot?.name,r.id].some(v=>String(v||'').toLowerCase().includes(q)));}
- function draw(){list.replaceChildren();const found=filtered();if(!found.length){list.append(el('p','ll-online-empty','No online submissions for this filter.'));return;}
-  const t=table(['Status','Submitted','Sender / Reference','Amount','Payment method','Review']);list.append(t.wrap);
+ function filtered(){
+  const visible=filterListRows(rows,{query:listState.q,fields:[r=>r.bank_reference,r=>r.sender_name,r=>r.method_snapshot?.name,r=>r.id]});
+  return sortListRows(visible,{key:listState.sort,direction:listState.direction,getValue:(row,key)=>{
+   if(key==='amount')return Number(row.paid_amount)||0;
+   if(key==='sender')return row.sender_name;
+   return row.submitted_at||row.created_at;
+  }});
+ }
+ function draw(){
+  const found=filtered();
+  const summary=createResultsSummary({shown:found.length,total:rows.length,label:'current-page submissions'});
+  if(!found.length){list.replaceChildren(summary,createEmptyState({message:'No online submissions match the current search or filter.'}));return;}
+  const t=table(['Status','Submitted','Sender / Reference','Amount','Payment method','Review']);
   for(const s of found){const tr=el('tr');td(tr,badge(s.status));
-   td(tr,manila(s.submitted_at||s.created_at));td(tr,s.sender_name+'\n'+s.bank_reference);
+   td(tr,manila(s.submitted_at||s.created_at));td(tr,s.sender_name+'\\n'+s.bank_reference);
    td(tr,pesos(s.paid_amount));td(tr,s.method_snapshot?.name||'Method snapshot');
    td(tr,button('Review',()=>review(s)));t.body.append(tr);
   }
-  list.append(el('p','muted',`Page ${page+1} · ${total} records in this status. Search filters the current 25 results.`));
+  list.replaceChildren(summary,t.wrap,el('p','muted',\`Page \${page+1} · \${total} records in this status. Search filters the current 25 results.\`));
  }
  async function review(s){
   const dlg=modal('Payment review — '+s.bank_reference);const grid=el('div','ll-online-review-grid');dlg.append(grid);
