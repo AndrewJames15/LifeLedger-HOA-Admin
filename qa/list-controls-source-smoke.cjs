@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const helper = fs.readFileSync(path.join(root, 'list-controls.js'), 'utf8');
 const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+const onlinePayments = fs.readFileSync(path.join(root, 'online-payments.js'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
 for (const contract of [
@@ -26,6 +27,10 @@ assert.match(main, /key:'properties'/);
 assert.match(main, /Search properties/);
 assert.match(main, /key:'residents'/);
 assert.match(main, /Search residents/);
+assert.match(onlinePayments, /from ['"]\.\/list-controls\.js['"]/);
+assert.match(onlinePayments, /Search submissions/);
+assert.match(onlinePayments, /sortListRows/);
+assert.match(onlinePayments, /paymentVerification/);
 assert.match(main, /lifecycle/);
 assert.match(main, /sortListRows/);
 assert.match(styles, /\.ll-list-toolbar/);
