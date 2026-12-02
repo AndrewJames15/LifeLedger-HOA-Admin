@@ -614,6 +614,7 @@ async function residents(){
  }
  };
  await renderResidents();
+}
 
 async function staff(){
  const id=selectedId();const root=section('Staff & security guards','The admin issues staff invitations. Staff claim them using their confirmed sign-in email.');
