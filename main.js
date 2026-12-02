@@ -424,6 +424,7 @@ async function openTab(tab){
     else if(tab==='officers')await officers();
     else if(tab==='visitors'){await visitors();await guardAdminExtension();}
     else if(tab==='announcements')await announcements();
+    else if(tab==='contacts'){const {renderContacts}=await import('./contacts.js');await renderContacts({db,subdivisionId:selectedId(),role:current?.role});}
     else if(tab==='documents'){await documents();await documentVerificationExtension();}
     else if(tab==='payments'){await payments();await billingExtension();await renderDeliveryInvoiceLedger({db,subdivisionId:selectedId()});}
     else if(tab==='deliveryPasses')await renderDeliveryAdmin({db,subdivisionId:selectedId(),role:current?.role});
