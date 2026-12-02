@@ -37,4 +37,4 @@ assert.match(styles, /\.ll-list-toolbar/);
 assert.match(styles, /\.ll-results-summary/);
 assert.match(styles, /\.ll-list-empty/);
 
-console.log('PASS shared Admin list controls and Properties pilot source contracts');
+console.log('PASS shared Admin list controls for Properties, Residents and Payment Verification');
