@@ -24,6 +24,8 @@ for (const contract of [
 assert.match(main, /from ['"]\.\/list-controls\.js['"]/);
 assert.match(main, /key:'properties'/);
 assert.match(main, /Search properties/);
+assert.match(main, /key:'residents'/);
+assert.match(main, /Search residents/);
 assert.match(main, /lifecycle/);
 assert.match(main, /sortListRows/);
 assert.match(styles, /\.ll-list-toolbar/);
