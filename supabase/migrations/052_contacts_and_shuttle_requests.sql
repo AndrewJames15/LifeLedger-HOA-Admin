@@ -107,7 +107,7 @@ create or replace function public.hoa_create_shuttle_request(p_membership uuid,p
 returns jsonb language plpgsql security definer set search_path to '' as $function$
 declare m record; r public.hoa_shuttle_requests%rowtype; address_snapshot text; guard_user uuid;
 begin
-  select m.id,m.subdivision_id,m.user_id,m.property_id,m.full_name,m.phone,p.block,p.lot,p.archived_at into m
+  select m.id,m.subdivision_id,m.user_id,m.property_id,m.role,m.status,m.full_name,m.phone,p.block,p.lot,p.archived_at into m
   from public.hoa_memberships m join public.hoa_properties p on p.id=m.property_id and p.subdivision_id=m.subdivision_id where m.id=p_membership;
   if m.id is null or m.user_id<>auth.uid() or m.role<>'resident' or m.status<>'active' or m.property_id is null or m.archived_at is not null
   then raise exception 'Verified resident membership required'; end if;
