@@ -4,6 +4,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const COMMUNITY_NAME = 'North Fields Executive Village';
+const COMMUNITY_REGISTRY_NAME = 'Northfields Executive Village';
 const el = id => document.getElementById(id);
 const E = (tag, text='', className='') => {
   const e = document.createElement(tag);
@@ -153,9 +155,9 @@ el('themeToggle')?.addEventListener('click',()=>saveDisplay(displayChoice==='dar
 applyDisplay();
 
 const tourSteps=[
-  ['Welcome to your HOA workspace','Manage residents, subdivision properties and day-to-day HOA services from this portal.','Use the subdivision selector to ensure you are editing the correct HOA.'],
+  ['Welcome to your HOA workspace',`Manage residents, properties, and services for ${COMMUNITY_NAME}.`,'Open a section from Overview to get started.'],
   ['Verify residents','Review applications, cross-check proof of residency, then approve or reject with a verification note.','Open Residents. Review pending applications before granting access.'],
-  ['Manage staff and permissions','Administrators invite secretaries and guards to a specific subdivision. Secretaries have limited privileges.','Open Staff & guards; create an invitation and share the one-time code securely.'],
+  ['Manage staff and permissions',`Administrators invite secretaries and guards to serve ${COMMUNITY_NAME}.`,'Open Staff & guards to create an invitation and share its one-time code securely.'],
   ['Register trucks and QR codes','Registered garbage trucks have permanent QR credentials until an admin revokes or replaces them.','Open Truck QR to create and securely print a credential.'],
   ['Manage resident vehicle stickers','Review applications and private proof, verify sticker payments, then issue and print a physical sticker QR.','Open Vehicle Stickers. Only administrators can issue, replace or revoke stickers.'],
   ['Election governance & officer history','Set election notices, appoint an Election Committee, review eligibility and maintain the historical officers registry.','Open Election Governance to appoint committee members and review voter eligibility. No online ballots are accepted.'],
@@ -272,7 +274,7 @@ el('mfaSignOut').addEventListener('click',async()=>{
   if(error)notice(error.message,true);else await init();
 });
 
-let memberships=[],current=null,user=null,currentTab='dashboard',secret=null,committeeAssignments=[];
+let current=null,user=null,currentTab='dashboard',secret=null,committeeAssignments=[];
 function isAdmin(){return current?.role==='admin';}
 function isCommittee(){return current?.role==='committee';}
 function assignedToElection(electionId){return committeeAssignments.some(c=>c.election_id===electionId&&c.subdivision_id===selectedId());}
@@ -334,7 +336,8 @@ window.LLHomeAPI=Object.freeze({
 
 async function init(){
   const {data:{user:active},error}=await db.auth.getUser();if(error)throw error;user=active;
-  memberships=[];committeeAssignments=[];current=null;
+  let memberships=[];
+  committeeAssignments=[];current=null;
   if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status')
        .eq('user_id',user.id).eq('status','active').in('role',['admin','secretary']));memberships=result.data;
     // Dedicated Election Committee accounts use existing, verified resident
@@ -375,8 +378,16 @@ async function init(){
     return;
   }
   hideMfaSecrets();
+  const {data:community}=await query(db.from('hoa_subdivisions').select('id')
+    .eq('name',COMMUNITY_REGISTRY_NAME).maybeSingle());
+  const assigned=memberships.filter(m=>m.subdivision_id===community?.id);
+  current=assigned.find(m=>m.role==='admin')||assigned.find(m=>m.role==='secretary')||assigned[0]||null;
+  if(!current){
+    el('claim').hidden=false;
+    notice(`An active role at ${COMMUNITY_NAME} is required.`,true);
+    return;
+  }
   el('app').hidden=false;
-  current=memberships.find(m=>m.id===el('subdivisionSelect').value)||memberships[0];
   document.querySelectorAll('[data-tab]').forEach(b=>{
     if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','officers'].includes(b.dataset.tab);
     else if(['paymentMethods','paymentVerification'].includes(b.dataset.tab))b.hidden=!isAdmin();
@@ -387,12 +398,7 @@ async function init(){
   if(isCommittee()&&!['elections','electionRoll','onSiteBallots','officers'].includes(currentTab))currentTab='electionRoll';
   if(currentTab==='audit'&&!isAdmin())currentTab='dashboard';
   if(['paymentMethods','paymentVerification'].includes(currentTab)&&!isAdmin())currentTab='dashboard';
-  const selector=el('subdivisionSelect');selector.replaceChildren();
-  const allowed=await query(db.from('hoa_subdivisions').select('id,name').in('id',[...new Set(memberships.map(m=>m.subdivision_id))]));
-  for(const m of memberships){const name=allowed.data.find(h=>h.id===m.subdivision_id)?.name||m.subdivision_id;
-    const opt=E('option',`${name} · ${m.role}`);opt.value=m.id;selector.append(opt);}
-  selector.value=current.id;
-  el('hoaName').textContent=allowed.data.find(h=>h.id===current.subdivision_id)?.name||'HOA Administration';
+  el('hoaName').textContent=COMMUNITY_NAME;
   el('roleText').textContent=`Signed in as ${current.role}. All actions are checked by the server.`;
   await openTab(currentTab);
   document.dispatchEvent(new CustomEvent('ll:hoa-context-ready'));
@@ -458,7 +464,7 @@ async function dashboard(){
  root.append(grid);
  root.append(E('p','Resident documents, dues, scheduled collection and visitor gate activity share this verified subdivision account.','muted'));
 }
-// Read-only audit log, scoped to the selected subdivision; server RLS limits
+// Read-only audit log for the village. Server RLS limits
 // records to an active administrator using MFA. No client-side write endpoint.
 async function auditTrail(){
   const root=section('HOA audit trail','Security events, resident reviews, document actions, payment checks and gate operations. Only administrators can view these records.');
@@ -618,7 +624,7 @@ async function residents(){
 }
 
 async function staff(){
- const id=selectedId();const root=section('Staff & security guards','The admin issues staff invitations. Staff claim them using their confirmed sign-in email.');
+ const id=selectedId();const root=section('Staff & security guards',`Manage staff for ${COMMUNITY_NAME}. New staff claim their invitation with their confirmed email.`);
  if(isAdmin()){
   const card=makeCard('Invite staff member','The invitation code is displayed ONCE. Send it privately to the specified email owner. Codes expire in 7 days.');
   const email=field('Staff email',{type:'email',required:true,maxLength:254});
@@ -631,14 +637,6 @@ async function staff(){
       await staff();}catch(err){notice(err.message,true);}finally{submit.disabled=false;}
   });card.append(form);root.append(card);
  }
- const claimCard=makeCard('Accept another staff invitation','If invited to another HOA or role, claim a private invitation using this account’s confirmed email.');
- const claimInput=field('Invitation code',{required:true,placeholder:'LLSTAFF-…'});
- const claimForm=E('form',null,'form-grid'),claimButton=E('button','Claim invitation');claimButton.type='submit';
- claimForm.append(claimInput.wrap,claimButton);
- claimForm.addEventListener('submit',async ev=>{ev.preventDefault();claimButton.disabled=true;
-   try{await rpc('hoa_claim_staff_invitation',{p_code:claimInput.input.value.trim()});await init();notice('Invitation claimed successfully.');}
-   catch(err){notice(err.message,true);}finally{claimButton.disabled=false;}
- });claimCard.append(claimForm);root.append(claimCard);
  const members=await query(db.from('hoa_memberships').select('id,user_id,full_name,role,status,created_at').eq('subdivision_id',id).in('role',['admin','secretary','guard']).order('created_at',{ascending:false}));
  root.append(E('h3','Current staff'));
  root.append(table(['Person / Account','Role','Status','Action'],members.data.map(m=>{
@@ -681,7 +679,7 @@ async function properties(){
  let list;
  try{list=await query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at,lifecycle_revision').eq('subdivision_id',id).order('block').limit(500));}
  catch(err){console.warn('Property lifecycle columns unavailable:',err);list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));}
- root.append(E('h3',\`Properties (\${list.data.length} shown)\`));
+ root.append(E('h3',`Properties (${list.data.length} shown)`));
  let occupancy=[];
  try{occupancy=(await query(db.from('hoa_property_occupancy').select('property_id,occupancy_status,updated_at,reason').eq('subdivision_id',id))).data;}
  catch(err){console.warn('Property occupancy data unavailable:',err);}
@@ -702,13 +700,13 @@ async function properties(){
  for(const entry of history){const rows=historyMap.get(entry.property_id)||[];rows.push(entry);historyMap.set(entry.property_id,rows);}
  const lifecycleAction=async(property,actionName)=>{
   const verb=actionName==='archive'?'Archive':'Restore';
-  const reason=window.prompt(\`\${verb} Block \${property.block}, Lot \${property.lot}. Enter a reason of at least 10 characters.\`,'');
+  const reason=window.prompt(`${verb} Block ${property.block}, Lot ${property.lot}. Enter a reason of at least 10 characters.`,'');
   if(reason===null)return;
   if(reason.trim().length<10){notice('Provide a reason of at least 10 characters.',true);return;}
   const expected=Number.isInteger(property.lifecycle_revision)?property.lifecycle_revision:1;
-  if(!confirm(\`\${verb} this property? The action is audited and preserves the property history.\`))return;
+  if(!confirm(`${verb} this property? The action is audited and preserves the property history.`))return;
   await rpc('hoa_change_property_lifecycle',{p_property:property.id,p_action:actionName,p_expected_revision:expected,p_reason:reason.trim()});
-  await properties();notice(\`Property \${actionName==='archive'?'archived':'restored'}.\`);
+  await properties();notice(`Property ${actionName==='archive'?'archived':'restored'}.`);
  };
  const propertyPhaseName=property=>phases.data.find(f=>f.id===property.phase_id)?.name||'Unassigned';
  const listDefaults={q:'',lifecycle:'all',sort:'block',direction:'asc'};
@@ -769,7 +767,7 @@ async function properties(){
     form.addEventListener('submit',async ev=>{
      ev.preventDefault();if(!form.reportValidity())return;
      if(reasonField.input.value.trim().length<10)return notice('Provide a reason of at least 10 characters.',true);
-     if(!confirm(\`Save \${occStatus.input.value} occupancy for Block \${p.block}, Lot \${p.lot}? The change is audited.\`))return;
+     if(!confirm(`Save ${occStatus.input.value} occupancy for Block ${p.block}, Lot ${p.lot}? The change is audited.`))return;
      saveOccupancy.disabled=true;
      try{await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occStatus.input.value,p_expected_updated_at:o?.updated_at||null,p_reason:reasonField.input.value.trim()});await properties();notice('Occupancy status saved.');}
      catch(err){notice(err.message||'Could not save occupancy status.',true);}finally{saveOccupancy.disabled=false;}
@@ -777,10 +775,10 @@ async function properties(){
     details.append(form);controls.append(details);
    }
    const rows=historyMap.get(p.id)||[];
-   if(rows.length){const details=E('details');details.append(E('summary',\`History (\${rows.length})\`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
+   if(rows.length){const details=E('details');details.append(E('summary',`History (${rows.length})`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
    const photos=propertyPhotos.get(p.id)||[];
    if(photos.length||isAdmin())renderSecurePhotoReview(controls,photos,{admin:isAdmin()});
-   return [propertyPhaseName(p),p.block,p.lot,archived?\`Archived \${fmt(p.archived_at)}\`:'Active',o?.occupancy_status||'Unverified',controls];
+   return [propertyPhaseName(p),p.block,p.lot,archived?`Archived ${fmt(p.archived_at)}`:'Active',o?.occupancy_status||'Unverified',controls];
   })));
  };
  renderList();
@@ -1722,7 +1720,7 @@ el('adminProfile').addEventListener('click',()=>{
  closeUserMenu();
  el('profileEmail').textContent=user?.email||'—';
  el('profileRole').textContent=current?.role||'Authentication pending';
- el('profileSubdivision').textContent=current?el('hoaName').textContent:'Select an assigned subdivision';
+ el('profileSubdivision').textContent=COMMUNITY_NAME;
  el('profileModal').hidden=false;el('profileClose').focus();
 });
 el('profileClose').addEventListener('click',()=>{el('profileModal').hidden=true;el('userMenuTrigger').focus();});
@@ -1892,19 +1890,6 @@ el('claimForm').addEventListener('submit',async ev=>{
   const result=await rpc('hoa_claim_staff_invitation',{p_code:el('claimCode').value.trim()});el('claimCode').value='';
   await init();notice(result.role==='guard'?'Guard access granted. Use the LifeLedger mobile app.':'Staff invitation claimed successfully.');
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
-});
-el('subdivisionSelect').addEventListener('change',async ev=>{current=memberships.find(m=>m.id===ev.target.value)||current;
- document.querySelector('[data-tab="audit"]').hidden=!isAdmin();
- document.querySelectorAll('[data-tab]').forEach(b=>{
-  if(isCommittee())b.hidden=!['elections','electionRoll','onSiteBallots','officers'].includes(b.dataset.tab);
-  else if(['paymentMethods','paymentVerification'].includes(b.dataset.tab))b.hidden=!isAdmin();
-    else if(b.dataset.tab==='audit')b.hidden=!isAdmin();
-  else if(['electionRoll','onSiteBallots'].includes(b.dataset.tab))b.hidden=!isAdmin()&&!committeeAssignments.some(c=>c.subdivision_id===selectedId());
-  else b.hidden=false;
- });
- el('roleText').textContent=`Signed in as ${current.role}. All actions are checked by the server.`;
- await openTab('dashboard');
- document.dispatchEvent(new CustomEvent('ll:hoa-context-ready'));
 });
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
 el('copyCredential').addEventListener('click',async()=>{if(!secret)return;try{await navigator.clipboard.writeText(secret);notice('Credential copied. Share it securely.');}catch{notice('Copy unavailable: select the displayed code manually.',true);}});

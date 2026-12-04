@@ -63,7 +63,7 @@
 <main>
   <div id="message" class="notice" role="status" aria-live="polite" hidden></div>
   <section class="login-panel panel auth-panel" id="login">
-    <h1>HOA staff / Election Committee sign in</h1><p class="muted">Only authorized administrators, staff and appointed Election Committee members can enter this website.</p>
+    <h1>HOA staff / Election Committee sign in</h1><p class="muted">For authorized administrators, staff, and Election Committee members of North Fields Executive Village.</p>
     
 <form id="loginForm" class="auth-form">
   <label class="auth-field" for="email">
@@ -161,8 +161,8 @@
     <button type="button" id="backToAdminLogin" class="secondary reset-back">Back to sign in</button>
   </section>
   <section id="claim" class="login-panel panel auth-panel" hidden>
-    <h1>Accept staff invitation</h1>
-    <p>You are signed in, but your account has no active staff role or Election Committee appointment. If the HOA administrator provided an invitation code, enter it below. Your account email must already be confirmed and match the invitation.</p>
+    <h1>Activate your staff account</h1>
+    <p>Enter the invitation issued by North Fields Executive Village. Your confirmed account email must match the invitation.</p>
     <form id="claimForm"><label>Private invitation code <input id="claimCode" type="text" autocomplete="off" spellcheck="false" required placeholder="LLSTAFF-…"></label><button type="submit">Claim invitation</button></form>
     <p class="muted">Security guard invitations activate guard access in the LifeLedger mobile app, not this website.</p>
   </section>
@@ -186,8 +186,7 @@
     <p class="muted">If you lost your authenticator, contact the HOA account administrator for identity-verified recovery. A password reset alone does not remove MFA.</p>
   </section>
   <section id="app" hidden>
-    <div class="app-top"><div><h1 id="hoaName">HOA Administration</h1><p id="roleText" class="muted"></p></div>
-      <label class="switcher">Subdivision <select id="subdivisionSelect" aria-label="Select subdivision"></select></label></div>
+    <div class="app-top"><div><h1 id="hoaName">North Fields Executive Village</h1><p id="roleText" class="muted"></p></div></div>
     <button id="mobileNavToggle" class="mobile-nav-toggle secondary" type="button" aria-controls="tabs" aria-expanded="false">Sections <span aria-hidden="true">☰</span></button>
     <div class="workspace">
     <nav id="tabs" aria-label="HOA sections">
@@ -241,7 +240,7 @@
     <div class="auth-mark" aria-hidden="true">👤</div>
     <h2 id="profileTitle">My profile</h2>
     <p class="muted">Your currently authenticated HOA account.</p>
-    <dl class="profile-details"><div><dt>Email</dt><dd id="profileEmail"></dd></div><div><dt>HOA role</dt><dd id="profileRole"></dd></div><div><dt>Subdivision</dt><dd id="profileSubdivision"></dd></div></dl>
+    <dl class="profile-details"><div><dt>Email</dt><dd id="profileEmail"></dd></div><div><dt>HOA role</dt><dd id="profileRole"></dd></div><div><dt>Community</dt><dd id="profileSubdivision"></dd></div></dl>
     <button type="button" id="profileClose" class="secondary">Close</button>
   </div>
 </div>

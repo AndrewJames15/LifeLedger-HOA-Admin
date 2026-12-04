@@ -27,7 +27,9 @@ const secureImages = main.slice(main.indexOf('function openApprovedImage'), main
 for (const contract of ['hoa_list_property_photos','hoa_list_resident_profile_photos','hoa_archive_secure_photo','approved_bucket']) {
   assert.ok(main.includes(contract), `Missing secure image contract: ${contract}`);
 }
-assert.match(secureImages, /createSignedUrl/);
+const privateFileLinks = main.slice(main.indexOf('async function openSignedFile'), main.indexOf('function openPrivateFile'));
+assert.match(secureImages, /openSignedFile\(bucketName,path,90,/);
+assert.match(privateFileLinks, /\.createSignedUrl\(path,seconds\)/);
 assert.match(secureImages, /approved image/);
 assert.match(main, /function detailPanel\(/);
 assert.match(main.slice(main.indexOf('async function residents(){'), main.indexOf('async function staff(){')), /Resident details/);

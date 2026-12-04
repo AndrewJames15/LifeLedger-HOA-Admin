@@ -1,6 +1,6 @@
 -- TRUSTED SETUP EXAMPLE ONLY. Run manually as a database administrator
 -- after the HOA migrations, using Supabase SQL Editor in a test project first.
--- CHANGE BOTH PLACEHOLDERS. Never expose this SQL in client-side code.
+-- Replace the example email. Keep the village name as recorded in the registry.
 -- The first admin MUST have already created and confirmed a Supabase Auth account.
 do $$
 declare
@@ -13,8 +13,13 @@ begin
     raise exception 'Admin must have a confirmed Auth account before bootstrap';
   end if;
   insert into public.hoa_subdivisions(name)
-    values('REPLACE_WITH_SUBDIVISION_NAME') returning id into v_hoa;
+    values('Northfields Executive Village') on conflict (name) do nothing;
+
+  select id into strict v_hoa from public.hoa_subdivisions
+  where name='Northfields Executive Village';
+
   insert into public.hoa_memberships(subdivision_id,user_id,role,status,full_name)
-    values(v_hoa,v_admin,'admin','active','Initial HOA Administrator');
+    values(v_hoa,v_admin,'admin','active','Initial HOA Administrator')
+    on conflict (subdivision_id,user_id,role) do nothing;
   raise notice 'Initial HOA ID: %',v_hoa;
 end $$;

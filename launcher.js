@@ -584,8 +584,6 @@
     if(state.view==='module')original.get(state.module)?.click();
   }
   window.addEventListener('popstate',routeFromLocation);
-  let nextContextHome=false;
-  $('subdivisionSelect')?.addEventListener('change',()=>{nextContextHome=true;});
   function sync(){
     if(app.hidden){
       if(active){
@@ -603,8 +601,8 @@
     if(!active){
       active=true;contextKey=key;
       routeFromLocation();
-    }else if(nextContextHome||contextKey!==key){
-      contextKey=key;nextContextHome=false;
+    }else if(contextKey!==key){
+      contextKey=key;
       state.view='home';state.module=null;state.group='home';
       putRoute(false);safeRender();
     }else safeRender();
