@@ -307,11 +307,11 @@ window.LLHomeAPI=Object.freeze({
  pendingOnline:()=>isAdmin()?llCount(db.from('hoa_online_payment_submissions').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).eq('status','pending')):Promise.resolve(0),
  onlineInbox:()=>isAdmin()?llRead(db.from('hoa_notification_inbox').select('id,category,title,body,created_at,read_at').eq('user_id',user.id).eq('subdivision_id',selectedId()).eq('category','payment').order('created_at',{ascending:false}).limit(50)):Promise.resolve({rows:[]}),
  markOnlineNotice:(id)=>rpc('hoa_online_mark_admin_notice_read',{p_id:id}),
- todayBookings:(from,to)=>llCount(db.from('hoa_facility_bookings').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).lt('starts_at',to).gt('ends_at',from)),
+ todayBookings:(from,to)=>llCount(db.from('hoa_facility_bookings').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).neq('status','awaiting_payment').lt('starts_at',to).gt('ends_at',from)),
  todayVisitors:(from,to)=>llCount(db.from('hoa_visitor_entries').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).gte('entered_at',from).lt('entered_at',to)),
  upcomingElections:(date)=>llCount(db.from('hoa_elections').select('id',{head:true,count:'exact'}).eq('subdivision_id',selectedId()).gte('scheduled_on',date).neq('status','cancelled')),
  facilities:()=>llRead(db.from('hoa_facilities').select('id,name,active').eq('subdivision_id',selectedId()).order('name').limit(150)),
- bookings:(from,to,limit=300)=>llRead(db.from('hoa_facility_bookings').select('id,facility_id,starts_at,ends_at,status,purpose').eq('subdivision_id',selectedId()).lt('starts_at',to).gt('ends_at',from).order('starts_at').limit(limit)),
+ bookings:(from,to,limit=300)=>llRead(db.from('hoa_facility_bookings').select('id,facility_id,starts_at,ends_at,status,purpose').eq('subdivision_id',selectedId()).neq('status','awaiting_payment').lt('starts_at',to).gt('ends_at',from).order('starts_at').limit(limit)),
  charges:(from,to,limit=300)=>llRead(db.from('hoa_charges').select('id,amount,due_date,status').eq('subdivision_id',selectedId()).gte('due_date',from).lt('due_date',to).order('due_date').limit(limit)),
  recentCharges:(limit=450)=>llRead(db.from('hoa_charges').select('id,amount,due_date,status').eq('subdivision_id',selectedId()).order('due_date',{ascending:false}).limit(limit)),
  overdueCharges:(today,limit=450)=>llRead(db.from('hoa_charges').select('id,amount,due_date,status').eq('subdivision_id',selectedId()).lt('due_date',today).order('due_date',{ascending:false}).limit(limit)),
@@ -814,14 +814,14 @@ async function trucks(){
 async function vehicles(){
  const id=selectedId();
  const root=section('Resident vehicles & HOA stickers',
-  'Applicants must be verified HOA residents. Admin/secretary review applications and sticker payments; only admins issue or revoke physical sticker credentials.');
+  'Review resident applications and sticker payments. Confirm the required vehicle and identity documents against the HOA’s policy before releasing this checklist.');
  const [registered,stickers,properties,phases,members,evidence,gates]=await Promise.all([
-  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
+  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
   query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',id).eq('role','resident').limit(500)),
-  query(db.from('hoa_private_attachments').select('id,reference_id,display_name,object_path').eq('subdivision_id',id).eq('kind','vehicle').order('uploaded_at',{ascending:false}).limit(500)),
+  query(db.from('hoa_private_attachments').select('id,reference_id,display_name,object_path,document_type').eq('subdivision_id',id).eq('kind','vehicle').order('uploaded_at',{ascending:false}).limit(500)),
   query(db.from('hoa_vehicle_gate_visits').select('id,vehicle_id,entered_at,exited_at').eq('subdivision_id',id).order('entered_at',{ascending:false}).limit(50))
  ]);
  const propMap=new Map(properties.data.map(p=>[p.id,p]));
@@ -836,7 +836,24 @@ async function vehicles(){
  for(const v of pending){
    const card=makeCard(`${v.plate_number} · ${v.make} ${v.model}`,`${v.vehicle_type} · ${v.color} · ${address(v)}`);
    card.append(E('p',`Applicant: ${ownerMap.get(`${v.resident_id}:${v.property_id}`)||'Verified resident'} · Submitted ${fmt(v.created_at)}`,'muted'));
-   for(const f of evidence.data.filter(a=>a.reference_id===v.id))card.append(action(`View private proof: ${f.display_name}`,()=>openPrivateFile(f.object_path),'secondary'));
+   if(v.registration_ownership){
+    const ownership={resident:'Registered to resident',authorized:'Registered to another person',company:'Company-registered'};
+    card.append(E('p',ownership[v.registration_ownership],'muted'));
+   }
+   const documentActions=actions();
+   function showDocuments(files){
+    documentActions.replaceChildren();
+    const current=files.filter(f=>!v.evidence_batch_id || f.object_path.split('/')[3]===v.evidence_batch_id);
+    for(const f of current)documentActions.append(action('View private proof: '+f.display_name,()=>openPrivateFile(f.object_path),'secondary'));
+    if(!current.length)documentActions.append(E('p','No documents attached to this submission.','muted'));
+   }
+   const loaded=evidence.data.filter(a=>a.reference_id===v.id);
+   card.append(documentActions,action('Load all documents',async()=>{
+    const {data}=await query(db.from('hoa_private_attachments').select('display_name,object_path,document_type')
+      .eq('subdivision_id',id).eq('kind','vehicle').eq('reference_id',v.id).order('uploaded_at',{ascending:false}));
+    showDocuments(data);
+   },'secondary'));
+   showDocuments(loaded);
    const note=field('Verification / rejection note (at least 10 characters)',{tag:'textarea',required:true});
    const fee=field('Sticker fee in PHP (zero if free)',{type:'number',required:true});fee.input.min='0';fee.input.max='100000';fee.input.step='0.01';fee.input.value='0';
    const form=E('form',null,'form-grid'),approve=E('button','Approve vehicle'),reject=E('button','Reject application','danger');reject.type='button';form.append(note.wrap,fee.wrap,approve,reject);
@@ -1521,13 +1538,22 @@ async function billingExtension(){
  root.append(table(['Charge','Before','After','Reason','When'],adjustments.data.map(a=>[a.charge_id.slice(0,8),money(a.old_amount),money(a.new_amount),a.reason,fmt(a.created_at)])));
 }
 
+const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
 async function hoaServiceAndFacilities(){
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
- const [tickets,facilities,bookings]=await Promise.all([
+ const [tickets,facilities,pendingBookings,reviewedBookings]=await Promise.all([
   query(db.from('hoa_service_tickets').select('id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
-  query(db.from('hoa_facilities').select('id,name,description,booking_fee,active').eq('subdivision_id',id).order('name')),
-  query(db.from('hoa_facility_bookings').select('id,facility_id,starts_at,ends_at,status,purpose,review_note').eq('subdivision_id',id).order('starts_at',{ascending:false}).limit(100))
+  query(db.from('hoa_facilities').select('id,name,description,booking_fee,reservation_fee_percent,active').eq('subdivision_id',id).order('name')),
+  query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
+   .eq('status','pending').order('created_at',{ascending:false}).limit(100)),
+  query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
+   .in('status',['approved','rejected','cancelled']).order('created_at',{ascending:false}).limit(100)),
  ]);
+ const bookings=[...pendingBookings.data,...reviewedBookings.data];
+ const residentIds=[...new Set(bookings.map(booking=>booking.resident_id))];
+ const members=residentIds.length?await query(db.from('hoa_memberships').select('user_id,property_id,full_name')
+  .eq('subdivision_id',id).eq('role','resident').in('user_id',residentIds)):{data:[]};
+ const memberNames=new Map(members.data.map(member=>[member.user_id+'/'+member.property_id,member.full_name]));
  const evidence=await query(db.from('hoa_private_attachments').select('id,kind,reference_id,object_path,display_name').eq('subdivision_id',id).eq('kind','service').limit(500));
  root.append(E('h3','Maintenance & complaint tickets'));
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
@@ -1558,20 +1584,63 @@ async function hoaServiceAndFacilities(){
  if(isAdmin()){
   const c=makeCard('Add a reservable facility','Example: clubhouse, function room or basketball court. Reservations still require staff approval.');
   const name=field('Facility name',{required:true,maxLength:120}),description=field('Description',{maxLength:1000});
-  const fee=field('Booking fee (PHP)',{type:'number',required:true});fee.input.value='0';fee.input.min='0';fee.input.step='0.01';
+  const fee=field('Daily rental rate (PHP)',{type:'number',required:true});fee.input.value='0';fee.input.min='0';fee.input.step='0.01';
   const form=E('form',null,'form-grid'),save=E('button','Add facility');save.type='submit';form.append(name.wrap,description.wrap,fee.wrap,save);
   form.addEventListener('submit',async ev=>{ev.preventDefault();save.disabled=true;try{await rpc('hoa_add_facility',{p_subdivision:id,p_name:name.input.value,p_description:description.input.value,p_fee:Number(fee.input.value)});await openTab('services');notice('Facility added.');}catch(e){notice(e.message,true);}finally{save.disabled=false;}});
   c.append(form);root.append(c);
  }
  root.append(E('h3','Facilities'));
- root.append(table(['Name','Fee','Description','Active'],facilities.data.map(f=>[f.name,money(f.booking_fee),f.description,f.active?'Yes':'No'])));
- root.append(E('h3','Facility reservation approvals'));
- root.append(table(['Facility','Date/time','Purpose','Status','Actions'],bookings.data.map(b=>{
-  const acts=actions();if(b.status==='pending'){
-   acts.append(action('Approve',async()=>{const note=prompt('Approval note');if(note===null)return;await rpc('hoa_review_facility_booking',{p_booking:b.id,p_status:'approved',p_note:note});await openTab('services');notice('Booking approved.');}));
-   acts.append(action('Reject',async()=>{const note=prompt('Rejection reason');if(note===null)return;await rpc('hoa_review_facility_booking',{p_booking:b.id,p_status:'rejected',p_note:note});await openTab('services');notice('Booking rejected.');},'danger'));
-  }return [facilities.data.find(f=>f.id===b.facility_id)?.name||'Facility',`${fmt(b.starts_at)} – ${fmt(b.ends_at)}`,b.purpose,status(b.status),acts];
+ root.append(table(['Name','Daily rental rate','Reservation fee','Description','Active'],facilities.data.map(f=>{
+  if(!isAdmin())return [f.name,money(f.booking_fee),f.reservation_fee_percent+'%',f.description,f.active?'Yes':'No'];
+  const percent=field('Reservation fee (%)',{type:'number',required:true});
+  percent.input.min='0';percent.input.max='100';percent.input.step='0.01';percent.input.value=String(f.reservation_fee_percent);
+  const form=E('form',null,'form-grid'),save=E('button','Save percentage');save.type='submit';
+  form.append(percent.wrap,save);
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();save.disabled=true;
+   try{
+    await rpc('hoa_set_facility_reservation_percent',{p_facility:f.id,p_percent:Number(percent.input.value)});
+    await openTab('services');notice('Reservation fee updated for future requests.');
+   }catch(error){notice(error.message,true);}finally{save.disabled=false;}
+  });
+  return [f.name,money(f.booking_fee),form,f.description,f.active?'Yes':'No'];
  })));
+ root.append(E('h3','Facility reservation approvals'));
+ if(!bookings.length)root.append(E('p','No facility reservations are ready for review.','muted'));
+ root.append(table(['Facility and resident','Reservation','Fee and payment','Status','Actions'],bookings.map(b=>{
+  const facility=facilities.data.find(f=>f.id===b.facility_id);
+  const applicant=E('div');
+  applicant.append(E('strong',facility?.name||'Facility'),
+   E('p',memberNames.get(b.resident_id+'/'+b.property_id)||'Verified resident','muted'));
+  if(b.hoa_properties)applicant.append(E('p','Block '+b.hoa_properties.block+', Lot '+b.hoa_properties.lot,'muted'));
+  const reservation=E('div');reservation.append(E('p',fmt(b.starts_at)+' – '+fmt(b.ends_at)),E('p',b.purpose,'muted'));
+  const payment=E('div');
+  if(b.reservation_fee==null)payment.append(E('p','Legacy reservation','muted'));
+  else if(Number(b.reservation_fee)===0)payment.append(E('p','No reservation fee'));
+  else {
+   payment.append(E('strong',money(b.reservation_fee)+' ('+b.reservation_fee_percent+'%)'),
+    E('p',b.payment_method_name||'Payment method not recorded'),E('p','Reference '+(b.payment_reference||'—')),
+    E('p',b.payment_date?'Paid '+b.payment_date:'Payment date not recorded','muted'));
+   if(b.payment_verified_at)payment.append(E('p','Verified '+fmt(b.payment_verified_at),'muted'));
+  }
+  const result=E('div');result.append(status(b.status));if(b.review_note)result.append(E('p',b.review_note,'muted'));
+  const acts=actions(),feeRequired=Number(b.reservation_fee)>0;
+  if(b.status==='pending'&&(!feeRequired||isAdmin())){
+   acts.append(action(feeRequired?'Verify payment and approve':'Approve',async()=>{
+    if(feeRequired&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
+    const note=prompt('Approval note');if(note===null)return;
+    await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'approved',p_note:note,p_payment_verified:feeRequired});
+    await openTab('services');notice('Reservation approved.');
+   }));
+   acts.append(action('Reject',async()=>{
+    const note=prompt('Rejection reason');if(note===null)return;
+    await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'rejected',p_note:note,p_payment_verified:false});
+    await openTab('services');notice('Reservation rejected.');
+   },'danger'));
+  }else if(b.status==='pending')acts.append(E('p','An administrator verifies paid reservations.','muted'));
+  return [applicant,reservation,payment,result,acts];
+ })));
+
 }
 
 async function guardAdminExtension(){
