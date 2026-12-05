@@ -2008,3 +2008,20 @@ body.ll-authenticated .ll-side-active-module:focus-visible,
   .ll-list-reset{width:100%}
   .ll-pagination{justify-content:space-between}
 }
+
+.facility-admin-card details { margin-block: var(--ll-space-md); }
+.facility-admin-card summary { cursor: pointer; font-weight: 650; }
+.facility-editor .facility-editor-wide { grid-column: 1 / -1; }
+.facility-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: var(--ll-space-md);
+}
+.facility-photo-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--ll-radius-sm);
+  margin-bottom: var(--ll-space-sm);
+}
