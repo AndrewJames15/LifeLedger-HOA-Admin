@@ -1,3 +1,4 @@
+import { gatePassUploadGroups } from './resident-uploads.js';
 import { createEmptyState, createListToolbar, createResultsSummary, readListState, sortListRows, writeListState } from './list-controls.js';
 /** LifeLedger HOA delivery and construction passes — admin module (vanilla JS).
  * Server RPCs own all mutations, authorization, fee snapshots, trip limits and audit.
@@ -40,7 +41,7 @@ const td=(row,v)=>{const cell=H('td');if(v instanceof Node)cell.append(v);else c
 const statusBadge=s=>H('span','status ll-delivery-status ll-delivery-'+String(s).replace(/[^a-z_]/g,''),String(s).replaceAll('_',' '));
 const modes={construction:'House construction',renovation:'Renovation',repair:'Repair',furniture:'Furniture / appliances',moving:'Moving in / out',waste:'Waste hauling',other:'Other'};
 
-export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
+export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadPanel}){
  const root=document.getElementById('content');if(!root)return;
  root.replaceChildren();
  const heading=H('section','ll-delivery-head');heading.append(H('div','',''));
@@ -178,17 +179,16 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin'}){
   }
   content.append(H('h4','','Materials'));
   for(const m of p.materials_snapshot||[])content.append(H('p','ll-material-detail',`${m.name}: ${m.qty} ${m.unit}${m.notes?' — '+m.notes:''}`));
-  const [trips,events,files]=await Promise.all([
+  const [trips,events]=await Promise.all([
    read(db.from('hoa_delivery_trips').select('id,entered_at,exited_at,entry_notes,exit_notes,damage_note').eq('pass_id',p.id).order('entered_at',{ascending:false})),
-   read(db.from('hoa_delivery_events').select('action,note,created_at').eq('pass_id',p.id).order('created_at',{ascending:false}).limit(25)),
-   read(db.from('hoa_delivery_files').select('id,kind,path,filename').eq('pass_id',p.id))]);
+   read(db.from('hoa_delivery_events').select('action,note,created_at').eq('pass_id',p.id).order('created_at',{ascending:false}).limit(25))]);
   content.append(H('h4','','Trip history'));
   for(const t of trips.rows)content.append(H('p','',`${stamp(t.entered_at)} → ${stamp(t.exited_at)}${t.damage_note?' · Damage: '+t.damage_note:''}`));
-  content.append(H('h4','','Proof attachments'));
-  for(const f of files.rows)content.append(btn(`Open ${f.kind}: ${f.filename}`,async()=>{
-   const {data,error}=await db.storage.from('hoa-delivery').createSignedUrl(f.path,90);
-   if(error)throw error;window.open(data.signedUrl,'_blank','noopener');
-  },'secondary'));
+  content.append(uploadPanel('Gate Pass Documents',async()=>{
+   const {rows}=await read(db.from('hoa_delivery_files').select('kind,path,filename,uploaded_by,uploaded_at')
+    .eq('subdivision_id',subdivisionId).eq('pass_id',p.id).order('uploaded_at',{ascending:false}));
+   return gatePassUploadGroups(rows,p.requester_id);
+  }));
   content.append(H('h4','','Audit history'));
   for(const event of events.rows)content.append(H('p','muted',`${stamp(event.created_at)} · ${event.action}${event.note?' · '+event.note:''}`));
   const upload=H('div','ll-delivery-upload');upload.append(H('h4','','Add private attachment (PDF/JPG/PNG up to 10MB)'));

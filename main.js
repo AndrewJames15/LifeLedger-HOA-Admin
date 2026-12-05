@@ -1,5 +1,6 @@
-import { FACILITY_CATALOG_FIELDS, renderFacilityCatalog } from './facility-catalog.js';
-import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js';
+import { renderUploadPanel, supportingUploadGroups, vehicleUploadGroups, vehicleUploadPrefix } from './resident-uploads.js';
+import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } from './facility-catalog.js';
+import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
@@ -50,6 +51,23 @@ async function openSignedFile(bucketName,path,seconds,blockedMessage){
 }
 function openPrivateFile(path){
  return openSignedFile('hoa-private',path,60,'Pop-up blocked. Permit new windows for this portal.');
+}
+function residentUploadPanel(title,bucket,loadGroups){
+ return renderUploadPanel({title,loadGroups,
+  openFile:path=>openSignedFile(bucket,path,90,'Allow pop-ups to open the private file.'),
+  signPhoto:async path=>{
+   const {data,error}=await db.storage.from(bucket).createSignedUrl(path,90);
+   if(error||!data?.signedUrl)throw new Error('Photo preview unavailable. Check your access and try again.');
+   return data.signedUrl;
+  },
+ });
+}
+async function loadResidentUploads(subdivision,kind,reference,prefix=null){
+ let records=db.from('hoa_private_attachments').select('display_name,object_path,document_type,uploader_id,uploaded_at')
+  .eq('subdivision_id',subdivision).eq('kind',kind).eq('reference_id',reference);
+ if(prefix)records=records.like('object_path',prefix+'%');
+ const {data}=await query(records.order('uploaded_at',{ascending:false}));
+ return data;
 }
 function openApprovedImage(bucketName,path){
  return openSignedFile(bucketName,path,90,'Pop-up blocked. Permit new windows to view the approved image.');
@@ -434,7 +452,8 @@ async function openTab(tab){
     else if(tab==='contacts'){const {renderContacts}=await import('./contacts.js');await renderContacts({db,subdivisionId:selectedId(),role:current?.role});}
     else if(tab==='documents'){await documents();await documentVerificationExtension();}
     else if(tab==='payments'){await payments();await billingExtension();await renderDeliveryInvoiceLedger({db,subdivisionId:selectedId()});}
-    else if(tab==='deliveryPasses')await renderDeliveryAdmin({db,subdivisionId:selectedId(),role:current?.role});
+    else if(tab==='deliveryPasses')await renderDeliveryAdmin({db,subdivisionId:selectedId(),role:current?.role,
+      uploadPanel:(title,loadGroups)=>residentUploadPanel(title,'hoa-delivery',loadGroups)});
     else if(tab==='paymentMethods'){
       const {renderPaymentMethods}=await import('./online-payments.js?v=qr-election-20261109');
       await renderPaymentMethods({db,subdivisionId:selectedId(),role:current?.role});
@@ -816,13 +835,12 @@ async function vehicles(){
  const id=selectedId();
  const root=section('Resident vehicles & HOA stickers',
   'Review resident applications and sticker payments. Confirm the required vehicle and identity documents against the HOA’s policy before releasing this checklist.');
- const [registered,stickers,properties,phases,members,evidence,gates]=await Promise.all([
+ const [registered,stickers,properties,phases,members,gates]=await Promise.all([
   query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
   query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_memberships').select('user_id,full_name,property_id').eq('subdivision_id',id).eq('role','resident').limit(500)),
-  query(db.from('hoa_private_attachments').select('id,reference_id,display_name,object_path,document_type').eq('subdivision_id',id).eq('kind','vehicle').order('uploaded_at',{ascending:false}).limit(500)),
   query(db.from('hoa_vehicle_gate_visits').select('id,vehicle_id,entered_at,exited_at').eq('subdivision_id',id).order('entered_at',{ascending:false}).limit(50))
  ]);
  const propMap=new Map(properties.data.map(p=>[p.id,p]));
@@ -831,6 +849,13 @@ async function vehicles(){
  const stickerByVehicle=new Map();
  for(const s of stickers.data)if(!stickerByVehicle.has(s.vehicle_id))stickerByVehicle.set(s.vehicle_id,s);
  function address(v){const p=propMap.get(v.property_id);return p?`${phaseMap.get(p.phase_id)||'Phase?'} · Block ${p.block} Lot ${p.lot}`:'Property missing';}
+ function applicationDocuments(vehicle){
+  return residentUploadPanel('Application Documents','hoa-private',async()=>{
+   const files=await loadResidentUploads(id,'vehicle',vehicle.id,vehicleUploadPrefix(vehicle));
+   return vehicleUploadGroups(vehicle,files);
+  });
+ }
+ root.append(action('Refresh Applications',vehicles,'outline'));
  const pending=registered.data.filter(v=>v.status==='pending');
  const pendingPayment=registered.data.filter(v=>v.status==='approved'&&v.payment_status==='pending');
  root.append(E('h3',`Applications awaiting review (${pending.length})`));
@@ -841,20 +866,7 @@ async function vehicles(){
     const ownership={resident:'Registered to resident',authorized:'Registered to another person',company:'Company-registered'};
     card.append(E('p',ownership[v.registration_ownership],'muted'));
    }
-   const documentActions=actions();
-   function showDocuments(files){
-    documentActions.replaceChildren();
-    const current=files.filter(f=>!v.evidence_batch_id || f.object_path.split('/')[3]===v.evidence_batch_id);
-    for(const f of current)documentActions.append(action('View private proof: '+f.display_name,()=>openPrivateFile(f.object_path),'secondary'));
-    if(!current.length)documentActions.append(E('p','No documents attached to this submission.','muted'));
-   }
-   const loaded=evidence.data.filter(a=>a.reference_id===v.id);
-   card.append(documentActions,action('Load all documents',async()=>{
-    const {data}=await query(db.from('hoa_private_attachments').select('display_name,object_path,document_type')
-      .eq('subdivision_id',id).eq('kind','vehicle').eq('reference_id',v.id).order('uploaded_at',{ascending:false}));
-    showDocuments(data);
-   },'secondary'));
-   showDocuments(loaded);
+   card.append(applicationDocuments(v));
    const note=field('Verification / rejection note (at least 10 characters)',{tag:'textarea',required:true});
    const fee=field('Sticker fee in PHP (zero if free)',{type:'number',required:true});fee.input.min='0';fee.input.max='100000';fee.input.step='0.01';fee.input.value='0';
    const form=E('form',null,'form-grid'),approve=E('button','Approve vehicle'),reject=E('button','Reject application','danger');reject.type='button';form.append(note.wrap,fee.wrap,approve,reject);
@@ -883,7 +895,7 @@ async function vehicles(){
  if(!pendingPayment.length)root.append(E('p','No sticker payments awaiting review.','muted'));
  root.append(E('h3',`Vehicle registry (${registered.data.length} shown)`));
  root.append(table(['Vehicle & address','Applicant','Application','Sticker payment','Physical sticker','Actions'],registered.data.map(v=>{
-   const s=stickerByVehicle.get(v.id),controls=actions();
+   const s=stickerByVehicle.get(v.id),controls=actions(applicationDocuments(v));
    if(isAdmin()&&v.status==='approved'&&(v.fee_amount===0||v.payment_status==='verified')&&(!s||s.revoked_at)){
      const validity=E('select');
      for(const [days,label] of [['','Permanent until revoked'],['365','1 year'],['730','2 years']]){
@@ -1051,10 +1063,15 @@ async function documents(){
   root.append(card);
  }
  const requests=await query(db.from('hoa_document_requests').select('id,resident_id,type_id,purpose,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
- const issued=requests.data.length?await query(db.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',id).in('request_id',requests.data.map(r=>r.id))):{data:[]};
- root.append(E('h3',`Recent resident requests (${requests.data.length})`));
+ const [issued,applicants]=requests.data.length?await Promise.all([
+  query(db.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',id).in('request_id',requests.data.map(r=>r.id))),
+  query(db.from('hoa_memberships').select('user_id,full_name').eq('subdivision_id',id).eq('role','resident')
+   .in('user_id',[...new Set(requests.data.map(r=>r.resident_id))])),
+ ]):[{data:[]},{data:[]}];
+ const applicantNames=new Map(applicants.data.map(row=>[row.user_id,row.full_name]));
+ root.append(E('h3',`Recent resident requests (${requests.data.length})`),action('Refresh Requests',()=>openTab('documents'),'outline'));
  for(const r of requests.data){const type=types.data.find(t=>t.id===r.type_id);
-  const card=makeCard(type?.name||'Document request',`Applicant: ${r.resident_id.slice(0,8)}… · ${fmt(r.created_at)}`);
+  const card=makeCard(type?.name||'Document request',`Applicant: ${applicantNames.get(r.resident_id)||'Resident'} · ${fmt(r.created_at)}`);
   card.append(status(r.status),E('p',r.purpose));if(r.staff_note)card.append(E('p',`Staff note: ${r.staff_note}`,'muted'));
   const finalPdf=issued.data.find(f=>f.request_id===r.id);
   if(finalPdf){
@@ -1078,8 +1095,8 @@ async function documents(){
    });card.append(form);
   }
 
-  const files=await query(db.from('hoa_private_attachments').select('object_path,display_name').eq('kind','document').eq('subdivision_id',id).eq('reference_id',r.id));
-  if(files.data.length){const a=actions();for(const f of files.data)a.append(action(`Open ${f.display_name}`,()=>openPrivateFile(f.object_path),'outline'));card.append(a);}
+  card.append(residentUploadPanel('Supporting Documents','hoa-private',async()=>
+   supportingUploadGroups(await loadResidentUploads(id,'document',r.id),r.resident_id)));
   const allowed={submitted:['reviewing','needs_info','approved','rejected'],reviewing:['needs_info','approved','rejected'],approved:[],ready:finalPdf?['released']:[]}[r.status]||[];
   if(allowed.length){const a=actions();for(const next of allowed)a.append(action(next==='released'?'Release completed PDF to resident':next.replace('_',' '),async()=>{
    if(next==='released'&&!confirm('Release the completed PDF to this resident? After release, this document cannot be replaced through this workflow.'))return;
@@ -1539,7 +1556,7 @@ async function billingExtension(){
  root.append(table(['Charge','Before','After','Reason','When'],adjustments.data.map(a=>[a.charge_id.slice(0,8),money(a.old_amount),money(a.new_amount),a.reason,fmt(a.created_at)])));
 }
 
-const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
+const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,daily_rental_rate,rate_type,rental_total,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
 const facilityClock=new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'});
 const facilityWindow=b=>facilityClock.format(new Date(b.starts_at))+' – '+facilityClock.format(new Date(b.ends_at));
 const FACILITY_VERIFICATION_LABELS={
@@ -1583,7 +1600,7 @@ async function hoaServiceAndFacilities(){
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
  root.append(facilityReservationLookup(id));
  const [tickets,facilities,pendingBookings,reviewedBookings]=await Promise.all([
-  query(db.from('hoa_service_tickets').select('id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
+  query(db.from('hoa_service_tickets').select('id,resident_id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facilities').select(FACILITY_CATALOG_FIELDS).eq('subdivision_id',id).order('name')),
   query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
    .eq('status','pending').order('created_at',{ascending:false}).limit(100)),
@@ -1595,11 +1612,11 @@ async function hoaServiceAndFacilities(){
  const members=residentIds.length?await query(db.from('hoa_memberships').select('user_id,property_id,full_name')
   .eq('subdivision_id',id).eq('role','resident').in('user_id',residentIds)):{data:[]};
  const memberNames=new Map(members.data.map(member=>[member.user_id+'/'+member.property_id,member.full_name]));
- const evidence=await query(db.from('hoa_private_attachments').select('id,kind,reference_id,object_path,display_name').eq('subdivision_id',id).eq('kind','service').limit(500));
- root.append(E('h3','Maintenance & complaint tickets'));
+ root.append(E('h3','Maintenance & complaint tickets'),action('Refresh Requests',()=>openTab('services'),'outline'));
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
   c.append(status(t.status),E('p',`Priority: ${t.priority}`));if(t.staff_note)c.append(E('p',t.staff_note,'muted'));
-  for(const f of evidence.data.filter(x=>x.reference_id===t.id))c.append(action(`View evidence: ${f.display_name}`,()=>openPrivateFile(f.object_path),'outline'));
+  c.append(residentUploadPanel('Request Photos and Files','hoa-private',async()=>
+   supportingUploadGroups(await loadResidentUploads(id,'service',t.id),t.resident_id)));
   if(['submitted','in_progress','resolved'].includes(t.status)){
    const uploader=E('input');uploader.type='file';uploader.accept='image/jpeg,image/png,application/pdf';
    uploader.setAttribute('aria-label',`Attach staff completion evidence to ${t.title}`);
@@ -1637,6 +1654,12 @@ async function hoaServiceAndFacilities(){
   const reservation=E('div');reservation.append(E('strong',b.reservation_reference),
    E('p',facilityWindow(b)),E('p',b.rental_days+' '+(b.rental_days===1?'day':'days'),'muted'),E('p',b.purpose,'muted'));
   const payment=E('div');
+  if(b.daily_rental_rate!=null){
+   payment.append(E('p','Quoted rate '+facilityRateLabel({booking_fee:b.daily_rental_rate,rate_type:b.rate_type},money),'muted'));
+   const total=b.rental_total ?? ((!b.rate_type||b.rate_type==='daily')&&b.rental_days!=null
+    ? Number(b.daily_rental_rate)*b.rental_days : null);
+   if(total!=null)payment.append(E('p','Rental total '+money(total),'muted'));
+  }
   if(b.reservation_fee==null)payment.append(E('p','Legacy reservation','muted'));
   else if(Number(b.reservation_fee)===0)payment.append(E('p','No reservation fee'));
   else {
