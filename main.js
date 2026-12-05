@@ -1624,7 +1624,7 @@ async function hoaServiceAndFacilities(){
  if(isAdmin()){
   const c=makeCard('Add a reservable facility','Example: clubhouse, function room or basketball court. Reservations still require staff approval.');
   const name=field('Facility name',{required:true,maxLength:120}),description=field('Description',{maxLength:1000});
-  const fee=field('Daily rental rate (PHP)',{type:'number',required:true});fee.input.value='0';fee.input.min='0';fee.input.step='0.01';
+  const fee=field('Daily rental rate (PHP)',{type:'number',required:true});fee.input.min='0';fee.input.max='1000000';fee.input.step='0.01';
   const form=E('form',null,'form-grid'),save=E('button','Add facility');save.type='submit';form.append(name.wrap,description.wrap,fee.wrap,save);
   form.addEventListener('submit',async ev=>{ev.preventDefault();save.disabled=true;try{await rpc('hoa_add_facility',{p_subdivision:id,p_name:name.input.value,p_description:description.input.value,p_fee:Number(fee.input.value)});await openTab('services');notice('Facility added.');}catch(e){notice(e.message,true);}finally{save.disabled=false;}});
   c.append(form);root.append(c);
@@ -1632,6 +1632,18 @@ async function hoaServiceAndFacilities(){
  root.append(E('h3','Facilities'));
  root.append(table(['Name','Daily rental rate','Reservation fee','Description','Active'],facilities.data.map(f=>{
   if(!isAdmin())return [f.name,money(f.booking_fee),f.reservation_fee_percent+'%',f.description,f.active?'Yes':'No'];
+  const rate=field('Daily rental rate (PHP)',{type:'number',required:true});
+  rate.input.min='0';rate.input.max='1000000';rate.input.step='0.01';rate.input.value=String(f.booking_fee);
+  rate.input.setAttribute('aria-label','Daily rental rate for '+f.name+' (PHP)');
+  const rateForm=E('form',null,'form-grid'),saveRate=E('button','Save daily rate');saveRate.type='submit';
+  rateForm.append(rate.wrap,saveRate);
+  rateForm.addEventListener('submit',async event=>{
+   event.preventDefault();saveRate.disabled=true;
+   try{
+    await rpc('hoa_set_facility_daily_rate',{p_facility:f.id,p_daily_rate:Number(rate.input.value)});
+    await openTab('services');notice('Daily rental rate updated for new reservations.');
+   }catch(error){notice(error.message,true);}finally{saveRate.disabled=false;}
+  });
   const percent=field('Reservation fee (%)',{type:'number',required:true});
   percent.input.min='0';percent.input.max='100';percent.input.step='0.01';percent.input.value=String(f.reservation_fee_percent);
   const form=E('form',null,'form-grid'),save=E('button','Save percentage');save.type='submit';
@@ -1643,7 +1655,7 @@ async function hoaServiceAndFacilities(){
     await openTab('services');notice('Reservation fee updated for future requests.');
    }catch(error){notice(error.message,true);}finally{save.disabled=false;}
   });
-  return [f.name,money(f.booking_fee),form,f.description,f.active?'Yes':'No'];
+  return [f.name,rateForm,form,f.description,f.active?'Yes':'No'];
  })));
  root.append(E('h3','Facility reservation approvals'));
  if(!bookings.length)root.append(E('p','No facility reservations are ready for review.','muted'));
