@@ -1538,9 +1538,49 @@ async function billingExtension(){
  root.append(table(['Charge','Before','After','Reason','When'],adjustments.data.map(a=>[a.charge_id.slice(0,8),money(a.old_amount),money(a.new_amount),a.reason,fmt(a.created_at)])));
 }
 
-const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
+const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
+const facilityClock=new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'});
+const facilityWindow=b=>facilityClock.format(new Date(b.starts_at))+' – '+facilityClock.format(new Date(b.ends_at));
+const FACILITY_VERIFICATION_LABELS={
+ valid:['Valid now','approved'],upcoming:['Approved, upcoming','approved'],expired:['Reservation ended','cancelled'],
+ pending:['Awaiting HOA approval','pending'],awaiting_payment:['Payment details due','pending'],
+ hold_expired:['Reservation hold expired','cancelled'],payment_unverified:['Payment verification needed','pending'],
+ cancelled:['Cancelled','cancelled'],rejected:['Rejected','rejected'],
+};
+function facilityReservationLookup(subdivision){
+ const card=makeCard('Verify a facility reservation','Enter the resident’s reservation reference to check approval and the scheduled times in Philippine time.');
+ const reference=field('Reservation reference',{required:true,maxLength:24});
+ reference.input.placeholder='FAC-123';
+ const form=E('form',null,'form-grid'),submit=E('button','Verify reference');submit.type='submit';
+ const result=E('div');result.setAttribute('aria-live','polite');
+ form.append(reference.wrap,submit);
+ card.append(form,result);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const value=reference.input.value.trim().toUpperCase();
+  result.replaceChildren();
+  if(!/^FAC-[0-9]{1,19}$/.test(value)){
+   result.append(E('p','Enter the reference shown under My Reservations.','muted'));
+   return;
+  }
+  submit.disabled=true;
+  try{
+   const rows=await rpc('hoa_verify_facility_reservation',{p_subdivision:subdivision,p_reference:value});
+   const b=rows?.[0];
+   if(!b){result.append(E('p','No reservation found for this reference.','muted'));return;}
+   const [label,tone]=FACILITY_VERIFICATION_LABELS[b.verification_status]||['Check reservation status','pending'];
+   result.append(E('strong',b.reservation_reference+' · '+b.facility_name),E('span',label,'status '+tone),
+    E('p',facilityWindow(b)),E('p',(b.resident_name||'Resident')+' · Block '+b.block+', Lot '+b.lot,'muted'));
+   if(b.reservation_fee!=null)result.append(E('p','Reservation fee '+money(b.reservation_fee)+
+     (b.payment_verified_at?' · Payment verified':''),'muted'));
+  }catch(error){result.append(E('p',error.message||'Unable to verify this reference.','muted'));}
+  finally{submit.disabled=false;}
+ });
+ return card;
+}
 async function hoaServiceAndFacilities(){
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
+ root.append(facilityReservationLookup(id));
  const [tickets,facilities,pendingBookings,reviewedBookings]=await Promise.all([
   query(db.from('hoa_service_tickets').select('id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facilities').select('id,name,description,booking_fee,reservation_fee_percent,active').eq('subdivision_id',id).order('name')),
@@ -1613,13 +1653,14 @@ async function hoaServiceAndFacilities(){
   applicant.append(E('strong',facility?.name||'Facility'),
    E('p',memberNames.get(b.resident_id+'/'+b.property_id)||'Verified resident','muted'));
   if(b.hoa_properties)applicant.append(E('p','Block '+b.hoa_properties.block+', Lot '+b.hoa_properties.lot,'muted'));
-  const reservation=E('div');reservation.append(E('p',fmt(b.starts_at)+' – '+fmt(b.ends_at)),E('p',b.purpose,'muted'));
+  const reservation=E('div');reservation.append(E('strong',b.reservation_reference),
+   E('p',facilityWindow(b)),E('p',b.rental_days+' '+(b.rental_days===1?'day':'days'),'muted'),E('p',b.purpose,'muted'));
   const payment=E('div');
   if(b.reservation_fee==null)payment.append(E('p','Legacy reservation','muted'));
   else if(Number(b.reservation_fee)===0)payment.append(E('p','No reservation fee'));
   else {
    payment.append(E('strong',money(b.reservation_fee)+' ('+b.reservation_fee_percent+'%)'),
-    E('p',b.payment_method_name||'Payment method not recorded'),E('p','Reference '+(b.payment_reference||'—')),
+    E('p',b.payment_method_name||'Payment method not recorded'),E('p','Payment reference '+(b.payment_reference||'—')),
     E('p',b.payment_date?'Paid '+b.payment_date:'Payment date not recorded','muted'));
    if(b.payment_verified_at)payment.append(E('p','Verified '+fmt(b.payment_verified_at),'muted'));
   }
