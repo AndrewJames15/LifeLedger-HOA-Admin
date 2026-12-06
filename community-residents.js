@@ -1,4 +1,5 @@
 import { communityPage, csvText, downloadFile, words } from './community-list.js';
+import { appendResidentProfile } from './resident-profile-detail.js';
 
 export function privateEvidence(ui,file,label=file.display_name) {
   const { E,action,db,fmt }=ui;
@@ -225,6 +226,7 @@ export async function renderCommunityResidents(ui,root,id) {
           else out.append(E('p','No residency evidence has been uploaded.','muted'));
           await ui.renderSecurePhotoReview(out,photos,{admin:isAdmin()});
           if(requests.data.length)out.append(...requests.data.map(row=>communityRequestCard(ui,row,id,list.refresh)));
+          appendResidentProfile(ui,out,id,r);
         });
         card.append(details);
         const controls=E('div',null,'actions');

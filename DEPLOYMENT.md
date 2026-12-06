@@ -39,3 +39,9 @@ Open `http://127.0.0.1:8080/`. The local and hosted copies both need network acc
 | Guard | Claim a staging invitation for the guard's confirmed email, then use **Scan** to record visitor entry and **Inside** to record departure. |
 
 Use prepared test records and proof files throughout the demo. In **Staff**, create the guard invitation for a confirmed test account if staging has no active Guard yet. Keep the Admin authenticator and the two Android role sessions ready before the presentation.
+
+## Apply the operations release
+
+Apply migrations 074 and 075 after the Community migrations through 073. Deploy the updated `property-photo-upload` and `secure-upload-scan` functions with their shared image-processing dependency. The worker setup guide covers the trusted scanner gateway and worker credentials. The existing storage policies keep photos in private quarantine until processing and scan checks succeed.
+
+To roll back this release, switch the applications to the previous staging build and restore the previous photo endpoint. Run the rollback SQL files in order 075, then 074. Work-order events and election certification records remain available for reapplication.

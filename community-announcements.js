@@ -1,4 +1,5 @@
 import { communityPage, words } from './community-list.js';
+import { operationPhotoPanel } from './operation-media.js';
 
 const categories=['general','maintenance','billing','safety','event'];
 const states=['draft','scheduled','active','expired','archived'];
@@ -65,6 +66,18 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     phase.input.disabled=publish.input.disabled=alreadyPublished;
     timing.append(phase.wrap,type.wrap,priority.wrap,publish.wrap,expires.wrap);
     form.append(title.wrap,body.wrap,timing,E('p','Leave Publish time empty to publish immediately.','muted'));
+    const preview=E('details',null,'card'), previewTitle=E('h4'), previewBody=E('p',null,'community-body'), previewInfo=E('p',null,'muted');
+    const updatePreview=()=>{
+      previewTitle.textContent=title.input.value.trim()||'Announcement title';
+      previewBody.textContent=body.input.value.trim()||'The message will appear here.';
+      previewInfo.textContent=phaseName(phase.input.value)+' · '+words(type.input.value)+' · '+words(priority.input.value)
+        +(publish.input.value?' · Publishes '+publish.input.value.replace('T',' ')+' Manila':'')
+        +(expires.input.value?' · Expires '+expires.input.value.replace('T',' ')+' Manila':'');
+    };
+    form.addEventListener('input',updatePreview);
+    updatePreview();
+    preview.append(E('summary','Preview announcement'),previewTitle,previewInfo,previewBody);
+    form.append(preview);
     const buttons=E('div',null,'actions');
     function submit(label,mode,style='') {
       const button=E('button',label,style);
@@ -148,7 +161,8 @@ export async function renderCommunityAnnouncements(ui,root,id) {
         if(['active','scheduled'].includes(row.state))controls.append(action(row.pinned?'Unpin':'Pin',async()=>{
           await manage('pin',row,{p_pinned:!row.pinned});await list.refresh();
         },'outline'));
-        card.append(stateLine,date,body,controls);target.append(card);
+        card.append(stateLine,date,body,controls,operationPhotoPanel(ui,id,'announcement_media',row.id,'Announcement photos',row.state!=='archived'));
+        target.append(card);
       }
     }
   });

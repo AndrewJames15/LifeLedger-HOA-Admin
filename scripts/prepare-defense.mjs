@@ -27,6 +27,10 @@ const files = [
   'community-residents.js',
   'community-properties.js',
   'community-property-map.js',
+  'staff-operations.js',
+  'operation-media.js',
+  'operational-reports.js',
+  'resident-profile-detail.js',
 ];
 
 async function packageDefense() {

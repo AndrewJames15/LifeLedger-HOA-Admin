@@ -4,6 +4,9 @@ import { renderCommunityAnnouncements } from './community-announcements.js';
 import { renderCommunityCharges, renderCommunityReceipts } from './community-billing.js';
 import { renderCommunityResidents } from './community-residents.js';
 import { renderCommunityProperties } from './community-properties.js';
+import { renderWorkOrder, renderElectionCertification } from './staff-operations.js';
+import { operationPhotoPanel } from './operation-media.js';
+import { renderOperationalReports } from './operational-reports.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { writeListState } from './list-controls.js';
 import { createClient, isAuthSessionMissingError } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
@@ -1425,14 +1428,17 @@ function facilityReservationLookup(subdivision){
 async function hoaServiceAndFacilities(){
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
  root.append(facilityReservationLookup(id));
- const [tickets,facilities,pendingBookings,reviewedBookings]=await Promise.all([
+ const [tickets,facilities,pendingBookings,reviewedBookings,orders,staffAccounts]=await Promise.all([
   query(db.from('hoa_service_tickets').select('id,resident_id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facilities').select(FACILITY_CATALOG_FIELDS).eq('subdivision_id',id).order('name')),
   query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
    .eq('status','pending').order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
    .in('status',['approved','rejected','cancelled']).order('created_at',{ascending:false}).limit(100)),
+  query(db.from('hoa_service_work_orders').select('ticket_id,assignee_id,state,revision').eq('subdivision_id',id)),
+  query(db.from('hoa_memberships').select('user_id,full_name').eq('subdivision_id',id).eq('status','active').in('role',['admin','secretary']).order('full_name')),
  ]);
+ const ordersByTicket=new Map(orders.data.map(order=>[order.ticket_id,order]));
  const bookings=[...pendingBookings.data,...reviewedBookings.data];
  const residentIds=[...new Set(bookings.map(booking=>booking.resident_id))];
  const members=residentIds.length?await query(db.from('hoa_memberships').select('user_id,property_id,full_name')
@@ -1457,7 +1463,9 @@ async function hoaServiceAndFacilities(){
     if(metaError)throw metaError;await openTab('services');notice('Private staff evidence added.');
    }));
   }
-  if(t.status!=='closed')c.append(action('Update ticket',async()=>{
+  const workOrder=ordersByTicket.get(t.id);
+  c.append(renderWorkOrder(communityUI(),t,workOrder,staffAccounts.data,user.id,()=>openTab('services')));
+  if(t.status!=='closed'&&!workOrder)c.append(action('Update ticket',async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
    const priority=prompt('Priority: low, normal, high or urgent',t.priority);if(priority===null)return;
    const note=prompt('Review note (5+ characters)');if(note===null)return;
@@ -1523,18 +1531,22 @@ async function guardAdminExtension(){
  root.append(E('h3','Guard shift and handover log'));
  root.append(table(['Guard account','Started','Ended','Handover'],shifts.data.map(s=>[s.guard_id.slice(0,8),fmt(s.started_at),fmt(s.ended_at),s.handover_notes||'On duty'])));
  root.append(E('h3','Guard incident reports'));
- root.append(table(['Category','Details','Reported','Guard account'],incidents.data.map(i=>[i.kind,i.details,fmt(i.occurred_at),i.reported_by.slice(0,8)])));
+ root.append(table(['Category','Details','Reported','Guard account','Evidence'],incidents.data.map(i=>[
+  i.kind,i.details,fmt(i.occurred_at),i.reported_by.slice(0,8),
+  operationPhotoPanel(communityUI(),id,'incident_evidence',i.id,'Incident photos')
+ ])));
 }
 
 async function paperTallyExtension(){
  const root=el('content'),id=selectedId();
  root.append(E('h3','Paper ballot reconciliation & independent review'));
  root.append(E('p','Manual counts only. No voter-level selections are stored. This is a committee-reviewed tally, NOT legal certification of election winners.','muted'));
- const [elections,tallies,counts,candidatesAll]=await Promise.all([
+ const [elections,tallies,counts,candidatesAll,certifications]=await Promise.all([
   query(db.from('hoa_elections').select('id,title,scheduled_on,status').eq('subdivision_id',id).order('scheduled_on',{ascending:false}).limit(40)),
   query(db.from('hoa_election_paper_tallies').select('id,election_id,ballot_issuances,ballots_cast,valid_ballots,spoiled_ballots,unreturned_ballots,evidence_reference,entered_by,status,review_note').eq('subdivision_id',id)),
   query(db.from('hoa_election_paper_candidate_counts').select('tally_id,candidate_id,votes').eq('subdivision_id',id).limit(500)),
-  query(db.from('hoa_election_candidates').select('id,full_name,position').eq('subdivision_id',id).limit(500))
+  query(db.from('hoa_election_candidates').select('id,full_name,position').eq('subdivision_id',id).limit(500)),
+  query(db.from('hoa_election_certifications').select('id,tally_id,approval_reference,approved_on,winners,withdrawn_at,withdrawal_reason').eq('subdivision_id',id).order('recorded_at',{ascending:false}))
  ]);
  root.append(table(['Election','Issued','Cast','Valid','Spoiled','Unreturned','Review','Actions'],tallies.data.map(t=>{
   const a=actions();if(t.status==='draft'&&assignedToElection(t.election_id)&&t.entered_by!==user.id)
@@ -1547,6 +1559,9 @@ async function paperTallyExtension(){
   card.append(table(['Office','Candidate','Manually counted votes'],counts.data.filter(c=>c.tally_id===tally.id).map(c=>{
    const candidate=candidatesAll.data.find(x=>x.id===c.candidate_id);return [candidate?.position||'Unknown',candidate?.full_name||'Candidate',String(c.votes)];
   })));
+  const candidateIds=new Set(counts.data.filter(count=>count.tally_id===tally.id).map(count=>count.candidate_id));
+  card.append(renderElectionCertification(communityUI(),tally,certifications.data.filter(cert=>cert.tally_id===tally.id),
+    candidatesAll.data.filter(candidate=>candidateIds.has(candidate.id)),()=>openTab('onSiteBallots')));
   root.append(card);
  }
  const available=elections.data.filter(e=>e.status==='announced'&&assignedToElection(e.id)&&!tallies.data.some(t=>t.election_id===e.id));
@@ -1626,6 +1641,7 @@ async function reports(){
  root.append(trend);
  root.append(action('Download summary CSV',()=>downloadSummaryCSV(data)));
  root.append(E('p','This report is a current snapshot. Monthly reconciliation, accountant review, bank comparisons and official election certification require separate processes.','muted'));
+ await renderOperationalReports(communityUI(),root,selectedId());
 }
 
 // Account recovery and password changes use Supabase Auth; plaintext passwords are never stored.
