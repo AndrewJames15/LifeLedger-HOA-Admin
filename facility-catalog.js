@@ -11,7 +11,7 @@ export function facilityRateLabel(facility, money) {
   return money(facility.booking_fee) + ' per ' + (RATE_UNIT[facility.rate_type] || 'day');
 }
 
-async function resizePhoto(file) {
+export async function resizePhoto(file) {
   if (!IMAGE_TYPES.includes(file.type) || file.size < 1 || file.size > 15 * 1024 * 1024) {
     throw new Error('Choose a JPG, PNG or WebP photo up to 15 MB.');
   }

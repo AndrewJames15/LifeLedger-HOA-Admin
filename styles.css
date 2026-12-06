@@ -2019,12 +2019,12 @@ body.ll-authenticated .ll-side-active-module:focus-visible,
 .facility-admin-card details { margin-block: var(--ll-space-md); }
 .facility-admin-card summary { cursor: pointer; font-weight: 650; }
 .facility-editor .facility-editor-wide { grid-column: 1 / -1; }
-.facility-photo-grid {
+.facility-photo-grid, .property-photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
   gap: var(--ll-space-lg);
 }
-.facility-photo-preview {
+.facility-photo-preview, .property-photo-preview {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -2032,6 +2032,20 @@ body.ll-authenticated .ll-side-active-module:focus-visible,
   border-radius: var(--ll-radius-sm);
   margin-bottom: var(--ll-space-sm);
 }
+
+.property-photo-panel { width: 100%; max-width: 36rem; }
+.property-photo-panel > summary { cursor: pointer; font-weight: 650; }
+.property-photo-panel > label, .property-photo-grid { margin-block: var(--ll-space-md); }
+.property-photo-panel > button { margin: 0 var(--ll-space-sm) var(--ll-space-sm) 0; }
+.property-photo-card {
+  min-width: 0;
+  padding: var(--ll-space-md);
+  border: 1px solid var(--ll-border);
+  border-radius: var(--ll-radius-sm);
+  overflow-wrap: anywhere;
+}
+.property-photo-card > p { margin-block: var(--ll-space-xs); }
+.property-photo-card > .actions { margin-top: var(--ll-space-sm); }
 
 .ll-resident-uploads { display: block; margin-block: var(--ll-space-md); }
 .ll-resident-uploads > summary { cursor: pointer; font-weight: 650; margin-bottom: var(--ll-space-sm); }

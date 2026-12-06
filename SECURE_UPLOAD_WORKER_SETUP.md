@@ -2,6 +2,16 @@
 
 The database already provides lease-protected scan RPCs for quarantined uploads. The Edge Function at `supabase/functions/secure-upload-scan/index.ts` connects those RPCs to an external scanner gateway.
 
+## Property photos in HOA Admin
+
+Open **Community → Properties → Property photos** on an active lot to select and upload JPG, PNG, or WebP images. The browser prepares each file as a resized JPEG. The `property-photo-upload` Edge Function checks the administrator's session and role before sending it to private quarantine.
+
+Deploy migration `068_property_photo_upload_and_access.sql` and the `property-photo-upload` function together. The function verifies the signed-in user itself. Set `LIFELEDGER_SCANNER_URL` to the HOA's trusted HTTPS ClamAV gateway base URL. Set `LIFELEDGER_SCANNER_TOKEN` if that gateway expects bearer authorization.
+
+The worker checks the scanner response against the source hash, type, and length. It encodes a new PNG and records the scan and processing metadata in one transaction. It verifies the approved storage object before release. Approved property images are available to authorized administrators and secretaries.
+
+If the gateway is unavailable, the Admin Panel shows the upload status. Use **Process photo** after the gateway is ready. Staging photos remain in private quarantine until they pass the scan and release checks.
+
 ## Required Edge Function secrets
 
 Configure these secrets before invoking the worker:

@@ -15,6 +15,7 @@ const files = [
   'contacts.js',
   'delivery-passes.js',
   'facility-catalog.js',
+  'property-photos.js',
   'list-controls.js',
   'online-payments.js',
   'resident-uploads.js',

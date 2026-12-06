@@ -1,5 +1,6 @@
 import { renderUploadPanel, supportingUploadGroups, vehicleUploadGroups, vehicleUploadPrefix } from './resident-uploads.js';
 import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } from './facility-catalog.js';
+import { propertyPhotoPanel } from './property-photos.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
@@ -704,13 +705,6 @@ async function properties(){
  try{occupancy=(await query(db.from('hoa_property_occupancy').select('property_id,occupancy_status,updated_at,reason').eq('subdivision_id',id))).data;}
  catch(err){console.warn('Property occupancy data unavailable:',err);}
  const occupancyMap=new Map(occupancy.map(o=>[o.property_id,o]));
- const propertyPhotos=new Map();
- if(isAdmin()||current?.role==='secretary'){
-  await Promise.all(list.data.map(async property=>{
-   try{propertyPhotos.set(property.id,await rpc('hoa_list_property_photos',{p_subdivision_id:id,p_property_id:property.id}));}
-   catch(err){console.warn('Property secure image list unavailable:',err);}
-  }));
- }
  let history=[];
  if(isAdmin()){
   try{history=(await query(db.from('hoa_property_lifecycle_history').select('property_id,revision,action,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(1000))).data;}
@@ -796,8 +790,10 @@ async function properties(){
    }
    const rows=historyMap.get(p.id)||[];
    if(rows.length){const details=E('details');details.append(E('summary',`History (${rows.length})`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
-   const photos=propertyPhotos.get(p.id)||[];
-   if(photos.length||isAdmin())renderSecurePhotoReview(controls,photos,{admin:isAdmin()});
+   if(isAdmin()||current?.role==='secretary')controls.append(propertyPhotoPanel({
+    E,action,db,rpc,notice,openApprovedImage,isAdmin:isAdmin(),
+    listPhotos:()=>rpc('hoa_list_property_photos',{p_subdivision_id:id,p_property_id:p.id}),
+   },id,p));
    return [propertyPhaseName(p),p.block,p.lot,archived?`Archived ${fmt(p.archived_at)}`:'Active',o?.occupancy_status||'Unverified',controls];
   })));
  };
