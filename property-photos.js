@@ -32,7 +32,15 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
 
   async function refresh() {
     const version = ++refreshVersion;
-    const photos = await listPhotos();
+    const [photos, settings] = await Promise.all([listPhotos(), ui.loadGallery?.()]);
+    const approved = photos.filter(isApproved);
+    const order = settings?.photo_order || [];
+    const cover = settings?.cover_photo || null;
+    const rank = new Map(order.map((id, index) => [id,index]));
+    approved.sort((a,b)=>(rank.get(a.upload_id)??Number.MAX_SAFE_INTEGER)-(rank.get(b.upload_id)??Number.MAX_SAFE_INTEGER));
+    const ordered = [...approved,...photos.filter(photo => !isApproved(photo))];
+    const approvedIds = approved.map(photo => photo.upload_id);
+    const activeCover = approvedIds.includes(cover) ? cover : null;
     const paths = photos.filter(isApproved).map(p => p.approved_path);
     const { data } = paths.length
       ? await db.storage.from(approvedBucket).createSignedUrls(paths, 90)
@@ -42,7 +50,7 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
     summary.textContent = 'Property photos (' + photos.filter(p => p.state !== 'revoked').length + ')';
     gallery.replaceChildren();
     if (!photos.length) gallery.append(E('p', 'Approved photos will appear here.', 'muted'));
-    for (const photo of photos) {
+    for (const photo of ordered) {
       const item = E('div', null, 'property-photo-card');
       const controls = E('div', null, 'actions');
       if (isApproved(photo)) {
@@ -57,6 +65,23 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
           item.append(img);
         }
         controls.append(action('View photo', () => openApprovedImage(approvedBucket, photo.approved_path), 'outline'));
+        if (canUpload && ui.saveGallery) {
+          const position = approvedIds.indexOf(photo.upload_id);
+          const save = async (newCover,newOrder) => {
+            await ui.saveGallery(newCover,newOrder,settings?.updated_at||null);
+            await refresh();
+            info.textContent = 'Gallery saved.';
+          };
+          const move = async delta => {
+            const updated = [...approvedIds];
+            [updated[position],updated[position+delta]]=[updated[position+delta],updated[position]];
+            await save(activeCover,updated);
+          };
+          if(photo.upload_id===activeCover)item.append(E('span','Cover photo','community-status'));
+          else controls.append(action('Set as cover',()=>save(photo.upload_id,approvedIds),'outline'));
+          if(position>0)controls.append(action('Move earlier',()=>move(-1),'outline'));
+          if(position+1<approvedIds.length)controls.append(action('Move later',()=>move(1),'outline'));
+        }
       }
       if (canUpload && retryableStates.includes(photo.state)) {
         controls.append(action('Process photo', async () => {

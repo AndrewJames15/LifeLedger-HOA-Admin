@@ -374,7 +374,7 @@
           document.dispatchEvent(new Event('ll:home-badges'));
         }else if(key==='charges'){
           const today=localDate();
-          const overdue=result.rows.filter(c=>String(c.due_date)<today&&!['paid','cancelled','void'].includes(String(c.status||'').toLowerCase()));
+          const overdue=result.rows.filter(c=>String(c.due_date)<today&&!['paid','waived','cancelled','void'].includes(String(c.status||'').toLowerCase()));
           const total=overdue.reduce((sum,c)=>sum+(Number(c.amount)||0),0);
           drawStat('llStatOverdue',(result.rows.length>=450?'≥ ':'')+currency(total),
             result.rows.length>=450?'Recent 450 charge records; incomplete estimate':'From recent charge records');

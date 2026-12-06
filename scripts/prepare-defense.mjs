@@ -21,6 +21,12 @@ const files = [
   'resident-uploads.js',
   'verify-appearance.js',
   'verify.js',
+  'community-list.js',
+  'community-announcements.js',
+  'community-billing.js',
+  'community-residents.js',
+  'community-properties.js',
+  'community-property-map.js',
 ];
 
 async function packageDefense() {
@@ -40,7 +46,9 @@ async function packageDefense() {
       ...files.map(file => copyFile(join(source, file), join(temporary, file))),
       writeFile(join(temporary, 'config.js'),
         'export const SUPABASE_URL = ' + JSON.stringify(stage) + ';\n' +
-        'export const SUPABASE_ANON_KEY = ' + JSON.stringify(key) + ';\n'),
+        'export const SUPABASE_ANON_KEY = ' + JSON.stringify(key) + ';\n' +
+        'export const GOOGLE_MAPS_WEB_KEY = ' + JSON.stringify(process.env.LIFELEDGER_GOOGLE_MAPS_WEB_KEY || '') + ';\n' +
+        'export const GOOGLE_MAPS_MAP_ID = ' + JSON.stringify(process.env.LIFELEDGER_GOOGLE_MAPS_MAP_ID || '') + ';\n'),
       writeFile(join(temporary, 'version.json'), JSON.stringify({ revision, environment: 'staging' }, null, 2) + '\n'),
       writeFile(join(temporary, '_headers'),
         '/*\n  Cache-Control: no-cache\n  Referrer-Policy: no-referrer\n' +

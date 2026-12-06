@@ -2070,3 +2070,41 @@ body.ll-authenticated .ll-side-active-module:focus-visible,
   border-radius: var(--ll-radius-sm);
   margin-top: var(--ll-space-sm);
 }
+
+/* Community views */
+.community-filters { margin: 12px 0; }
+.community-results { margin-block: 10px; }
+.community-panel, .community-evidence {
+  margin-block: 12px;
+}
+.community-panel > summary { font-weight: 600; cursor: pointer; padding: 8px 0; }
+.community-panel > div { padding-block: 8px; }
+.community-property-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr));
+  align-items: start;
+}
+.community-property-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+.community-file-preview { display: block; width: 100%; max-height: 65vh; object-fit: contain; border: 0; }
+iframe.community-file-preview { height: min(60vh,500px); }
+.community-map { min-height: 300px; border-radius: 8px; overflow: hidden; }
+.community-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.community-status { font-weight: 600; }
+.community-status-stack { display: grid; gap: 4px; justify-items: start; }
+.community-legend { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
+.age-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .82rem; font-weight: 650; line-height: 1.5; }
+.age-paid { background: #d1fae5; color: #065f46; }
+.age-upcoming { background: #dbeafe; color: #1e3a8a; }
+.age-due_soon { background: #fef3c7; color: #78350f; }
+.age-overdue_30 { background: #ffedd5; color: #7c2d12; }
+.age-overdue_60 { background: #fee2e2; color: #991b1b; }
+.age-overdue_61 { background: #7f1d1d; color: #fff; }
+.age-waived { background: #e2e8f0; color: #334155; }
