@@ -252,7 +252,14 @@ async function prepareMfaGate(){
 }
 async function startMfaSetup(){
   mfaFeedback();
-  const {data,error}=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'LifeLedger HOA website'});
+  const friendlyName='LifeLedger HOA website';
+  let enrollment=await db.auth.mfa.enroll({factorType:'totp',friendlyName});
+  if(enrollment.error?.code==='mfa_factor_name_conflict'){
+    // An unfinished enrollment may still have the default name in Supabase.
+    const suffix=crypto.getRandomValues(new Uint32Array(2)).join('-');
+    enrollment=await db.auth.mfa.enroll({factorType:'totp',friendlyName:`${friendlyName} ${suffix}`});
+  }
+  const {data,error}=enrollment;
   if(error)throw error;
   enrollingFactor=data.id;
   // Supabase returns a data:image SVG URL for its generated QR code.
