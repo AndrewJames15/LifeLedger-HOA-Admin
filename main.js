@@ -1109,7 +1109,7 @@ async function documents(){
  if(!requests.data.length)root.append(E('p','No requests yet.','muted'));
 }
 async function payments(){
- const id=selectedId(),root=section('HOA dues & payment reviews','Post charges by phase. Resident payment references are claims, NOT verified payments until authorized staff independently confirm the funds.');
+ const id=selectedId(),root=section('HOA dues & payment reviews','Issue dues and verify payments made at the HOA office or through official payment channels.');
  const [types,phases,properties]=await Promise.all([
   query(db.from('hoa_fee_types').select('id,name,active').eq('subdivision_id',id).order('name')),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id).order('name')),
@@ -1119,25 +1119,43 @@ async function payments(){
   const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await payments();notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
  }
- const card=makeCard('Issue charges to a phase','Each lot in the selected phase receives one charge for this fee and due date; repeating the operation skips existing charges.');
- const phase=field('Phase',{tag:'select',options:phases.data.map(x=>[x.id,x.name])});const fee=field('Fee type',{tag:'select',options:types.data.filter(x=>x.active).map(x=>[x.id,x.name])});
- const amount=field('Amount (PHP)',{type:'number',required:true}),due=field('Due date',{type:'date',required:true});amount.input.min='0';amount.input.step='0.01';
- const form=E('form',null,'form-grid'),save=E('button','Issue charges');save.type='submit';save.disabled=!phases.data.length||!types.data.length;
+ const card=makeCard('Issue dues','Bills active, registered properties marked Occupied. A property receives one charge per fee type and due date.');
+ const phasesWithAll=phases.data.map(({id,name})=>[id,name]);
+ if(phasesWithAll.length)phasesWithAll.push(['all','All phases with eligible properties']);
+ const phase=field('Phase',{tag:'select',required:true,options:phasesWithAll});
+ const feeOptions=types.data.filter(x=>x.active).map(({id,name})=>[id,name]);
+ const fee=field('Fee type',{tag:'select',required:true,options:feeOptions});
+ const amount=field('Amount per property (PHP)',{type:'number',required:true}),due=field('Due date',{type:'date',required:true});
+ amount.input.min='0';amount.input.max='1000000';amount.input.step='0.01';
+ const form=E('form',null,'form-grid'),save=E('button','Issue charges');save.type='submit';save.disabled=!phases.data.length||!feeOptions.length;
  form.append(phase.wrap,fee.wrap,amount.wrap,due.wrap,save);
- form.addEventListener('submit',async e=>{e.preventDefault();if(!confirm('Create charges for every registered lot in this phase?'))return;save.disabled=true;try{
-  const count=await rpc('hoa_issue_phase_charges',{p_subdivision:id,p_phase:phase.input.value,p_fee_type:fee.input.value,p_amount:Number(amount.input.value),p_due_date:due.input.value});await payments();notice(`${count} new charges issued.`);
- }catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(save.disabled)return;
+  const all=phase.input.value==='all';
+  const scope=all?'all phases':phase.input.selectedOptions[0].textContent;
+  const args={p_subdivision:id,p_fee_type:fee.input.value,p_amount:Number(amount.input.value),p_due_date:due.input.value};
+  const feeName=fee.input.selectedOptions[0].textContent;
+  if(!confirm(`Issue ${feeName} dues of ${money(args.p_amount)} per eligible property in ${scope}, due ${args.p_due_date}?`))return;
+  save.disabled=true;
+  try{
+   const count=all?await rpc('hoa_issue_all_phase_charges',args):
+    await rpc('hoa_issue_phase_charges',{...args,p_phase:phase.input.value});
+   await openTab('payments');
+   notice(count?`${count} new ${count===1?'charge':'charges'} issued.`:
+    'No new charges. Eligible properties may already have this fee and due date.');
+  }catch(err){notice(err.message,true);}finally{save.disabled=false;}
+ });card.append(form);root.append(card);
  const claims=await query(db.from('hoa_payment_claims').select('id,charge_id,submitted_by,reference,status,review_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
  root.append(E('h3','Payment claims requiring verification'));
  for(const claim of claims.data){const c=makeCard(`Reference: ${claim.reference}`,`Submitted ${fmt(claim.created_at)} · Charge: ${claim.charge_id.slice(0,8)}…`);
   c.append(status(claim.status));if(claim.review_note)c.append(E('p',claim.review_note,'muted'));
   if(claim.status==='pending')c.append(actions(action('Approve payment',async()=>{
-    if(!confirm('Have you independently verified receipt of funds in the HOA account?'))return;
-    const note=prompt('Record bank/ledger verification details (avoid sensitive account numbers):');if(note===null)return;
-    await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:true,p_note:note});await payments();notice('Payment verified and charge marked paid.');
+    if(!confirm('Have you verified that the HOA received this payment against the office receipt or bank ledger?'))return;
+    const note=prompt('Record the office receipt or bank ledger verification details. Leave out sensitive account numbers.');if(note===null)return;
+    await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:true,p_note:note});await openTab('payments');notice('Payment verified and charge marked paid.');
   }),action('Reject claim',async()=>{
     const note=prompt('Why was this payment not verified?');if(note===null)return;
-    await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:false,p_note:note});await payments();notice('Claim rejected; charge is unpaid.');
+    await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:false,p_note:note});await openTab('payments');notice('Claim rejected and charge marked unpaid.');
   },'danger')));
   root.append(c);
  }
