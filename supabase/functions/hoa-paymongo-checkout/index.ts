@@ -1,0 +1,218 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import {
+  checkoutIdPattern, type Checkout, confirmedPayment, createCheckout, expireCheckout,
+  hostedUrl, PayMongoError, readCheckout, verifyTestSignature,
+} from './paymongo.ts';
+
+const stagingUrl = 'https://gwblgxlzlchwvdqpnqao.supabase.co';
+const returnUrl = stagingUrl + '/functions/v1/hoa-paymongo-checkout?return=1';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const stages = ['creating', 'open', 'paid', 'review'];
+const attempts = 'hoa_paymongo_checkouts';
+const sessionOptions = { persistSession: false, autoRefreshToken: false };
+
+type Db = ReturnType<typeof createClient>;
+type Attempt = {
+  id: string;
+  amount_minor: number;
+  state: string;
+  checkout_id: string | null;
+  created_at: string;
+};
+
+class RequestError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+function json(data: object, status = 200) {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+function parse(raw: string) {
+  let value;
+  try { value = JSON.parse(raw); } catch { throw new RequestError(400, 'Invalid request'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new RequestError(400, 'Invalid request');
+  }
+  return value;
+}
+
+async function rpc(db: Db, name: string, args: Record<string, unknown>) {
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+async function lastAttempt(db: Db, charge: string, user: string): Promise<Attempt | null> {
+  const { data, error } = await db.from(attempts).select('id,amount_minor,state,checkout_id,created_at')
+    .eq('charge_id', charge).eq('resident_id', user).in('state', stages)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function close(db: Db, attempt: Attempt) {
+  return rpc(db, 'hoa_paymongo_close_checkout', {
+    p_attempt: attempt.id, p_checkout_id: attempt.checkout_id,
+  });
+}
+
+async function synchronize(db: Db, attempt: Attempt, session: Checkout) {
+  if (session.id !== attempt.checkout_id || session.attributes.reference_number !== 'LL-' + attempt.id) {
+    throw new Error('Checkout does not match the recorded dues');
+  }
+  const paid = confirmedPayment(session);
+  if (paid) return rpc(db, 'hoa_paymongo_record_payment', {
+    p_checkout_id: session.id, p_payment_id: paid.id, p_amount_minor: paid.amount,
+    p_currency: paid.currency, p_paid_at: paid.paidAt,
+  });
+  return session.attributes.status === 'expired' ? close(db, attempt) : 'open';
+}
+
+async function onWebhook(db: Db, key: string, secret: string, signature: string, raw: string) {
+  if (!await verifyTestSignature(raw, signature, secret)) {
+    return json({ error: 'Invalid webhook signature' }, 401);
+  }
+  const envelope = parse(raw);
+  const event = envelope.event_type === 'send.webhook' ? envelope.data : envelope.data?.attributes;
+  if (event?.type !== 'checkout_session.payment.paid' || event.livemode !== false) return json({ received: true });
+  const id = event.data?.id;
+  if (event.data?.type !== 'checkout_session' || typeof id !== 'string' || !checkoutIdPattern.test(id)) {
+    throw new RequestError(400, 'Invalid checkout event');
+  }
+  const { data: attempt, error } = await db.from(attempts).select('id,checkout_id,state').eq('checkout_id', id).maybeSingle();
+  if (error) throw error;
+  if (attempt && !['paid', 'review'].includes(attempt.state)) {
+    const state = await synchronize(db, attempt, await readCheckout(key, id));
+    if (state === 'open') throw new RequestError(503, 'Payment confirmation is still pending');
+  }
+  return json({ received: true });
+}
+
+async function start(db: Db, key: string, charge: string, user: string) {
+  let result;
+  try {
+    result = await rpc(db, 'hoa_paymongo_reserve_checkout', { p_charge: charge, p_resident: user });
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'P0001') {
+      throw new RequestError(409, 'This due already has a payment in progress or is unavailable for checkout.');
+    }
+    throw error;
+  }
+  const attempt: Attempt = result.attempt;
+  if (!result.created) {
+    if (attempt.state !== 'open' || !attempt.checkout_id) return json({ state: attempt.state });
+    const session = await readCheckout(key, attempt.checkout_id);
+    const state = await synchronize(db, attempt, session);
+    return json({ state, ...(state === 'open' ? { url: hostedUrl(session) } : {}) });
+  }
+
+  try {
+    const session = await createCheckout(key, attempt.id, Number(attempt.amount_minor), returnUrl);
+    const url = hostedUrl(session);
+    if (session.attributes.reference_number !== 'LL-' + attempt.id) {
+      throw new Error('PayMongo did not retain the checkout reference');
+    }
+    const { data, error } = await db.from(attempts).update({ checkout_id: session.id, state: 'open' })
+      .eq('id', attempt.id).eq('state', 'creating').select('id').maybeSingle();
+    if (error || !data) throw new Error('Checkout could not be linked');
+    return json({ state: 'open', url });
+  } catch (error) {
+    // The client receives a URL only after the database has linked it.
+    await close(db, attempt);
+    throw error;
+  }
+}
+
+async function checkOrCancel(db: Db, key: string, attempt: Attempt, cancel: boolean) {
+  if (attempt.state === 'paid' || attempt.state === 'review') return attempt.state;
+  if (!attempt.checkout_id) {
+    // Give an in-flight create request time to finish linking the session.
+    if (cancel && Date.now() - Date.parse(attempt.created_at) > 45000) return close(db, attempt);
+    return attempt.state;
+  }
+  let session = await readCheckout(key, attempt.checkout_id);
+  const current = await synchronize(db, attempt, session);
+  if (!cancel || current !== 'open') return current;
+  try {
+    session = await expireCheckout(key, attempt.checkout_id);
+  } catch (error) {
+    if (!(error instanceof PayMongoError) || error.status !== 400) throw error;
+    // PayMongo rejects expiry while a payment is processing or has just succeeded.
+    session = await readCheckout(key, attempt.checkout_id);
+  }
+  const next = await synchronize(db, attempt, session);
+  if (next === 'open') throw new RequestError(409, 'PayMongo is still processing the payment. Check its status again in a moment.');
+  return next;
+}
+
+Deno.serve(async req => {
+  try {
+    if (req.method === 'GET' && new URL(req.url).searchParams.get('return') === '1') {
+      return new Response('Return to LifeLedger. Open Charges & dues and tap Check payment status.', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+    if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
+    const raw = await req.text();
+    if (raw.length > 1000000) return json({ error: 'Request too large' }, 413);
+
+    const url = Deno.env.get('SUPABASE_URL')?.replace(/\/+$/, '');
+    const publicKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const key = Deno.env.get('PAYMONGO_TEST_SECRET_KEY') || '';
+    const webhookSecret = Deno.env.get('PAYMONGO_TEST_WEBHOOK_SECRET') || '';
+    const demoCharge = Deno.env.get('LIFELEDGER_PAYMONGO_TEST_CHARGE_ID') || '';
+    const configured = url === stagingUrl && key.startsWith('sk_test_') && Boolean(webhookSecret);
+    if (!url || !publicKey || !serviceKey) return json({ error: 'Payment service unavailable' }, 503);
+
+    const signature = req.headers.get('Paymongo-Signature');
+    if (signature !== null) {
+      if (!configured) return json({ error: 'Checkout is disabled' }, 503);
+      return await onWebhook(createClient(url, serviceKey, { auth: sessionOptions }), key, webhookSecret, signature, raw);
+    }
+
+    const authorization = req.headers.get('Authorization') || '';
+    if (!/^Bearer\s+\S+$/i.test(authorization)) return json({ error: 'Sign in to continue' }, 401);
+    const client = createClient(url, publicKey, {
+      auth: sessionOptions, global: { headers: { Authorization: authorization } },
+    });
+    const { data: { user }, error: authError } = await client.auth.getUser();
+    if (authError || !user) return json({ error: 'Sign in to continue' }, 401);
+    const body = parse(raw);
+    if (!['options', 'start', 'check', 'cancel'].includes(body.action)) {
+      return json({ error: 'Unsupported payment action' }, 400);
+    }
+    if (!configured || !uuid.test(demoCharge)) {
+      return body.action === 'options' ? json({ enabled: false }) : json({ error: 'Checkout is disabled' }, 503);
+    }
+    if (body.action !== 'options' && body.charge_id !== demoCharge) {
+      return json({ error: 'This due is unavailable for test checkout' }, 404);
+    }
+    const { data: bill, error } = await client.from('hoa_charges')
+      .select('id,subdivision_id,property_id,status').eq('id', demoCharge).maybeSingle();
+    if (error) throw error;
+    const membership = bill ? await client.from('hoa_memberships').select('id')
+      .eq('user_id', user.id).eq('subdivision_id', bill.subdivision_id).eq('property_id', bill.property_id)
+      .eq('role', 'resident').eq('status', 'active').limit(1).maybeSingle() : null;
+    if (membership?.error) throw membership.error;
+    if (!bill || !membership?.data) {
+      return body.action === 'options' ? json({ enabled: false }) : json({ error: 'This due is unavailable' }, 404);
+    }
+
+    const db = createClient(url, serviceKey, { auth: sessionOptions });
+    if (body.action === 'start') return await start(db, key, bill.id, user.id);
+    const attempt = await lastAttempt(db, bill.id, user.id);
+    if (body.action === 'options') {
+      return json({ enabled: true, charge_id: bill.id, state: attempt?.state ?? 'unavailable' });
+    }
+    if (!attempt) return json({ state: 'unavailable' });
+    return json({ state: await checkOrCancel(db, key, attempt, body.action === 'cancel') });
+  } catch (error) {
+    if (error instanceof RequestError) return json({ error: error.message }, error.status);
+    console.warn('PayMongo checkout request could not be completed.', error instanceof PayMongoError ? error.status : 'internal');
+    return json({ error: 'Checkout could not be completed. Check the payment status before trying again.' }, 503);
+  }
+});

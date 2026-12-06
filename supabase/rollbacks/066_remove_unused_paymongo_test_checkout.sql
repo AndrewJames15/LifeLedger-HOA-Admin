@@ -1,0 +1,97 @@
+-- Stop new checkouts before rollback. Completed payment history remains available
+-- by keeping this migration installed after the feature has been used.
+do $$
+begin
+  if exists (select 1 from public.hoa_paymongo_checkouts) then
+    raise exception 'Disable the PayMongo configuration and retain the checkout history.';
+  end if;
+end;
+$$;
+
+CREATE OR REPLACE FUNCTION lifeledger_internal.hoa_resident_payment_history(p_property uuid, p_offset integer)
+ RETURNS TABLE(id uuid, issued_at timestamp with time zone, description text, amount numeric, payment_method text, receipt_number text, reference_number text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_subdivision uuid;
+begin
+  select subdivision_id into v_subdivision from public.hoa_properties where hoa_properties.id=p_property;
+  if auth.uid() is null or v_subdivision is null or not public.hoa_is_property_resident(v_subdivision,p_property)
+  then raise exception 'A verified resident address is required'; end if;
+  return query
+  select h.* from (
+    select r.id,r.issued_at,coalesce(t.name,'HOA charge')::text,r.amount,
+      coalesce(nullif(s.method_snapshot->>'name',''),nullif(m.name,''),'Not recorded')::text,
+      r.receipt_number,null::text
+    from public.hoa_payment_receipts r
+    join public.hoa_charges c on c.id=r.charge_id and c.subdivision_id=r.subdivision_id
+    left join public.hoa_fee_types t on t.id=c.fee_type_id and t.subdivision_id=r.subdivision_id
+    left join public.hoa_online_payment_submissions s on s.canonical_claim_id=r.claim_id and s.subdivision_id=r.subdivision_id
+    left join public.hoa_online_payment_methods m on m.id=s.method_id and m.subdivision_id=r.subdivision_id
+    where r.subdivision_id=v_subdivision and r.property_id=p_property
+    union all
+    select b.id,b.payment_verified_at,(f.name||' reservation fee')::text,b.reservation_fee,
+      b.payment_method_name,null::text,b.payment_reference
+    from public.hoa_facility_bookings b
+    join public.hoa_facilities f on f.id=b.facility_id and f.subdivision_id=b.subdivision_id
+    where b.subdivision_id=v_subdivision and b.property_id=p_property
+      and b.resident_id=auth.uid() and b.payment_verified_at is not null
+  ) h(id,issued_at,description,amount,payment_method,receipt_number,reference_number)
+  order by h.issued_at desc,h.id desc limit 50 offset greatest(coalesce(p_offset,0),0);
+end
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hoa_resident_receipt_details(p_receipt uuid)
+ RETURNS TABLE(receipt_number text, issued_at timestamp with time zone, amount numeric, hoa_name text, phase_name text, block text, lot text, description text, due_date date, paid_at timestamp with time zone, payment_method text, payment_reference text, member_name text)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select r.receipt_number,r.issued_at,r.amount,h.name,ph.name,p.block,p.lot,
+    coalesce(t.name,'HOA charge'),c.due_date,s.paid_at,
+    coalesce(nullif(btrim(s.method_snapshot->>'name'),''),pm.name),
+    coalesce(nullif(s.bank_reference,''),cl.reference),
+    (select m.full_name from public.hoa_memberships m
+      where m.user_id=cl.submitted_by and m.subdivision_id=r.subdivision_id
+        and m.property_id=r.property_id and m.role='resident' and m.status='active'
+      order by m.created_at desc,m.id limit 1)
+  from public.hoa_payment_receipts r
+  join public.hoa_charges c on c.id=r.charge_id and c.subdivision_id=r.subdivision_id and c.property_id=r.property_id
+  join public.hoa_properties p on p.id=r.property_id and p.subdivision_id=r.subdivision_id
+  join public.hoa_subdivisions h on h.id=r.subdivision_id
+  left join public.hoa_phases ph on ph.id=p.phase_id and ph.subdivision_id=p.subdivision_id
+  left join public.hoa_fee_types t on t.id=c.fee_type_id and t.subdivision_id=r.subdivision_id
+  left join public.hoa_payment_claims cl on cl.id=r.claim_id and cl.charge_id=r.charge_id
+    and cl.subdivision_id=r.subdivision_id and cl.submitted_by=auth.uid() and cl.status='approved'
+  left join public.hoa_online_payment_submissions s on s.canonical_claim_id=cl.id
+    and s.subdivision_id=r.subdivision_id and s.property_id=r.property_id and s.charge_id=r.charge_id
+    and s.submitted_by=auth.uid() and s.status='approved'
+  left join public.hoa_online_payment_methods pm on pm.id=s.method_id and pm.subdivision_id=r.subdivision_id
+  where r.id=p_receipt and nullif(btrim(r.receipt_number),'') is not null
+    and public.hoa_is_property_resident(r.subdivision_id,r.property_id);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hoa_create_receipt_after_approval()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare c public.hoa_charges%rowtype; v_receipt uuid:=gen_random_uuid();
+begin
+ if new.status='approved' and old.status is distinct from 'approved' then
+  select * into c from public.hoa_charges where id=new.charge_id;
+  if c.id is null or c.subdivision_id<>new.subdivision_id then raise exception 'Invalid charge for approved claim'; end if;
+  insert into public.hoa_payment_receipts(id,subdivision_id,charge_id,claim_id,property_id,amount,receipt_number,verified_by)
+  values(v_receipt,c.subdivision_id,c.id,new.id,c.property_id,c.amount,'HOA-'||upper(substr(replace(v_receipt::text,'-',''),1,14)),new.reviewed_by);
+ end if;
+ return new;
+end $function$;
+
+alter table public.hoa_payment_receipts drop constraint hoa_payment_receipts_verification_source_check;
+alter table public.hoa_payment_receipts alter column verified_by set not null, drop column verification_source;
+drop function public.hoa_paymongo_record_payment(text,text,bigint,text,timestamptz);
+drop function public.hoa_paymongo_close_checkout(uuid,text);
+drop function public.hoa_paymongo_reserve_checkout(uuid,uuid);
+drop table public.hoa_paymongo_checkouts restrict;
