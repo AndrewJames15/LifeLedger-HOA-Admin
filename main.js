@@ -3,12 +3,14 @@ import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } fro
 import { propertyPhotoPanel } from './property-photos.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient, isAuthSessionMissingError } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const COMMUNITY_NAME = 'North Fields Executive Village';
 const COMMUNITY_REGISTRY_NAME = 'Northfields Executive Village';
+const INTERNATIONAL_PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
+const SMS_CODE_PATTERN = /^\d{6}$/;
 const el = id => document.getElementById(id);
 const E = (tag, text='', className='') => {
   const e = document.createElement(tag);
@@ -355,7 +357,9 @@ window.LLHomeAPI=Object.freeze({
 });
 
 async function init(){
-  const {data:{user:active},error}=await db.auth.getUser();if(error)throw error;user=active;
+  const {data:{user:active},error}=await db.auth.getUser();
+  if(error && !isAuthSessionMissingError(error))throw error;
+  user=active;
   let memberships=[];
   committeeAssignments=[];current=null;
   if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status')
@@ -1857,7 +1861,7 @@ function securityPhoneFeedback(message,bad=false){
 }
 function normalizeSecurityPhone(){
  const phone=el('securityPhone').value.trim();
- if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ if(!INTERNATIONAL_PHONE_PATTERN.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
  return phone;
 }
 function renderSecurityPhoneStatus(){
@@ -1900,7 +1904,7 @@ el('securityPhoneVerify').addEventListener('click',async()=>{
  const button=el('securityPhoneVerify');button.disabled=true;securityPhoneFeedback('');
  try{
   const phone=normalizeSecurityPhone(),code=el('securityPhoneCode').value.trim();
-  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  if(!SMS_CODE_PATTERN.test(code))throw new Error('Enter the six-digit SMS code.');
   const {error}=await db.auth.verifyOtp({phone,token:code,type:'phone_change'});
   if(error)throw error;
   const refreshed=await db.auth.getUser();if(refreshed.error)throw refreshed.error;user=refreshed.data.user;
@@ -1969,7 +1973,7 @@ function adminSmsFeedback(message,bad=false){
 }
 function normalizeAdminSmsPhone(){
  const phone=el('adminSmsPhone').value.trim();
- if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ if(!INTERNATIONAL_PHONE_PATTERN.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
  return phone;
 }
 el('adminSmsSend').addEventListener('click',async()=>{
@@ -1986,7 +1990,7 @@ el('adminSmsVerify').addEventListener('click',async()=>{
  const button=el('adminSmsVerify');button.disabled=true;adminSmsFeedback('');
  try{
   const phone=normalizeAdminSmsPhone(),code=el('adminSmsCode').value.trim();
-  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  if(!SMS_CODE_PATTERN.test(code))throw new Error('Enter the six-digit SMS code.');
   const {error}=await db.auth.verifyOtp({phone,token:code,type:'sms'});
   if(error)throw error;
   await init();adminSmsFeedback('SMS verification completed.');
