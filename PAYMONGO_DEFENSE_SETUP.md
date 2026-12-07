@@ -1,6 +1,6 @@
-# PayMongo dues checkout for the defense
+# PayMongo test checkout for the defense
 
-Residents can pay a designated sample due or an eligible facility reservation fee through PayMongo’s hosted test checkout. LifeLedger verifies the provider confirmation before recording the payment.
+Residents can use PayMongo’s hosted test checkout for a designated sample due, facility reservation fees, vehicle sticker fees, delivery and construction gate passes, and paid HOA document requests. LifeLedger verifies the provider confirmation before recording the payment.
 
 ## Connect PayMongo test mode
 
@@ -34,6 +34,18 @@ Apply the `facility_payment_and_cancellation` migration before deploying the upd
 3. Open **Resident services & facilities → Facility reservation approvals** as an administrator. Check the payment reference and review the reservation. Late or mismatched payments appear under **PayMongo facility payments needing review**.
 
 A household can hold one unpaid reservation for the same facility at a time. After cancelling, the household can book that facility again after 30 minutes. Close any open PayMongo checkout before releasing reserved dates or choosing a manual payment method.
+
+## Rehearse other resident fees
+
+Apply the `paymongo_service_fees` migration before deploying the updated checkout function. Use the same PayMongo test API key and webhook that serve dues and facilities.
+
+| Resident screen | When PayMongo appears | After verification |
+| --- | --- | --- |
+| **My Vehicle Applications** | The HOA has approved the application and a sticker fee is due. | The fee shows as verified. The HOA office issues the physical sticker. |
+| **My Gate Passes** | An approved delivery or construction pass has an unpaid invoice and a valid entry window. | The invoice gets a `TEST-DLR-` receipt. The resident can issue the existing gate QR. |
+| **My Document Requests** | A newly filed request has an approved fee and is approved or ready for release. | The fee shows as verified. Staff upload and release the completed PDF through the existing workflow. |
+
+Open **Payment receipts** to see the verified test reference. Close any open checkout before switching to a manual payment method. For a late or mismatched charge, open **HOA Dues → PayMongo service payments needing review** as an administrator. Reconcile it in PayMongo Test Mode and record the reconciliation note in LifeLedger.
 
 To turn off the dues demo, close any outstanding dues checkout and remove `LIFELEDGER_PAYMONGO_TEST_CHARGE_ID`. To disable all test checkouts, close outstanding checkouts and remove the PayMongo test key. Keep the migrations so the records remain available.
 

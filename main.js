@@ -650,7 +650,7 @@ async function vehicles(){
  const root=section('Resident vehicles & HOA stickers',
   'Review resident applications and sticker payments. Confirm the required vehicle and identity documents against the HOA’s policy before releasing this checklist.');
  const [registered,stickers,properties,phases,members,gates]=await Promise.all([
-  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
+  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,payment_reviewed_by,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
   query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
@@ -730,11 +730,16 @@ async function vehicles(){
       await rpc('hoa_revoke_vehicle_sticker',{p_sticker:s.id,p_reason:reason.trim()});await vehicles();notice('Sticker revoked. You may issue a replacement after review.');
    },'danger'));}
    const stickerLabel=!s?'Not issued':s.revoked_at?`Revoked: ${s.serial}`:s.expires_at&&new Date(s.expires_at)<new Date()?`Expired: ${s.serial}`:`Active: ${s.serial}`;
+   const payment=E('div');
+   payment.append(E('span',v.fee_amount?`${peso(v.fee_amount)} · ${v.payment_status}`:'No fee'));
+   if(v.payment_status==='verified'&&!v.payment_reviewed_by&&v.payment_reference?.startsWith('PAYMONGO-TEST:')){
+    payment.append(E('p',v.payment_reference,'muted'));
+   }
    return [
      `${v.plate_number} · ${v.make} ${v.model} (${v.color})\n${address(v)}`,
      ownerMap.get(`${v.resident_id}:${v.property_id}`)||'Resident',
      status(v.status),
-     v.fee_amount?`${peso(v.fee_amount)} · ${v.payment_status}`:'No fee',
+     payment,
      stickerLabel,
      controls
    ];
@@ -877,7 +882,7 @@ async function documents(){
   }
   root.append(card);
  }
- const requests=await query(db.from('hoa_document_requests').select('id,resident_id,type_id,purpose,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
+ const requests=await query(db.from('hoa_document_requests').select('*').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
  const [issued,applicants]=requests.data.length?await Promise.all([
   query(db.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',id).in('request_id',requests.data.map(r=>r.id))),
   query(db.from('hoa_memberships').select('user_id,full_name').eq('subdivision_id',id).eq('role','resident')
@@ -888,6 +893,10 @@ async function documents(){
  for(const r of requests.data){const type=types.data.find(t=>t.id===r.type_id);
   const card=makeCard(type?.name||'Document request',`Applicant: ${applicantNames.get(r.resident_id)||'Resident'} · ${fmt(r.created_at)}`);
   card.append(status(r.status),E('p',r.purpose));if(r.staff_note)card.append(E('p',`Staff note: ${r.staff_note}`,'muted'));
+  if(Number(r.fee_amount)>0){
+   const payment=r.fee_paid_at?' · PayMongo test payment verified · '+r.fee_payment_reference:'';
+   card.append(E('p','Request fee '+money(r.fee_amount)+payment,'muted'));
+  }
   const finalPdf=issued.data.find(f=>f.request_id===r.id);
   if(finalPdf){
    card.append(E('p',`Completed PDF: ${finalPdf.filename} · Uploaded ${fmt(finalPdf.uploaded_at)}${finalPdf.released_at?` · Released ${fmt(finalPdf.released_at)}`:''}`,'muted'));
@@ -1357,6 +1366,27 @@ const money = value => `₱${Number(value || 0).toFixed(2)}`;
 async function billingExtension(){
  const id=selectedId(),root=el('content');
  await renderBillingActivity(communityUI(),root,id);
+ if(isAdmin()){
+  const {data:reviews,error}=await db.rpc('hoa_paymongo_service_reviews',{p_subdivision:id});
+  if(reviews?.length){
+   const names={vehicle:'Vehicle sticker',delivery:'Delivery or construction gate pass',document:'HOA document'};
+   const review=makeCard('PayMongo service payments needing review',
+    'Check the payment in the PayMongo Test Mode dashboard before marking it reconciled.');
+   review.append(table(['Service','Reference','Quoted fee','PayMongo payment ID','Action'],reviews.map(row=>[
+    names[row.service_kind],row.service_reference,money(row.quoted_fee),row.payment_id,
+    action('Mark reconciled',async()=>{
+     const note=prompt('Describe how the test payment was reconciled in PayMongo.');
+     if(note===null)return;
+     await rpc('hoa_resolve_paymongo_service_review',{p_attempt:row.attempt_id,p_note:note});
+     await openTab('payments');
+     notice('Test payment reconciliation recorded.');
+    }),
+   ])));
+   root.append(review);
+  }else if(error&&error.code!=='PGRST202'){
+   root.append(E('p','PayMongo payments needing review could not be loaded.','muted'));
+  }
+ }
  const [charges,fees,properties]=await Promise.all([
   query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(500)),
   query(db.from('hoa_fee_types').select('id,name').eq('subdivision_id',id)),
