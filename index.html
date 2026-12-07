@@ -282,7 +282,42 @@
 </div>
 <!-- Navigation stays mounted so existing module handlers and permissions remain authoritative. -->
 <script defer src="./launcher.js?v=qr-election-20261109"></script>
-<script type="module" src="./main.js?v=community"></script>
+<script>
+async function startLifeLedger() {
+  if (location.protocol === 'file:') {
+    throw new Error('Start the local server, then open http://127.0.0.1:8080/.');
+  }
+  let config;
+  try {
+    config = await import('./config.js');
+  } catch (error) {
+    const response = await fetch('./config.js').catch(() => null);
+    if (!response?.ok) {
+      throw new Error('Could not load config.js. Copy config.example.js to config.js and enter your Supabase project URL and publishable key.', { cause: error });
+    }
+    if (!/javascript|ecmascript/i.test(response.headers.get('content-type') || '')) {
+      throw new Error('The server is sending JavaScript as a different file type. Run py .\\scripts\\serve-local.py and reload this page.', { cause: error });
+    }
+    throw new Error('Check config.js for a JavaScript syntax error, then reload.', { cause: error });
+  }
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = config;
+  if (typeof SUPABASE_URL !== 'string' || !/^https?:\/\//i.test(SUPABASE_URL) ||
+      SUPABASE_URL.includes('YOUR_PROJECT') || typeof SUPABASE_ANON_KEY !== 'string' ||
+      !SUPABASE_ANON_KEY.trim() || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
+    throw new Error('Enter your Supabase project URL and publishable key in config.js, then reload.');
+  }
+  await import('./main.js?v=login-startup');
+}
+startLifeLedger().catch(error => {
+  console.error('LifeLedger startup failed', error);
+  const feedback = document.getElementById('authProviderFeedback');
+  feedback.textContent = error.message || 'LifeLedger could not start. Reload the page and check the browser Console.';
+  feedback.hidden = false;
+  for (const id of ['emailSignIn', 'googleSignIn', 'adminSmsSend']) {
+    document.getElementById(id).disabled = true;
+  }
+});
+</script>
 <script defer src="./operations-home.js?v=qr-election-20261109"></script>
 </body>
 </html>

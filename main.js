@@ -6,8 +6,6 @@ import { renderCommunityResidents } from './community-residents.js';
 import { renderCommunityProperties } from './community-properties.js';
 import { renderWorkOrder, renderElectionCertification } from './staff-operations.js';
 import { operationPhotoPanel } from './operation-media.js';
-import { renderOperationalReports } from './operational-reports.js';
-import { operationsMetrics, renderHoaReportExport } from './hoa-report-export.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { writeListState } from './list-controls.js';
 import { createClient, isAuthSessionMissingError } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
@@ -1628,6 +1626,11 @@ function downloadSummaryCSV(snapshot){
 async function reports(){
  const root=section('Reports & analytics','Server-aggregated HOA metrics, scoped to your selected subdivision. Payment totals reflect recorded charges and verified receipts—not bank balances.');
  const subdivision=selectedId(),ui=communityUI();
+ const [{operationsMetrics,renderHoaReportExport},{renderOperationalReports}]=await Promise.all([
+  import('./hoa-report-export.js?v=report-export'),
+  import('./operational-reports.js?v=report-export')
+ ]);
+ if(currentTab!=='reports'||selectedId()!==subdivision)return;
  renderHoaReportExport(ui,root,{
   subdivision,community:COMMUNITY_NAME,author:current?.full_name||user?.email||'HOA staff',accountId:user?.id||'—',
  });

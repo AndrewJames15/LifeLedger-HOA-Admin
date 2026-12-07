@@ -30,6 +30,16 @@ py -m http.server 8080 --bind 127.0.0.1 --directory .\dist\defense
 
 Open `http://127.0.0.1:8080/`. The local and hosted copies both need network access to Supabase and the pinned browser libraries.
 
+## Run from the repository
+
+Create `config.js` from `config.example.js` and use the Staging Supabase project URL and publishable key. Run the local server from PowerShell.
+
+```powershell
+py .\scripts\serve-local.py
+```
+
+Open `http://127.0.0.1:8080/`. This server uses the correct JavaScript content type on Windows and serves the files from the current checkout.
+
 ## Rehearse the role handoffs
 
 | Role | Show the panel |

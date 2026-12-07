@@ -1,5 +1,5 @@
 import { csvText, downloadFile } from './community-list.js';
-import { collectOperationalReport } from './operational-reports.js';
+import { collectOperationalReport } from './operational-reports.js?v=report-export';
 import { buildHoaReportPdf } from './hoa-report-pdf.js';
 
 const dayFormat=new Intl.DateTimeFormat('en-CA',{
