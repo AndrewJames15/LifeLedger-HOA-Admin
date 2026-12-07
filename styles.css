@@ -2119,6 +2119,119 @@ iframe.community-file-preview { height: min(60vh,500px); }
 .service-ticket-section { margin-block: var(--ll-space-xl) 0; }
 .service-ticket-heading { justify-content: space-between; margin-top: 0; }
 .service-ticket-heading h3 { margin: 0; }
+.ll-office-payment-dialog { max-width: 34rem; }
+.ll-office-payment-dialog h3 { padding-right: 0; }
+.hoa-report-export { margin-block: var(--ll-space-md) var(--ll-space-xl); }
+.hoa-report-export h3 { margin-top: 0; }
+.hoa-report-preview {
+  padding: var(--ll-space-lg);
+  margin-block: var(--ll-space-md);
+  border: 1px solid var(--ll-border);
+  border-radius: var(--ll-radius-lg);
+  background: var(--ll-canvas);
+}
+.hoa-report-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ll-space-md);
+  padding-block-end: var(--ll-space-md);
+  border-bottom: 1px solid var(--ll-border);
+}
+.hoa-report-header .logo { color: #fff; }
+.hoa-report-header h3,.hoa-report-header p { margin: 0; }
+.hoa-report-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  gap: var(--ll-space-md);
+  margin-block: var(--ll-space-lg);
+}
+.hoa-report-meta dt { font-size: var(--ll-type-xs); font-weight: 650; }
+.hoa-report-meta dd { margin: 0; overflow-wrap: anywhere; }
+.hoa-report-preview details { margin-block: var(--ll-space-sm); }
+.hoa-report-table { margin-block: var(--ll-space-sm) var(--ll-space-lg); }
+.hoa-report-table tbody tr:nth-child(odd) { background: var(--ll-pale); }
+.hoa-section-action-row, .hoa-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ll-space-sm);
+}
+.hoa-section-actions { margin-block: var(--ll-space-md); }
+.hoa-section-actions > details[open] { margin-top: var(--ll-space-md); }
+.hoa-section-action-row > button { flex: 1 1 13rem; }
+:is(button.hoa-section-action, #app details > summary) {
+  display: flex;
+  align-items: center;
+  gap: var(--ll-space-sm);
+  min-height: 44px;
+  padding: var(--ll-space-sm) var(--ll-space-md);
+  border: 1px solid var(--ll-border);
+  border-radius: var(--ll-radius-md);
+  background: var(--ll-surface);
+  color: var(--ll-text);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--ll-motion), border-color var(--ll-motion);
+}
+:is(button.hoa-section-action:not(:disabled), #app details > summary):hover {
+  border-color: var(--ll-green);
+  background: var(--ll-canvas);
+}
+:is(button.hoa-section-action:not(:disabled), #app details > summary):active {
+  background: var(--ll-pale);
+}
+button.hoa-section-action[aria-expanded=true], #app details[open] > summary {
+  border-color: var(--ll-green);
+  background: var(--ll-pale);
+}
+:is(button.hoa-section-action, #app details > summary):focus-visible {
+  outline: 3px solid var(--ll-focus);
+  outline-offset: 2px;
+}
+button.hoa-section-action:disabled { cursor: not-allowed; }
+button.hoa-section-action > svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 auto;
+  color: var(--ll-green);
+}
+.hoa-section-action-badge {
+  margin-inline-start: auto;
+  border-radius: var(--ll-radius-pill);
+  padding: 2px 8px;
+  background: var(--ll-pale);
+  color: var(--ll-text);
+  font-size: var(--ll-type-xs);
+  white-space: nowrap;
+}
+#app details > summary { list-style: none; overflow-wrap: anywhere; }
+#app details > summary::-webkit-details-marker { display: none; }
+#app details > summary::before {
+  content: "";
+  width: .8rem;
+  height: .9rem;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--ll-green);
+  border-radius: 2px;
+  background: linear-gradient(var(--ll-green),var(--ll-green)) center 35% / 60% 1px no-repeat,
+    linear-gradient(var(--ll-green),var(--ll-green)) center 65% / 60% 1px no-repeat;
+}
+#app details > summary::after {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+#app details[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  :is(button.hoa-section-action, #app details > summary) { transition: none; }
+}
 .community-legend { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
 .age-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .82rem; font-weight: 650; line-height: 1.5; }
 .age-paid { background: #d1fae5; color: #065f46; }

@@ -31,6 +31,9 @@ const files = [
   'staff-operations.js',
   'operation-media.js',
   'operational-reports.js',
+  'hoa-report-export.js',
+  'hoa-report-pdf.js',
+  'section-actions.js',
   'resident-profile-detail.js',
 ];
 

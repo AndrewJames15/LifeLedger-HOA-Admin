@@ -7,6 +7,7 @@ import { renderCommunityProperties } from './community-properties.js';
 import { renderWorkOrder, renderElectionCertification } from './staff-operations.js';
 import { operationPhotoPanel } from './operation-media.js';
 import { renderOperationalReports } from './operational-reports.js';
+import { operationsMetrics, renderHoaReportExport } from './hoa-report-export.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
 import { writeListState } from './list-controls.js';
 import { createClient, isAuthSessionMissingError } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
@@ -380,7 +381,7 @@ async function init(){
   user=active;
   let memberships=[];
   committeeAssignments=[];current=null;
-  if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status')
+  if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status,full_name')
        .eq('user_id',user.id).eq('status','active').in('role',['admin','secretary']));memberships=result.data;
     // Dedicated Election Committee accounts use existing, verified resident
     // membership rather than a privileged global staff role.
@@ -960,7 +961,8 @@ async function payments(){
     'No new charges. Eligible properties may already have this fee and due date.');
   }catch(err){notice(err.message,true);}finally{save.disabled=false;}
  });card.append(form);root.append(card);
- const claims=await query(db.from('hoa_payment_claims').select('id,charge_id,submitted_by,reference,status,review_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
+ const claims=await query(db.from('hoa_payment_claims').select('id,charge_id,submitted_by,reference,status,review_note,created_at')
+  .eq('subdivision_id',id).is('office_payer_name',null).order('created_at',{ascending:false}).limit(100));
  root.append(E('h3','Payment claims requiring verification'));
  for(const claim of claims.data){const c=makeCard(`Reference: ${claim.reference}`,`Submitted ${fmt(claim.created_at)} · Charge: ${claim.charge_id.slice(0,8)}…`);
   c.append(status(claim.status));if(claim.review_note)c.append(E('p',claim.review_note,'muted'));
@@ -1625,13 +1627,16 @@ function downloadSummaryCSV(snapshot){
 }
 async function reports(){
  const root=section('Reports & analytics','Server-aggregated HOA metrics, scoped to your selected subdivision. Payment totals reflect recorded charges and verified receipts—not bank balances.');
+ const subdivision=selectedId(),ui=communityUI();
+ renderHoaReportExport(ui,root,{
+  subdivision,community:COMMUNITY_NAME,author:current?.full_name||user?.email||'HOA staff',accountId:user?.id||'—',
+ });
  const [data,monthly]=await Promise.all([
-  rpc('hoa_operations_summary',{p_subdivision:selectedId()}),
-  rpc('hoa_monthly_billing_trends',{p_subdivision:selectedId(),p_months:6})
+  rpc('hoa_operations_summary',{p_subdivision:subdivision}),
+  rpc('hoa_monthly_billing_trends',{p_subdivision:subdivision,p_months:6})
  ]);
- const labels={active_residents:'Verified residents',charges_total:'Total charges issued',charges_outstanding:'Unpaid / pending amounts',payments_verified:'Verified receipts',unresolved_tickets:'Open service tickets',pending_bookings:'Pending facility reservations',guard_incidents:'Guard incidents',visitor_entries:'Visitor entries',documents_released:'Released HOA documents',sticker_count:'Active vehicle stickers',paper_tallies_reviewed:'Independently reviewed paper tallies'};
- const moneyKeys=['charges_total','charges_outstanding','payments_verified'];
- const wrap=E('div',null,'stats');for(const [key,label] of Object.entries(labels))wrap.append(statBox(label,moneyKeys.includes(key)?money(data[key]):data[key]??0));root.append(wrap);
+ if(currentTab!=='reports'||selectedId()!==subdivision)return;
+ const wrap=E('div',null,'stats');for(const [label,value] of operationsMetrics(ui,data||{}))wrap.append(statBox(label,value));root.append(wrap);
  root.append(E('h3','Monthly billing trend (last six months)'));
  const trend=E('div',null,'monthly-trend'),maxValue=Math.max(1,...(monthly||[]).flatMap(m=>[Number(m.billed),Number(m.verified)]));
  for(const m of monthly||[]){
@@ -1647,7 +1652,7 @@ async function reports(){
  root.append(trend);
  root.append(action('Download summary CSV',()=>downloadSummaryCSV(data)));
  root.append(E('p','This report is a current snapshot. Monthly reconciliation, accountant review, bank comparisons and official election certification require separate processes.','muted'));
- await renderOperationalReports(communityUI(),root,selectedId());
+ await renderOperationalReports(ui,root,subdivision);
 }
 
 // Account recovery and password changes use Supabase Auth; plaintext passwords are never stored.

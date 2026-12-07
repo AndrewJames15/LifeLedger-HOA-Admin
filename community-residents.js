@@ -1,5 +1,6 @@
 import { communityPage, csvText, downloadFile, words } from './community-list.js';
 import { appendResidentProfile } from './resident-profile-detail.js';
+import { sectionActionGroup } from './section-actions.js';
 
 export function privateEvidence(ui,file,label=file.display_name) {
   const { E,action,db,fmt }=ui;
@@ -66,7 +67,7 @@ function lazyDetails(ui,label,load) {
 
 const statusOptions=[['','All statuses'],['pending','Pending'],['active','Active'],['rejected','Rejected'],['suspended','Suspended']];
 
-function residentHistory(ui,root,id) {
+function residentHistory(ui,id) {
   const {E,field,rpc,table,fmt}=ui;
   const panel=lazyDetails(ui,'Verification history',async body=>{
     const search=field('Search history',{type:'search'});
@@ -105,7 +106,7 @@ function residentHistory(ui,root,id) {
       render:(target,data)=>target.append(table(columns,data.rows.map(values)))
     }).refresh();
   });
-  root.append(panel);
+  return panel;
 }
 
 const requestKinds={verification_evidence:'Verification evidence',resident_profile:'Resident profile correction',property_address:'Property address correction'};
@@ -165,6 +166,16 @@ export function communityRequestCard(ui,row,id,refresh) {
 
 export async function renderCommunityResidents(ui,root,id) {
   const {E,db,query,rpc,field,fmt,makeCard,action,detailPanel,notice,isAdmin}=ui;
+  const requestBadge=E('span',null,'hoa-section-action-badge');
+  requestBadge.hidden=true;
+  async function refreshRequestBadge(){
+    try{
+      const {count}=await query(db.from('hoa_community_requests').select('id',{head:true,count:'exact'})
+        .eq('subdivision_id',id).in('status',['submitted','needs_info']));
+      requestBadge.textContent=count>0?count+' pending':'';
+      requestBadge.hidden=!(count>0);
+    }catch{requestBadge.hidden=true;}
+  }
   const queue=lazyDetails(ui,'Community requests',async target=>{
     const status=field('Request status',{tag:'select',options:[['','All requests'],['submitted','Submitted'],['needs_info','Needs information'],['approved','Approved'],['rejected','Rejected']]});
     const kind=field('Request type',{tag:'select',options:[['','All types'],...Object.entries(requestKinds)]});
@@ -179,7 +190,7 @@ export async function renderCommunityResidents(ui,root,id) {
         return {rows:data,total:count||0};
       },
       render:(out,data)=>out.append(...data.rows.map(row=>{
-        const c=communityRequestCard(ui,row,id,requests.refresh);
+        const c=communityRequestCard(ui,row,id,()=>Promise.all([requests.refresh(),refreshRequestBadge()]));
         c.prepend(E('p',row.hoa_memberships?.full_name||'Resident','muted'));
         return c;
       }))
@@ -187,8 +198,11 @@ export async function renderCommunityResidents(ui,root,id) {
     target.firstElementChild?.classList.contains('muted')&&target.firstElementChild.remove();
     await requests.refresh();
   });
-  root.append(queue);
-  residentHistory(ui,root,id);
+  root.append(sectionActionGroup(E,[
+    {label:'Community Requests',icon:'file',panel:queue,badge:requestBadge},
+    {label:'Verification History',icon:'check',panel:residentHistory(ui,id)},
+  ]));
+  refreshRequestBadge();
   const search=field('Search residents',{type:'search',placeholder:'Name, email, phone, or property'});
   const status=field('Resident status',{tag:'select',options:statusOptions});
   const sort=field('Sort residents',{tag:'select',options:[['','Newest application'],['oldest','Oldest application'],['name','Resident name'],['status','Status'],['property','Property']]});

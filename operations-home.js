@@ -49,11 +49,15 @@
   function safeText(value,max=170){return String(value??'').slice(0,max);}
   const icon=name=>window.LLIcon?.(name)||e('span','', '•');
   const routeAvailable=id=>window.LLNavigation?.allowed?.().includes(id);
+  function updateLink(button){
+    button.disabled=!routeAvailable(button.dataset.homeRoute);
+    button.title=button.disabled?'Module unavailable for this role':'';
+  }
   function link(route,label,className='ll-link',text){
     const button=e('button',className,text||label);button.type='button';
-    button.disabled=!routeAvailable(route);
-    if(!button.disabled)button.addEventListener('click',()=>window.LLNavigation.open(route));
-    else button.title='Module unavailable for this role';
+    button.dataset.homeRoute=route;
+    button.addEventListener('click',()=>{if(routeAvailable(route))window.LLNavigation.open(route);});
+    updateLink(button);
     return button;
   }
   let api=null,root=null,contextKey='',generation=0,calendarSerial=0,chartSerial=0,alertsSerial=0;
@@ -112,7 +116,9 @@
           <h2>Operations overview</h2>
           <p class="muted">Current activity, upcoming dates and tasks that need attention.</p>
         </div>
-        <button id="llRefresh" type="button" class="secondary">↻ Refresh</button>
+        <div id="llOverviewActions" class="hoa-home-actions">
+          <button id="llRefresh" type="button" class="secondary">↻ Refresh</button>
+        </div>
       </div>
       <div class="ll-kpi-grid" id="llKpis"></div>
       <div class="ll-ops-main-grid">
@@ -141,6 +147,9 @@
         on this browser, not across devices.
       </p>`;
     slot.replaceChildren(root);
+    const exportReport=link('reports','Export Report','hoa-section-action');
+    exportReport.prepend(icon('file'));
+    $('llOverviewActions').append(exportReport);
 
     const kpis=$('llKpis');
     for(const def of [
@@ -923,7 +932,9 @@
     if(truncated)box.append(e('small','ll-inline-warning','Partial data: first 300 tickets.'));
   }
   function sync(){
-    if(!root||!window.LLHomeAPI)return;
+    if(!root)return;
+    root.querySelectorAll('[data-home-route]').forEach(updateLink);
+    if(!window.LLHomeAPI)return;
     const ctx=current(),bell=$('llNotifyBell');
     if(bell)bell.hidden=!ctx;
     if(!ctx)return;
