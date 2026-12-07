@@ -1,4 +1,34 @@
 import * as config from './config.js';
+import { GOOGLE_MAPS_URL_MAX, coordinatesMapsUrl, googleMapsLink, readGoogleMapsUrl } from './google-maps.js';
+
+export function propertyLocation(ui, location, save) {
+  const { E, action, field } = ui;
+  const root = E('div', null, 'community-location');
+  const view = E('div');
+  const fallback = coordinatesMapsUrl(location?.latitude, location?.longitude);
+  function show(url) {
+    const link = googleMapsLink(E, url) || googleMapsLink(E, fallback);
+    view.replaceChildren(link || E('p', 'No map location has been saved.', 'muted'));
+  }
+  show(location?.google_maps_url);
+  root.append(view);
+  if (save) {
+    const { wrap, input } = field('Google Maps link', {
+      type: 'url', maxLength: GOOGLE_MAPS_URL_MAX, placeholder: 'https://maps.app.goo.gl/…',
+    });
+    input.value = location?.google_maps_url || '';
+    const controls = E('div', null, 'actions');
+    controls.append(action('Save location', async () => {
+      if (!input.reportValidity()) return;
+      const url = readGoogleMapsUrl(input.value);
+      await save(url);
+      show(url);
+      ui.notice('Property location saved.');
+    }, 'outline'));
+    root.append(wrap, E('p', 'In Google Maps, choose Share and copy the link.', 'muted'), controls);
+  }
+  return root;
+}
 
 let loading;
 function googleMaps() {

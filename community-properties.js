@@ -261,8 +261,10 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
     root.append(propertyPanel(ui,'Owners and household',target=>householdPanel(ui,target,id,p)));
     root.append(propertyPanel(ui,'Photos and location',async target=>{
       const location=await loadSettings(ui,id,p.id);
-      const {propertyMapInputs}=await import('./community-property-map.js');
-      const map=propertyMapInputs(ui,location,{readOnly:!canEdit});
+      const {propertyLocation}=await import('./community-property-map.js');
+      const map=propertyLocation(ui,location,canEdit?url=>rpc('hoa_save_property_maps_url',{
+        p_property:p.id,p_url:url,
+      }):null);
       const panel=propertyPhotoPanel({
         E,action,db,rpc,notice,openApprovedImage:ui.openApprovedImage,isAdmin:isAdmin(),
         listPhotos:()=>rpc('hoa_list_property_photos',{p_subdivision_id:id,p_property_id:p.id}),
@@ -271,11 +273,7 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
           p_property:p.id,p_cover:cover,p_order:order,p_expected:expected
         })
       },id,p);
-      target.replaceChildren(panel,map.root);
-      if(canEdit)target.append(action('Save property pin',async()=>{
-        await rpc('hoa_save_community_property_location',{p_property:p.id,...map.values()});
-        notice('Property location saved.');
-      },'outline'));
+      target.replaceChildren(panel,map);
     }));
     root.append(propertyPanel(ui,'Documents and payments',async target=>{
       const proofs=await query(db.from('hoa_private_attachments').select('object_path,display_name,uploaded_at')

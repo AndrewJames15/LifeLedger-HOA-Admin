@@ -39,16 +39,16 @@ export function appendResidentProfile(ui, target, scope, resident) {
       const [occupancy, settings, affiliations] = await Promise.all([
         query(db.from('hoa_property_occupancy').select('occupancy_status,updated_at')
           .eq('subdivision_id',scope).eq('property_id',resident.property_id)),
-        query(db.from('hoa_community_property_settings').select('latitude,longitude,google_place_id')
+        query(db.from('hoa_community_property_settings').select('latitude,longitude,google_maps_url')
           .eq('subdivision_id',scope).eq('property_id',resident.property_id)),
         ui.rpc('hoa_list_tenant_affiliations',{p_subdivision:scope}),
       ]);
       const record=occupancy.data[0];
-      const { propertyMapInputs }=await import('./community-property-map.js');
+      const { propertyLocation }=await import('./community-property-map.js');
       propertyContent.replaceChildren(ui.detailPanel('Linked property',[
         ['Address',resident.property_label],['Occupancy',words(record?.occupancy_status)||'Unverified'],
         ['Occupancy updated',ui.fmt(record?.updated_at)]
-      ]),propertyMapInputs(ui,settings.data[0]||null,{readOnly:true}).root,
+      ]),propertyLocation(ui,settings.data[0]),
       E('h4','Owner and tenant affiliations'),
       table(['Owner','Tenant','Status','Lease start','Lease end'],
         (affiliations||[]).filter(item=>item.property_id===resident.property_id)

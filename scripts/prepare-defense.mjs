@@ -27,6 +27,7 @@ const files = [
   'community-residents.js',
   'community-properties.js',
   'community-property-map.js',
+  'google-maps.js',
   'staff-operations.js',
   'operation-media.js',
   'operational-reports.js',

@@ -1,3 +1,5 @@
+import { GOOGLE_MAPS_URL_MAX, googleMapsLink, readGoogleMapsUrl } from './google-maps.js';
+
 const RATE_TYPES = [['daily', 'Daily'], ['hourly', 'Hourly'], ['event', 'Per Event']];
 const RATE_UNIT = { daily: 'day', hourly: 'hour', event: 'event' };
 const PHOTO_BUCKET = 'hoa-facility-gallery';
@@ -5,7 +7,7 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIDE = 1440;
 const MAX_PHOTOS = 12;
 
-export const FACILITY_CATALOG_FIELDS = 'id,name,description,short_description,booking_fee,rate_type,reservation_fee_percent,capacity,operating_hours,location,amenities,rules,contact,active,cover_photo_id';
+export const FACILITY_CATALOG_FIELDS = 'id,name,description,short_description,booking_fee,rate_type,reservation_fee_percent,capacity,operating_hours,location,google_maps_url,amenities,rules,contact,active,cover_photo_id';
 
 export function facilityRateLabel(facility, money) {
   return money(facility.booking_fee) + ' per ' + (RATE_UNIT[facility.rate_type] || 'day');
@@ -160,6 +162,7 @@ function facilityEditor(ui, subdivisionId, facility, saved) {
   add('capacity', 'Maximum Guests', { type: 'number', min: 1, max: 2147483647, step: 1 });
   add('operating_hours', 'Operating Hours', { maxLength: 300 });
   add('location', 'Location Within the Subdivision', { maxLength: 300 });
+  add('google_maps_url', 'Google Maps link', { type: 'url', maxLength: GOOGLE_MAPS_URL_MAX, placeholder: 'https://maps.app.goo.gl/…' });
   add('contact', 'Facility or HOA Office Contact', { maxLength: 300 });
   add('amenities', 'Amenities Included', { tag: 'textarea', maxLength: 2000, placeholder: 'Enter one amenity per line' });
   add('rules', 'Rules and Guidelines', { tag: 'textarea', maxLength: 4000 });
@@ -178,6 +181,7 @@ function facilityEditor(ui, subdivisionId, facility, saved) {
         p_facility: facility?.id ?? null,
         p_values: {
           ...values,
+          google_maps_url: readGoogleMapsUrl(values.google_maps_url),
           booking_fee: Number(values.booking_fee),
           reservation_fee_percent: Number(values.reservation_fee_percent),
           capacity: values.capacity ? Number(values.capacity) : null,
@@ -208,6 +212,12 @@ export function renderFacilityCatalog(ui, { subdivisionId, facilities, isAdmin, 
     card.classList.add('facility-admin-card');
     card.append(status(facility.active ? 'Published' : 'Hidden'));
     if (facility.short_description || facility.description) card.append(E('p', facility.short_description || facility.description));
+    const map = googleMapsLink(E, facility.google_maps_url) || googleMapsLink(E, facility.location);
+    if (map) {
+      const location = E('div', null, 'actions');
+      location.append(map);
+      card.append(location);
+    }
     if (isAdmin) {
       const edit = E('details');
       edit.append(E('summary', 'Edit Facility'), facilityEditor(ui, subdivisionId, facility, saved));
