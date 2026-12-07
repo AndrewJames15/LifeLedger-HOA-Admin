@@ -202,8 +202,11 @@
     });
     const layout=e('div','ll-calendar-layout');
     layout.innerHTML=`
-      <div><div class="ll-cal-weekdays" id="llWeekdays"></div>
-        <div class="ll-cal-grid" id="llCalendarGrid"></div>
+      <div class="ll-calendar-month">
+        <div class="ll-calendar-scroll" role="group" tabindex="0" aria-label="Calendar dates">
+          <div class="ll-cal-weekdays" id="llWeekdays"></div>
+          <div class="ll-cal-grid" id="llCalendarGrid"></div>
+        </div>
         <div class="ll-cal-legend">
           <span><i class="ll-dot ll-dot-booking-approved"></i>Approved booking</span>
           <span><i class="ll-dot ll-dot-booking-pending"></i>Pending booking</span>
@@ -517,6 +520,8 @@
     const grid=$('llCalendarGrid');
     if(!grid)return;
     if(!selectedDay.startsWith(month))selectedDay=monthStart(month);
+    const focusedDay=grid.contains(document.activeElement)?document.activeElement.dataset.date:null;
+    let focusTarget;
     grid.replaceChildren();
     const [y,m]=month.split('-').map(Number);
     const offset=new Date(Date.UTC(y,m-1,1)).getUTCDay();
@@ -530,6 +535,9 @@
         (date===selectedDay?' ll-date-selected':''));
       b.type='button';b.setAttribute('aria-label',
         `${date}; ${d.length} activities`);
+      b.dataset.date=date;
+      b.setAttribute('aria-pressed',String(date===selectedDay));
+      if(date===localDate())b.setAttribute('aria-current','date');
       b.append(e('span','ll-day-number',day));
       const markers=e('span','ll-day-markers');
       for(const type of [...new Set(d.map(a=>a.type))].slice(0,4)){
@@ -546,7 +554,9 @@
       b.append(markers);
       b.addEventListener('click',()=>{selectedDay=date;drawCalendar();});
       grid.append(b);
+      if(date===focusedDay)focusTarget=b;
     }
+    focusTarget?.focus({preventScroll:true});
     if(!selectedDay.startsWith(month))selectedDay=monthStart(month);
     $('llSelectedDay').textContent=readable(dateUTC(selectedDay),{weekday:'long',month:'short',day:'numeric'});
     const dayBox=$('llDayItems');dayBox.replaceChildren();

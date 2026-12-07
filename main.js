@@ -147,6 +147,7 @@ function detailPanel(summary,rows){const details=E('details');details.append(E('
 function statBox(label,value){const s=E('div',null,'stat');s.append(E('strong',value),E('span',label));return s;}
 function status(name){return E('span',name,'status '+String(name).toLowerCase());}
 function table(headers,rows){const box=E('div',null,'table-wrap'),t=E('table'),head=E('thead'),tr=E('tr');
+ box.tabIndex=0;box.setAttribute('role','group');box.setAttribute('aria-label',headers.slice(0,2).join(' and ')+' table');
  for(const h of headers){const th=E('th',h);th.scope='col';tr.append(th);}head.append(tr);t.append(head);
  const body=E('tbody');for(const row of rows){const r=E('tr');for(const content of row){const cell=E('td');
    if(content instanceof Node)cell.append(content);else cell.textContent=String(content??'—');r.append(cell);}body.append(r);}

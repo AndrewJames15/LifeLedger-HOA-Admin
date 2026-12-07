@@ -18,9 +18,10 @@
     }
   })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=component-spacing">
+  <link rel="stylesheet" href="./styles.css?v=ui-refinement">
 </head>
 <body>
+<a href="#main-content" class="ll-skip-link">Skip to main content</a>
 <header>
   <div class="header-inner">
     <div class="brand">
@@ -45,9 +46,9 @@
     </div>
   </div>
 </header>
-<main>
-  <section class="panel login-panel">
-    <h1>Verify an HOA document</h1>
+<main id="main-content" tabindex="-1">
+  <section class="panel login-panel auth-panel" aria-labelledby="verifyHeading">
+    <h1 id="verifyHeading">Verify an HOA document</h1>
     <p class="muted">Enter the authenticity code printed on an HOA-issued document, or scan its verification QR. This checks only the current code status; it does not establish the holder's identity.</p>
     <form id="verifyForm">
       <label>Verification reference code
