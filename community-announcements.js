@@ -26,11 +26,37 @@ export async function renderCommunityAnnouncements(ui,root,id) {
   const search=field('Search announcements',{type:'search'}), state=field('Status',{tag:'select',options:[['','All statuses'],...stateOptions(states)]});
   const category=field('Category',{tag:'select',options:[['','All categories'],...stateOptions(categories)]});
   const sort=field('Sort',{tag:'select',options:[['newest','Latest publication'],['oldest','Oldest publication'],['expiry','Earliest expiry']]});
-  const bulk=action('Archive selected',archiveSelected,'outline');
   const selected=new Set();
-  const refreshSelection=()=>{bulk.disabled=!selected.size;};
+  const choices=new Map();
+  let archiving=false;
+  const bulkBar=E('div',null,'card actions community-announcement-bulk');
+  bulkBar.setAttribute('role','group');
+  bulkBar.setAttribute('aria-label','Announcement bulk actions');
+  const count=E('strong');
+  count.setAttribute('role','status');
+  const bulk=action('Archive selected',archiveSelected,'danger');
+  const clear=action('Clear selection',clearSelection,'outline');
+  const bulkActions=E('div',null,'actions');
+  bulkActions.append(clear,bulk);
+  bulkBar.append(count,bulkActions);
+  function refreshSelection(){
+    bulkBar.hidden=selected.size===0;
+    count.textContent=selected.size+' selected';
+    bulk.disabled=clear.disabled=archiving;
+    for(const [key,{button,card}] of choices){
+      const pressed=selected.has(key);
+      button.setAttribute('aria-pressed',String(pressed));
+      button.textContent=pressed?'Selected':'Select';
+      button.disabled=archiving;
+      card.classList.toggle('community-announcement-selected',pressed);
+    }
+  }
+  function clearSelection(){
+    selected.clear();
+    refreshSelection();
+  }
   refreshSelection();
-  root.append(editArea,E('h3','Announcement history'),bulk);
+  root.append(editArea,E('h3','Announcement history'),bulkBar);
 
   async function manage(actionName,row,fields={}) {
     return rpc('hoa_manage_community_announcement',{
@@ -39,12 +65,21 @@ export async function renderCommunityAnnouncements(ui,root,id) {
   }
 
   async function archiveSelected() {
+    const ids=[...selected];
+    if(!ids.length||archiving)return;
     const reason=window.prompt('Why are you archiving the selected announcements? Enter at least 10 characters.');
     if(!reason?.trim())return;
-    if(!window.confirm('Archive '+selected.size+' selected announcement(s)?'))return;
-    await rpc('hoa_archive_community_announcements',{p_subdivision:id,p_ids:[...selected],p_reason:reason.trim()});
-    await list.refresh();
-    notice('Selected announcements archived.');
+    if(!window.confirm('Archive '+ids.length+' selected announcement(s)?'))return;
+    archiving=true;
+    refreshSelection();
+    try{
+      await rpc('hoa_archive_community_announcements',{p_subdivision:id,p_ids:ids,p_reason:reason.trim()});
+      await list.refresh();
+      notice('Selected announcements archived.');
+    }finally{
+      archiving=false;
+      refreshSelection();
+    }
   }
 
   function compose(row) {
@@ -134,13 +169,15 @@ export async function renderCommunityAnnouncements(ui,root,id) {
   const list=communityPage(ui,root,{
     filters:[search,state,category,sort],noun:'announcements',
     load:page=>{
-      selected.clear();refreshSelection();
+      clearSelection();
       return rpc('hoa_community_announcements',{
         p_subdivision:id,p_state:state.input.value||null,p_category:category.input.value||null,
         p_search:search.input.value.trim()||null,p_order:sort.input.value,p_page:page
       });
     },
     render:(target,data)=>{
+      choices.clear();
+      selected.clear();
       for(const row of data.rows){
         const card=makeCard(row.title,phaseName(row.phase_id)+' · '+words(row.category)+' · '+words(row.priority)+' priority');
         const stateLine=E('p',words(row.state)+(row.pinned?' · Pinned':''),'community-status');
@@ -149,12 +186,15 @@ export async function renderCommunityAnnouncements(ui,root,id) {
           +(row.expires_at?' · Expires '+manilaInput(row.expires_at).replace('T',' ')+' Manila':''),'muted');
         const controls=E('div',null,'actions');
         if(row.state!=='archived'){
-          const checkbox=field('Select '+row.title,{type:'checkbox'});
-          checkbox.input.addEventListener('change',()=>{
-            if(checkbox.input.checked)selected.add(row.id);else selected.delete(row.id);
+          const button=E('button','Select','outline community-announcement-select');
+          button.type='button';
+          button.setAttribute('aria-label','Select '+row.title);
+          button.addEventListener('click',()=>{
+            if(selected.has(row.id))selected.delete(row.id);else selected.add(row.id);
             refreshSelection();
           });
-          controls.append(checkbox.wrap,action('Edit',()=>compose(row),'outline'),action('Archive',()=>reasoned(row,'archive'),'danger'));
+          choices.set(row.id,{button,card});
+          controls.append(button,action('Edit',()=>compose(row),'outline'),action('Archive',()=>reasoned(row,'archive'),'danger'));
         }else controls.append(action('Restore',()=>reasoned(row,'restore'),'outline'));
         controls.append(action('Duplicate as draft',async()=>{await manage('duplicate',row);state.input.value='draft';state.input.dispatchEvent(new Event('change'));notice('Draft copy created.');},'outline'));
         if(row.state!=='draft')controls.append(action('Extend expiry',()=>showExtension(card,row),'outline'));
@@ -164,6 +204,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
         card.append(stateLine,date,body,controls,operationPhotoPanel(ui,id,'announcement_media',row.id,'Announcement photos',row.state!=='archived'));
         target.append(card);
       }
+      refreshSelection();
     }
   });
   compose(null);

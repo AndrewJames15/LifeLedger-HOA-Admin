@@ -8,7 +8,7 @@ const ageLabel=new Map(ages);
 
 export async function renderCommunityCharges(ui,root,id,phases) {
   const { E,field,rpc,table,money }=ui;
-  const search=field('Search by property or fee',{type:'search'});
+  const search=field('Search dues',{type:'search',maxLength:120,placeholder:'Name, email, phone, property, or fee'});
   const age=field('Overdue severity',{tag:'select',options:[['','All statuses'],...ages]});
   const phase=field('Phase',{tag:'select',options:[['','All phases'],...phases.map(p=>[p.id,p.name])]});
   const legend=E('div',null,'community-legend');
@@ -36,6 +36,49 @@ export async function renderCommunityCharges(ui,root,id,phases) {
         ];
       })));
     }
+  });
+  await list.refresh();
+}
+
+export async function renderBillingActivity(ui,root,id) {
+  const {E,field,rpc,table,fmt,money,action}=ui;
+  const search=field('Search receipts and adjustments',{
+    type:'search',maxLength:120,placeholder:'Resident, property, fee, or reference',
+  });
+  const kind=field('Record type',{tag:'select',options:[
+    ['','All records'],['receipt','Verified receipts'],['adjustment','Billing adjustments'],
+  ]});
+  const from=field('Recorded from',{type:'date'});
+  const through=field('Recorded through',{type:'date'});
+  const sort=field('Sort activity',{tag:'select',options:[
+    ['newest','Newest first'],['oldest','Oldest first'],['highest','Highest amount'],
+    ['lowest','Lowest amount'],['resident','Resident name'],
+  ]});
+  root.append(E('h3','Verified receipts & billing adjustments'));
+  const list=communityPage(ui,root,{
+    filters:[search,kind,from,through,sort],noun:'billing records',
+    load:page=>rpc('hoa_billing_activity_page',{
+      p_subdivision:id,p_search:search.input.value.trim()||null,p_kind:kind.input.value||null,
+      p_from:from.input.value||null,p_through:through.input.value||null,p_order:sort.input.value,p_page:page,
+    }),
+    render:(target,data)=>target.append(table(['Record','Resident','Unit','Fee','Payment or adjustment','Recorded','Actions'],
+      data.rows.map(row=>{
+        const receipt=row.kind==='receipt';
+        const record=E('div',null,'community-status-stack');
+        record.append(E('strong',receipt?'Verified receipt':'Billing adjustment'));
+        if(row.receipt_number)record.append(E('span',row.receipt_number,'muted'));
+        const details=E('div',null,'community-status-stack');
+        if(receipt){
+          details.append(E('strong',money(row.amount)),E('span',row.payment_method||'Payment method not recorded','muted'));
+          if(row.payment_reference)details.append(E('span','Reference '+row.payment_reference));
+          if(row.paid_at)details.append(E('span','Paid '+fmt(row.paid_at),'muted'));
+        }else{
+          details.append(E('strong',money(row.old_amount)+' → '+money(row.amount)),E('span',row.reason,'muted'));
+        }
+        return [record,row.resident_name||'Name not recorded',
+          [row.phase,'Block '+row.block+', Lot '+row.lot].filter(Boolean).join(' · '),row.fee,details,fmt(row.recorded_at),
+          receipt&&row.receipt_number?action('Download PDF',()=>downloadCommunityReceipt(ui,row.id),'outline'):'—'];
+      })))
   });
   await list.refresh();
 }

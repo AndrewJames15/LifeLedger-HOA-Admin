@@ -2099,6 +2099,26 @@ iframe.community-file-preview { height: min(60vh,500px); }
 .community-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .community-status { font-weight: 600; }
 .community-status-stack { display: grid; gap: 4px; justify-items: start; }
+.community-announcement-bulk {
+  position: sticky;
+  top: var(--ll-space-sm);
+  z-index: 2;
+  justify-content: space-between;
+  background: var(--ll-surface);
+  box-shadow: var(--ll-shadow);
+}
+.community-announcement-bulk > .actions { margin: 0; }
+.community-announcement-select { border-radius: var(--ll-radius-pill); }
+.community-announcement-select[aria-pressed=true],
+[data-appearance=dark] .community-announcement-select[aria-pressed=true] {
+  color: var(--ll-green);
+  background: var(--ll-pale);
+  border-color: var(--ll-green);
+}
+.community-announcement-selected { border-color: var(--ll-green); }
+.service-ticket-section { margin-block: var(--ll-space-xl) 0; }
+.service-ticket-heading { justify-content: space-between; margin-top: 0; }
+.service-ticket-heading h3 { margin: 0; }
 .community-legend { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
 .age-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .82rem; font-weight: 650; line-height: 1.5; }
 .age-paid { background: #d1fae5; color: #065f46; }

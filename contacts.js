@@ -28,16 +28,33 @@ const button=(label,handler,className='secondary')=>{
 const query=(promise)=>promise.then(({data,error})=>{if(error)throw error;return data||[];});
 
 export async function renderContacts({db,subdivisionId,role}){
-  const root=document.getElementById('content');
-  root.replaceChildren(make('h2','Important contacts'),make('p','Publish emergency and subdivision service numbers for residents. Resident apps refresh automatically when this list changes.','muted'));
+  const root=make('div');
+  document.getElementById('content').replaceChildren(make('h2','Important contacts'),
+    make('p','Publish emergency and subdivision service numbers for residents. Resident apps refresh automatically when this list changes.','muted'),root);
   if(role!=='admin'){
     root.append(make('p','Only an administrator can add, edit, delete, or reorder contacts.','muted'));
     root.append(make('p','Contact records remain visible to authorized resident and guard apps.','muted'));
     return;
   }
 
-  const reload=()=>renderContacts({db,subdivisionId,role});
-  const contacts=await query(db.from('hoa_contacts').select('id,name,category,phone_number,sort_order,active').eq('subdivision_id',subdivisionId).order('sort_order',{ascending:true}).order('name',{ascending:true}));
+  const reload=()=>root.isConnected?renderContacts({db,subdivisionId,role}):undefined;
+  const loading=make('p','Loading contacts…','muted');
+  loading.setAttribute('role','status');
+  root.append(loading);
+  let contacts;
+  try{
+    contacts=await query(db.from('hoa_contacts').select('id,name,category,phone_number,sort_order,active')
+      .eq('subdivision_id',subdivisionId).order('sort_order',{ascending:true}).order('name',{ascending:true}));
+  }catch(error){
+    const state=make('div',null,'card');
+    const message=make('p',error?.message||'Try loading the contact list again.','muted');
+    message.setAttribute('role','alert');
+    state.append(make('h3','Contacts could not be loaded'),message,button('Retry',reload,'outline'));
+    root.replaceChildren(state);
+    return;
+  }
+  loading.remove();
+  if(!root.isConnected)return;
 
   const addCard=make('div',null,'card');
   addCard.append(make('div','Add a contact','card-title'),make('p','Use a direct phone number that residents can call from the mobile app.','muted'));

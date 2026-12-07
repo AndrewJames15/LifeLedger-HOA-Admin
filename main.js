@@ -1,7 +1,7 @@
 import { renderUploadPanel, supportingUploadGroups, vehicleUploadGroups, vehicleUploadPrefix } from './resident-uploads.js';
 import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } from './facility-catalog.js';
 import { renderCommunityAnnouncements } from './community-announcements.js';
-import { renderCommunityCharges, renderCommunityReceipts } from './community-billing.js';
+import { renderBillingActivity, renderCommunityCharges, renderCommunityReceipts } from './community-billing.js';
 import { renderCommunityResidents } from './community-residents.js';
 import { renderCommunityProperties } from './community-properties.js';
 import { renderWorkOrder, renderElectionCertification } from './staff-operations.js';
@@ -932,7 +932,7 @@ async function payments(){
  if(isAdmin()){
   const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field('Fee type',{required:true,maxLength:120});
   const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
-  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await payments();notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
+  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await openTab('payments');notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
  }
  const card=makeCard('Issue dues','Bills active, registered properties marked Occupied. A property receives one charge per fee type and due date.');
  const phasesWithAll=phases.data.map(({id,name})=>[id,name]);
@@ -1355,16 +1355,13 @@ const money = value => `₱${Number(value || 0).toFixed(2)}`;
 
 async function billingExtension(){
  const id=selectedId(),root=el('content');
- root.append(E('h3','Verified receipts & billing adjustments'));
- const [receipts,adjustments,charges,fees,properties]=await Promise.all([
-  query(db.from('hoa_payment_receipts').select('receipt_number,property_id,amount,issued_at,verified_by').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(100)),
-  query(db.from('hoa_charge_adjustments').select('charge_id,old_amount,new_amount,reason,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(40)),
+ await renderBillingActivity(communityUI(),root,id);
+ const [charges,fees,properties]=await Promise.all([
   query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(500)),
   query(db.from('hoa_fee_types').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).limit(2000))
  ]);
  const propName=(p)=>{const a=properties.data.find(x=>x.id===p);return a?`Block ${a.block}, Lot ${a.lot}`:'Property';};
- root.append(table(['Receipt #','Property','Verified amount','Issued'],receipts.data.map(r=>[r.receipt_number,propName(r.property_id),money(r.amount),fmt(r.issued_at)])));
  const statements=makeCard('Household balance summary','Amounts are charged and verified independently of any external payment gateway. Print or save the summary for reconciliation.');
  const grouped=new Map();for(const c of charges.data){const row=grouped.get(c.property_id)||{due:0,paid:0,count:0};row.count++;row[c.status==='paid'?'paid':'due']+=Number(c.amount);grouped.set(c.property_id,row);}
  statements.append(table(['Property','Outstanding / pending','Paid','Charges'],[...grouped].map(([p,x])=>[propName(p),money(x.due),money(x.paid),String(x.count)])));
@@ -1381,8 +1378,6 @@ async function billingExtension(){
    await rpc('hoa_adjust_unpaid_charge',{p_charge:charge.input.value,p_amount:Number(amount.input.value),p_reason:why.input.value});await openTab('payments');notice('Billing adjustment recorded.');
   }catch(e){notice(e.message,true);}finally{submit.disabled=false;}});root.append(card);
  }
- root.append(E('h3','Recent adjustment audit'));
- root.append(table(['Charge','Before','After','Reason','When'],adjustments.data.map(a=>[a.charge_id.slice(0,8),money(a.old_amount),money(a.new_amount),a.reason,fmt(a.created_at)])));
 }
 
 const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,daily_rental_rate,rate_type,rental_total,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
@@ -1444,7 +1439,18 @@ async function hoaServiceAndFacilities(){
  const members=residentIds.length?await query(db.from('hoa_memberships').select('user_id,property_id,full_name')
   .eq('subdivision_id',id).eq('role','resident').in('user_id',residentIds)):{data:[]};
  const memberNames=new Map(members.data.map(member=>[member.user_id+'/'+member.property_id,member.full_name]));
- root.append(E('h3','Maintenance & complaint tickets'),action('Refresh Requests',()=>openTab('services'),'outline'));
+ const ticketSection=E('section',null,'card service-ticket-section');
+ const ticketHeading=E('h3','Maintenance & complaint tickets');
+ ticketHeading.id='serviceTicketsHeading';
+ ticketSection.setAttribute('aria-labelledby',ticketHeading.id);
+ const ticketHeader=E('div',null,'actions service-ticket-heading');
+ const refreshTickets=async()=>{
+  await openTab('services');
+  el('serviceTicketsHeading')?.scrollIntoView({block:'start'});
+ };
+ ticketHeader.append(ticketHeading,action('Refresh tickets',refreshTickets,'outline'));
+ const ticketList=E('div');
+ ticketSection.append(ticketHeader,ticketList);
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
   c.append(status(t.status),E('p',`Priority: ${t.priority}`));if(t.staff_note)c.append(E('p',t.staff_note,'muted'));
   c.append(residentUploadPanel('Request Photos and Files','hoa-private',async()=>
@@ -1460,19 +1466,19 @@ async function hoaServiceAndFacilities(){
     const random=crypto.randomUUID();const path=`service/${id}/${user.id}/${t.id}/${random}.${ext}`;
     const {error:uploadError}=await db.storage.from('hoa-private').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
     const {error:metaError}=await db.from('hoa_private_attachments').insert({subdivision_id:id,uploader_id:user.id,kind:'service',reference_id:t.id,object_path:path,display_name:file.name.slice(0,200)});
-    if(metaError)throw metaError;await openTab('services');notice('Private staff evidence added.');
+    if(metaError)throw metaError;await refreshTickets();notice('Private staff evidence added.');
    }));
   }
   const workOrder=ordersByTicket.get(t.id);
-  c.append(renderWorkOrder(communityUI(),t,workOrder,staffAccounts.data,user.id,()=>openTab('services')));
+  c.append(renderWorkOrder(communityUI(),t,workOrder,staffAccounts.data,user.id,refreshTickets));
   if(t.status!=='closed'&&!workOrder)c.append(action('Update ticket',async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
    const priority=prompt('Priority: low, normal, high or urgent',t.priority);if(priority===null)return;
    const note=prompt('Review note (5+ characters)');if(note===null)return;
-   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await openTab('services');notice('Ticket updated.');
-  }));root.append(c);
+   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await refreshTickets();notice('Ticket updated.');
+  }));ticketList.append(c);
  }
- if(!tickets.data.length)root.append(E('p','No maintenance or complaint tickets.','muted'));
+ if(!tickets.data.length)ticketList.append(E('p','No maintenance or complaint tickets.','muted'));
  root.append(renderFacilityCatalog({E,action,field,rpc,query,db,notice,makeCard,money,status},{
   subdivisionId:id, facilities:facilities.data, isAdmin:isAdmin(),
   saved:async message=>{await openTab('services');notice(message);},
@@ -1519,7 +1525,7 @@ async function hoaServiceAndFacilities(){
   }else if(b.status==='pending')acts.append(E('p','An administrator verifies paid reservations.','muted'));
   return [applicant,reservation,payment,result,acts];
  })));
-
+ root.append(ticketSection);
 }
 
 async function guardAdminExtension(){
