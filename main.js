@@ -1511,9 +1511,10 @@ async function hoaServiceAndFacilities(){
   }
   const result=E('div');result.append(status(b.status));if(b.review_note)result.append(E('p',b.review_note,'muted'));
   const acts=actions(),feeRequired=Number(b.reservation_fee)>0;
+  const verifyPayment=feeRequired&&!b.payment_verified_at;
   if(b.status==='pending'&&(!feeRequired||isAdmin())){
-   acts.append(action(feeRequired?'Verify payment and approve':'Approve',async()=>{
-    if(feeRequired&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
+   acts.append(action(verifyPayment?'Verify payment and approve':'Approve',async()=>{
+    if(verifyPayment&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
     const note=prompt('Approval note');if(note===null)return;
     await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'approved',p_note:note,p_payment_verified:feeRequired});
     await openTab('services');notice('Reservation approved.');
@@ -1526,6 +1527,19 @@ async function hoaServiceAndFacilities(){
   }else if(b.status==='pending')acts.append(E('p','An administrator verifies paid reservations.','muted'));
   return [applicant,reservation,payment,result,acts];
  })));
+ if(isAdmin()){
+  const {data:gatewayReviews,error}=await db.rpc('hoa_facility_paymongo_reviews',{p_subdivision:id});
+  if(gatewayReviews?.length){
+   const reviewCard=makeCard('PayMongo facility payments needing review',
+    'Look up each payment in the PayMongo Test Mode dashboard and reconcile it with the reservation reference.');
+   reviewCard.append(table(['Reservation','PayMongo payment ID','Expected fee','Payment time'],gatewayReviews.map(row=>[
+    row.reservation_reference,row.payment_id,money(row.expected_fee),row.paid_at?fmt(row.paid_at):'Unavailable',
+   ])));
+   root.append(reviewCard);
+  }else if(error&&error.code!=='PGRST202'){
+   root.append(E('p','PayMongo facility payments needing review could not be loaded.','muted'));
+  }
+ }
  root.append(ticketSection);
 }
 

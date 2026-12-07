@@ -1,6 +1,6 @@
 # PayMongo dues checkout for the defense
 
-Residents can pay a designated sample due through PayMongo's hosted checkout. LifeLedger checks the provider's payment confirmation, records the dues payment in the existing ledger, and issues a numbered test receipt. The app continues to support manual proof submission for other dues.
+Residents can pay a designated sample due or an eligible facility reservation fee through PayMongo’s hosted test checkout. LifeLedger verifies the provider confirmation before recording the payment.
 
 ## Connect PayMongo test mode
 
@@ -25,7 +25,17 @@ The Android app uses its regular Supabase public key. Keep the PayMongo credenti
 
 The payment service uses a verified webhook and a server-to-server status check. A repeat callback resolves to the first recorded receipt. A payment that differs from the stored dues amount or status is marked for review in the staging audit history.
 
-To turn off the demo, close any outstanding test checkout and remove `LIFELEDGER_PAYMONGO_TEST_CHARGE_ID`. Keep the migration applied after using the feature so the ledger retains its receipts and checkout history.
+## Rehearse a facility reservation
+
+Apply the `facility_payment_and_cancellation` migration before deploying the updated `hoa-paymongo-checkout` function and installing the matching Android update. Facility checkout uses the same test key and webhook as dues.
+
+1. Sign in as an active resident in Staging. Open **HOA → Facility bookings**, choose a fee-bearing facility and dates, then tap **Continue to payment**. Choose **PayMongo (test)** under **Payment method** and open checkout.
+2. Complete the test payment, then return to the app and use **Check payment status** if checkout is still open. Look for the verified payment reference under **My Reservations** and the fee entry in **Payment receipts**.
+3. Open **Resident services & facilities → Facility reservation approvals** as an administrator. Check the payment reference and review the reservation. Late or mismatched payments appear under **PayMongo facility payments needing review**.
+
+A household can hold one unpaid reservation for the same facility at a time. After cancelling, the household can book that facility again after 30 minutes. Close any open PayMongo checkout before releasing reserved dates or choosing a manual payment method.
+
+To turn off the dues demo, close any outstanding dues checkout and remove `LIFELEDGER_PAYMONGO_TEST_CHARGE_ID`. To disable all test checkouts, close outstanding checkouts and remove the PayMongo test key. Keep the migrations so the records remain available.
 
 The integration accepts test credentials on Life Ledger Staging. Live collections require a separate merchant and reconciliation setup with the HOA.
 

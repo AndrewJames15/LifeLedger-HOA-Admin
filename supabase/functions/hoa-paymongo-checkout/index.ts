@@ -18,7 +18,9 @@ type Attempt = {
   state: string;
   checkout_id: string | null;
   created_at: string;
+  facility_booking_id: string | null;
 };
+type Target = { column: 'charge_id' | 'facility_booking_id'; id: string };
 
 class RequestError extends Error {
   constructor(public status: number, message: string) {
@@ -45,10 +47,11 @@ async function rpc(db: Db, name: string, args: Record<string, unknown>) {
   return data;
 }
 
-async function lastAttempt(db: Db, charge: string, user: string): Promise<Attempt | null> {
-  const { data, error } = await db.from(attempts).select('id,amount_minor,state,checkout_id,created_at')
-    .eq('charge_id', charge).eq('resident_id', user).in('state', stages)
-    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+async function lastAttempt(db: Db, target: Target, user: string): Promise<Attempt | null> {
+  const { data, error } = await db.from(attempts)
+    .select('id,amount_minor,state,checkout_id,created_at,facility_booking_id')
+    .eq(target.column, target.id).eq('resident_id', user).in('state', stages)
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -61,13 +64,18 @@ async function close(db: Db, attempt: Attempt) {
 
 async function synchronize(db: Db, attempt: Attempt, session: Checkout) {
   if (session.id !== attempt.checkout_id || session.attributes.reference_number !== 'LL-' + attempt.id) {
-    throw new Error('Checkout does not match the recorded dues');
+    throw new Error('Checkout does not match the recorded payment');
   }
   const paid = confirmedPayment(session);
-  if (paid) return rpc(db, 'hoa_paymongo_record_payment', {
-    p_checkout_id: session.id, p_payment_id: paid.id, p_amount_minor: paid.amount,
-    p_currency: paid.currency, p_paid_at: paid.paidAt,
-  });
+  if (paid) {
+    const procedure = attempt.facility_booking_id
+      ? 'hoa_paymongo_record_facility_payment'
+      : 'hoa_paymongo_record_payment';
+    return rpc(db, procedure, {
+      p_checkout_id: session.id, p_payment_id: paid.id, p_amount_minor: paid.amount,
+      p_currency: paid.currency, p_paid_at: paid.paidAt,
+    });
+  }
   return session.attributes.status === 'expired' ? close(db, attempt) : 'open';
 }
 
@@ -82,7 +90,8 @@ async function onWebhook(db: Db, key: string, secret: string, signature: string,
   if (event.data?.type !== 'checkout_session' || typeof id !== 'string' || !checkoutIdPattern.test(id)) {
     throw new RequestError(400, 'Invalid checkout event');
   }
-  const { data: attempt, error } = await db.from(attempts).select('id,checkout_id,state').eq('checkout_id', id).maybeSingle();
+  const { data: attempt, error } = await db.from(attempts)
+    .select('id,checkout_id,state,facility_booking_id').eq('checkout_id', id).maybeSingle();
   if (error) throw error;
   if (attempt && !['paid', 'review'].includes(attempt.state)) {
     const state = await synchronize(db, attempt, await readCheckout(key, id));
@@ -91,13 +100,18 @@ async function onWebhook(db: Db, key: string, secret: string, signature: string,
   return json({ received: true });
 }
 
-async function start(db: Db, key: string, charge: string, user: string) {
+async function start(db: Db, key: string, target: Target, user: string) {
+  const isFacility = target.column === 'facility_booking_id';
   let result;
   try {
-    result = await rpc(db, 'hoa_paymongo_reserve_checkout', { p_charge: charge, p_resident: user });
+    result = isFacility
+      ? await rpc(db, 'hoa_paymongo_reserve_facility_checkout', { p_booking: target.id, p_resident: user })
+      : await rpc(db, 'hoa_paymongo_reserve_checkout', { p_charge: target.id, p_resident: user });
   } catch (error) {
     if ((error as { code?: string })?.code === 'P0001') {
-      throw new RequestError(409, 'This due already has a payment in progress or is unavailable for checkout.');
+      throw new RequestError(409, isFacility
+        ? 'The reservation fee is unavailable for checkout. Check the payment status or the hold expiry.'
+        : 'This due already has a payment in progress or is unavailable for checkout.');
     }
     throw error;
   }
@@ -110,7 +124,10 @@ async function start(db: Db, key: string, charge: string, user: string) {
   }
 
   try {
-    const session = await createCheckout(key, attempt.id, Number(attempt.amount_minor), returnUrl);
+    const session = isFacility
+      ? await createCheckout(key, attempt.id, Number(attempt.amount_minor),
+        returnUrl + '&facility=1', 'Facility reservation fee (test)')
+      : await createCheckout(key, attempt.id, Number(attempt.amount_minor), returnUrl);
     const url = hostedUrl(session);
     if (session.attributes.reference_number !== 'LL-' + attempt.id) {
       throw new Error('PayMongo did not retain the checkout reference');
@@ -148,10 +165,42 @@ async function checkOrCancel(db: Db, key: string, attempt: Attempt, cancel: bool
   return next;
 }
 
+async function facilityCheckout(client: Db, db: Db, key: string, bookingId: string, resident: string, action: string) {
+  if (typeof bookingId !== 'string' || !uuid.test(bookingId)) {
+    throw new RequestError(400, 'Choose a valid reservation.');
+  }
+  const { data: booking, error } = await client.from('hoa_facility_bookings')
+    .select('id,subdivision_id,property_id,reservation_fee,hold_expires_at,status')
+    .eq('id', bookingId).eq('resident_id', resident).maybeSingle();
+  if (error) throw error;
+  const membership = booking ? await client.from('hoa_memberships').select('id')
+    .eq('user_id', resident).eq('subdivision_id', booking.subdivision_id).eq('property_id', booking.property_id)
+    .eq('role', 'resident').eq('status', 'active').limit(1).maybeSingle() : null;
+  if (membership?.error) throw membership.error;
+  if (!booking || !membership?.data) {
+    return action === 'options' ? json({ enabled: false }) : json({ error: 'This reservation is unavailable.' }, 404);
+  }
+
+  const target: Target = { column: 'facility_booking_id', id: booking.id };
+  const eligible = booking.status === 'awaiting_payment' && Number(booking.reservation_fee) >= 1
+    && Date.parse(booking.hold_expires_at) > Date.now();
+  if (action === 'start') {
+    if (!eligible) throw new RequestError(409, 'This reservation hold is unavailable. Check the payment status.');
+    return start(db, key, target, resident);
+  }
+  const attempt = await lastAttempt(db, target, resident);
+  if (action === 'options') {
+    return json({ enabled: eligible || Boolean(attempt), state: attempt?.state ?? 'unavailable' });
+  }
+  return json({ state: attempt ? await checkOrCancel(db, key, attempt, action === 'cancel') : 'unavailable' });
+}
+
 Deno.serve(async req => {
   try {
-    if (req.method === 'GET' && new URL(req.url).searchParams.get('return') === '1') {
-      return new Response('Return to LifeLedger. Open Charges & dues and tap Check payment status.', {
+    const query = new URL(req.url).searchParams;
+    if (req.method === 'GET' && query.get('return') === '1') {
+      const screen = query.get('facility') === '1' ? 'My Reservations' : 'Charges & dues';
+      return new Response('Return to LifeLedger. Open ' + screen + ' and check the payment status.', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
       });
     }
@@ -185,6 +234,13 @@ Deno.serve(async req => {
     if (!['options', 'start', 'check', 'cancel'].includes(body.action)) {
       return json({ error: 'Unsupported payment action' }, 400);
     }
+    if (body.booking_id != null) {
+      if (!configured) {
+        return body.action === 'options' ? json({ enabled: false }) : json({ error: 'Checkout is disabled' }, 503);
+      }
+      const db = createClient(url, serviceKey, { auth: sessionOptions });
+      return await facilityCheckout(client, db, key, body.booking_id, user.id, body.action);
+    }
     if (!configured || !uuid.test(demoCharge)) {
       return body.action === 'options' ? json({ enabled: false }) : json({ error: 'Checkout is disabled' }, 503);
     }
@@ -203,8 +259,9 @@ Deno.serve(async req => {
     }
 
     const db = createClient(url, serviceKey, { auth: sessionOptions });
-    if (body.action === 'start') return await start(db, key, bill.id, user.id);
-    const attempt = await lastAttempt(db, bill.id, user.id);
+    const target: Target = { column: 'charge_id', id: bill.id };
+    if (body.action === 'start') return await start(db, key, target, user.id);
+    const attempt = await lastAttempt(db, target, user.id);
     if (body.action === 'options') {
       return json({ enabled: true, charge_id: bill.id, state: attempt?.state ?? 'unavailable' });
     }
