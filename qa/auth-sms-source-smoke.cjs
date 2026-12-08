@@ -21,6 +21,8 @@ for (const contract of [
 
 assert.match(main, /normalizeAdminSmsPhone/);
 assert.match(main, /normalizeSecurityPhone/);
+assert.ok(main.includes(String.raw`const INTERNATIONAL_PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;`));
+assert.ok(main.includes(String.raw`const SMS_CODE_PATTERN = /^\d{6}$/;`));
 assert.match(main, /shouldCreateUser:false/);
 assert.match(main, /phone_change/);
 

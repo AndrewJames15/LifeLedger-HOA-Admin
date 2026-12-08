@@ -179,7 +179,7 @@
     </div>
     <section class="ll-catalog" id="llGroupPage" hidden>
       <div class="ll-module-head">
-        <div><span class="ll-eyebrow">MODULE WORKSPACE</span>
+        <div>
           <h2 id="llGroupTitle"></h2>
           <p id="llGroupDesc" class="muted"></p>
         </div>
@@ -245,8 +245,10 @@
     if(returnFocus)searchToggle.focus();
   }
   function updateToggle(){
-    const expanded=isMobile()?drawerOpen:
+    const mobile=isMobile();
+    const expanded=mobile?drawerOpen:
       document.documentElement.dataset.llSidebar!=='collapsed';
+    sidebar.inert=mobile&&!drawerOpen;
     toggle.setAttribute('aria-expanded',String(expanded));
     toggle.title=expanded?'Collapse or close navigation':'Expand or open navigation';
   }

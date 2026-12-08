@@ -1,14 +1,21 @@
 import { renderUploadPanel, supportingUploadGroups, vehicleUploadGroups, vehicleUploadPrefix } from './resident-uploads.js';
 import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } from './facility-catalog.js';
-import { propertyPhotoPanel } from './property-photos.js';
+import { renderCommunityAnnouncements } from './community-announcements.js';
+import { renderBillingActivity, renderCommunityCharges, renderCommunityReceipts } from './community-billing.js';
+import { renderCommunityResidents } from './community-residents.js';
+import { renderCommunityProperties } from './community-properties.js';
+import { renderWorkOrder, renderElectionCertification } from './staff-operations.js';
+import { operationPhotoPanel } from './operation-media.js';
 import { renderDeliveryAdmin, renderDeliveryInvoiceLedger } from './delivery-passes.js?v=resident-uploads';
-import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { writeListState } from './list-controls.js';
+import { createClient, isAuthSessionMissingError } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 // Never use the Supabase service_role key in this website.
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const COMMUNITY_NAME = 'North Fields Executive Village';
 const COMMUNITY_REGISTRY_NAME = 'Northfields Executive Village';
+const INTERNATIONAL_PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
+const SMS_CODE_PATTERN = /^\d{6}$/;
 const el = id => document.getElementById(id);
 const E = (tag, text='', className='') => {
   const e = document.createElement(tag);
@@ -140,6 +147,7 @@ function detailPanel(summary,rows){const details=E('details');details.append(E('
 function statBox(label,value){const s=E('div',null,'stat');s.append(E('strong',value),E('span',label));return s;}
 function status(name){return E('span',name,'status '+String(name).toLowerCase());}
 function table(headers,rows){const box=E('div',null,'table-wrap'),t=E('table'),head=E('thead'),tr=E('tr');
+ box.tabIndex=0;box.setAttribute('role','group');box.setAttribute('aria-label',headers.slice(0,2).join(' and ')+' table');
  for(const h of headers){const th=E('th',h);th.scope='col';tr.append(th);}head.append(tr);t.append(head);
  const body=E('tbody');for(const row of rows){const r=E('tr');for(const content of row){const cell=E('td');
    if(content instanceof Node)cell.append(content);else cell.textContent=String(content??'—');r.append(cell);}body.append(r);}
@@ -250,7 +258,14 @@ async function prepareMfaGate(){
 }
 async function startMfaSetup(){
   mfaFeedback();
-  const {data,error}=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'LifeLedger HOA website'});
+  const friendlyName='LifeLedger HOA website';
+  let enrollment=await db.auth.mfa.enroll({factorType:'totp',friendlyName});
+  if(enrollment.error?.code==='mfa_factor_name_conflict'){
+    // An unfinished enrollment may still have the default name in Supabase.
+    const suffix=crypto.getRandomValues(new Uint32Array(2)).join('-');
+    enrollment=await db.auth.mfa.enroll({factorType:'totp',friendlyName:`${friendlyName} ${suffix}`});
+  }
+  const {data,error}=enrollment;
   if(error)throw error;
   enrollingFactor=data.id;
   // Supabase returns a data:image SVG URL for its generated QR code.
@@ -347,7 +362,12 @@ window.LLHomeAPI=Object.freeze({
     .eq('subdivision_id',selectedId()).eq('status','pending')),
  deliveryInside:()=>llCount(db.from('hoa_delivery_trips').select('id',{head:true,count:'exact'})
     .eq('subdivision_id',selectedId()).is('exited_at',null)),
- announcements:(limit=4)=>llRead(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',selectedId()).order('published_at',{ascending:false}).limit(limit)),
+ announcements:(limit=4)=>{
+  const now=new Date().toISOString();
+  return llRead(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',selectedId())
+    .eq('status','published').is('archived_at',null).lte('published_at',now)
+    .or('expires_at.is.null,expires_at.gt.'+now).order('published_at',{ascending:false}).limit(limit));
+ },
  audit:(limit=8)=>{
   if(!isAdmin())return Promise.resolve({rows:[],count:0});
   return llRead(db.from('hoa_audit_log').select('id,action,occurred_at').eq('subdivision_id',selectedId()).order('occurred_at',{ascending:false}).limit(limit));
@@ -355,10 +375,12 @@ window.LLHomeAPI=Object.freeze({
 });
 
 async function init(){
-  const {data:{user:active},error}=await db.auth.getUser();if(error)throw error;user=active;
+  const {data:{user:active},error}=await db.auth.getUser();
+  if(error && !isAuthSessionMissingError(error))throw error;
+  user=active;
   let memberships=[];
   committeeAssignments=[];current=null;
-  if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status')
+  if(user){const result=await query(db.from('hoa_memberships').select('id,subdivision_id,role,status,full_name')
        .eq('user_id',user.id).eq('status','active').in('role',['admin','secretary']));memberships=result.data;
     // Dedicated Election Committee accounts use existing, verified resident
     // membership rather than a privileged global staff role.
@@ -532,118 +554,14 @@ async function auditTrail(){
   render();
 }
 
-async function residents(){
- const id=selectedId(),canReview=isAdmin()||current?.role==='secretary';
- const [people,props,phases]=await Promise.all([
-  query(db.from('hoa_memberships').select('id,user_id,full_name,phone,status,property_id,created_at,reviewed_at,verification_note').eq('subdivision_id',id).eq('role','resident').order('created_at',{ascending:false})),
-  query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at').eq('subdivision_id',id)),
-  query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id))
- ]);
- const locations=new Map(props.data.map(p=>[p.id,(phases.data.find(f=>f.id===p.phase_id)?.name||'No phase')+' · Block '+p.block+', Lot '+p.lot]));
- const propertyMap=new Map(props.data.map(p=>[p.id,p]));
- const root=section('Resident verification','Review applications, maintain verification history, and control resident access without changing ownership or property records.');
- const allEvidence=await query(db.from('hoa_private_attachments').select('id,object_path,display_name,uploaded_at,reference_id').eq('kind','residency').eq('subdivision_id',id).order('uploaded_at',{ascending:false}).limit(1000));
- let history=[],revocations=[];
- if(canReview){
-  try{history=(await query(db.from('hoa_resident_verification_history').select('membership_id,previous_status,new_status,previous_verification_note,new_verification_note,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(2000))).data;}catch(err){console.warn('Resident verification history unavailable:',err);}
-  try{revocations=(await query(db.from('hoa_resident_verification_revocations').select('membership_id,reason,previous_status,revoked_by,revoked_at').eq('subdivision_id',id).order('revoked_at',{ascending:false}).limit(1000))).data;}catch(err){console.warn('Resident revocation history unavailable:',err);}
- }
- const historyMap=new Map();
- for(const entry of history){const rows=historyMap.get(entry.membership_id)||[];rows.push(entry);historyMap.set(entry.membership_id,rows);}
- const revocationMap=new Map(revocations.map(r=>[r.membership_id,r]));
-
- const listDefaults={q:'',status:'all',sort:'created_at',direction:'desc'};
- const listState=readListState({key:'residents',defaults:listDefaults});
- const profilePhotoCache=new Map();
- let summaryNode=createResultsSummary({shown:people.data.length,total:people.data.length,label:'residents'});
- const listSlot=E('div');
- let renderResidents=async()=>{};
- const toolbar=createListToolbar({
-  initial:listState,
-  search:{key:'q',label:'Search residents',placeholder:'Search name, phone or property'},
-  filters:[{key:'status',label:'Status',options:[['all','All statuses'],['pending','Pending'],['active','Active'],['rejected','Rejected'],['suspended','Suspended']]}],
-  sorts:[{key:'sort',label:'Sort by',options:[['created_at','Applied date'],['name','Name'],['status','Status'],['property','Property']]}],
-  directions:{key:'direction',label:'Direction',options:[['desc','Newest first'],['asc','Oldest first']]},
-  onChange:next=>{Object.assign(listState,next);writeListState({key:'residents',state:listState});renderResidents().catch(err=>notice(err.message||'Could not render residents.',true));}
- });
- root.append(toolbar.root,summaryNode,listSlot);
- const resetList=()=>{
-  Object.assign(listState,listDefaults);
-  toolbar.setState(listDefaults);
-  writeListState({key:'residents',state:listState});
-  renderResidents().catch(err=>notice(err.message||'Could not render residents.',true));
- };
- const getResidentValue=(resident,key)=>{
-  if(key==='name')return resident.full_name||'Unnamed applicant';
-  if(key==='status')return resident.status;
-  if(key==='property')return locations.get(resident.property_id)||'Property not found';
-  return resident.created_at;
- };
- renderResidents=async()=>{
-  const searched=filterListRows(people.data,{
-   query:listState.q,
-   fields:[resident=>resident.full_name,resident=>resident.phone,resident=>resident.status,resident=>locations.get(resident.property_id),resident=>resident.verification_note]
-  });
-  const scoped=searched.filter(resident=>listState.status==='all'||resident.status===listState.status);
-  const visible=sortListRows(scoped,{key:listState.sort,direction:listState.direction,getValue:getResidentValue});
-  const nextSummary=createResultsSummary({shown:visible.length,total:people.data.length,label:'residents'});
-  summaryNode.replaceWith(nextSummary);
-  summaryNode=nextSummary;
-  listSlot.replaceChildren();
-  if(!visible.length){
-   listSlot.append(createEmptyState({message:'No residents match the current search or filters.',actionLabel:'Clear filters',onAction:resetList}));
-   return;
-  }
- for(const r of visible){
-  const property=propertyMap.get(r.property_id),card=makeCard(r.full_name||'Unnamed applicant',locations.get(r.property_id)||'Property not found');
-  card.append(E('div','Status: '+r.status+' · Phone: '+(r.phone||'not supplied')+' · Applied '+fmt(r.created_at),'muted'));
-  if(r.reviewed_at)card.append(E('p','Last reviewed '+fmt(r.reviewed_at)+'.','muted'));
-  if(r.verification_note)card.append(E('p','Verification note: '+r.verification_note,'muted'));
-  card.append(detailPanel('Resident details',[
-   ['Full name',r.full_name||'Unnamed applicant'],['Phone',r.phone||'Not supplied'],['Status',r.status],['Property',locations.get(r.property_id)||'Property not found'],['Applied',fmt(r.created_at)],['Last reviewed',fmt(r.reviewed_at)]
-  ]));
-  if(property?.archived_at)card.append(E('p','The linked property is archived. Active verification cannot be granted until the property is restored.','warning'));
-  const evidence=allEvidence.data.filter(f=>f.reference_id===r.id);
-  if(evidence.length){const files=actions();for(const f of evidence)files.append(action('View evidence: '+f.display_name,()=>openPrivateFile(f.object_path),'outline'));card.append(files);}
-  else if(r.status==='pending')card.append(E('p','No residency evidence uploaded yet. Independently verify before approval.','warning'));
-  if(canReview){
-   let profilePhotos=profilePhotoCache.get(r.id);
-   if(!profilePhotos){
-    try{profilePhotos=await rpc('hoa_list_resident_profile_photos',{p_subdivision_id:id,p_membership_id:r.id});profilePhotoCache.set(r.id,profilePhotos);}
-    catch(err){console.warn('Resident secure image list unavailable:',err);}
-   }
-   if(profilePhotos)await renderSecurePhotoReview(card,profilePhotos,{admin:isAdmin()});
-  }
-  if(canReview){
-   const review=async(target,method)=>{
-    if(target==='active'&&!confirm('Have you independently confirmed this resident belongs to the selected active property?'))return;
-    const note=prompt(target==='active'?'Record the proof of residency verified (do not enter ID numbers):':'Enter the reason for this status change:');
-    if(note===null)return;
-    if(note.trim().length<10){notice('A meaningful reason or verification note of at least 10 characters is required.',true);return;}
-    const args=method==='hoa_review_resident'?{p_membership:r.id,p_status:target,p_verification_note:note.trim()}:{p_membership:r.id,p_reason:note.trim()};
-    await rpc(method,args);
-    await residents();notice('Resident status changed to '+target+'.');
-   };
-   const controls=actions();
-   if(r.status==='pending'){controls.append(action('Approve',()=>review('active','hoa_review_resident')));controls.append(action('Reject',()=>review('rejected','hoa_review_resident'),'danger'));}
-   if(r.status==='rejected')controls.append(action('Reconsider',()=>review('pending','hoa_reconsider_resident')));
-   if(r.status==='active'&&isAdmin())controls.append(action('Suspend verification',()=>review('suspended','hoa_revoke_resident_verification'),'danger'));
-   if(r.status==='suspended'&&isAdmin())controls.append(action('Reactivate verification',()=>review('active','hoa_reactivate_resident')));
-   if(controls.childElementCount)card.append(controls);
-  }
-  const entries=historyMap.get(r.id)||[],revocation=revocationMap.get(r.id);
-  if(entries.length||revocation){
-   const details=E('details');details.append(E('summary','Verification history ('+(entries.length+(revocation?1:0))+')'));
-   const rows=entries.map(h=>[h.previous_status+' → '+h.new_status,h.reason||h.new_verification_note||'—',fmt(h.created_at),h.actor_id||'—']);
-   if(revocation)rows.push(['revocation',revocation.reason,fmt(revocation.revoked_at),revocation.revoked_by||'—']);
-   details.append(table(['Change','Reason / note','When','Actor'],rows));card.append(details);
-  }
-  listSlot.append(card);
- }
- };
- await renderResidents();
+function communityUI(){
+ return {E,db,rpc,query,action,field,fmt,table,detailPanel,notice,makeCard,money,isAdmin,openTab,
+  openApprovedImage,renderSecurePhotoReview};
 }
-
+async function residents(){
+ const id=selectedId(),root=section('Resident verification','Review applications, keep decisions and evidence together, and process resident corrections.');
+ await renderCommunityResidents(communityUI(),root,id);
+}
 async function staff(){
  const id=selectedId();const root=section('Staff & security guards',`Manage staff for ${COMMUNITY_NAME}. New staff claim their invitation with their confirmed email.`);
  if(isAdmin()){
@@ -697,107 +615,7 @@ async function properties(){
    catch(err){notice(err.message,true);}finally{save.disabled=false;}
   });propertyCard.append(propForm);root.append(propertyCard);
  }
- let list;
- try{list=await query(db.from('hoa_properties').select('id,phase_id,block,lot,archived_at,lifecycle_revision').eq('subdivision_id',id).order('block').limit(500));}
- catch(err){console.warn('Property lifecycle columns unavailable:',err);list=await query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).order('block').limit(500));}
- root.append(E('h3',`Properties (${list.data.length} shown)`));
- let occupancy=[];
- try{occupancy=(await query(db.from('hoa_property_occupancy').select('property_id,occupancy_status,updated_at,reason').eq('subdivision_id',id))).data;}
- catch(err){console.warn('Property occupancy data unavailable:',err);}
- const occupancyMap=new Map(occupancy.map(o=>[o.property_id,o]));
- let history=[];
- if(isAdmin()){
-  try{history=(await query(db.from('hoa_property_lifecycle_history').select('property_id,revision,action,reason,actor_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(1000))).data;}
-  catch(err){console.warn('Property lifecycle history unavailable:',err);}
- }
- const historyMap=new Map();
- for(const entry of history){const rows=historyMap.get(entry.property_id)||[];rows.push(entry);historyMap.set(entry.property_id,rows);}
- const lifecycleAction=async(property,actionName)=>{
-  const verb=actionName==='archive'?'Archive':'Restore';
-  const reason=window.prompt(`${verb} Block ${property.block}, Lot ${property.lot}. Enter a reason of at least 10 characters.`,'');
-  if(reason===null)return;
-  if(reason.trim().length<10){notice('Provide a reason of at least 10 characters.',true);return;}
-  const expected=Number.isInteger(property.lifecycle_revision)?property.lifecycle_revision:1;
-  if(!confirm(`${verb} this property? The action is audited and preserves the property history.`))return;
-  await rpc('hoa_change_property_lifecycle',{p_property:property.id,p_action:actionName,p_expected_revision:expected,p_reason:reason.trim()});
-  await properties();notice(`Property ${actionName==='archive'?'archived':'restored'}.`);
- };
- const propertyPhaseName=property=>phases.data.find(f=>f.id===property.phase_id)?.name||'Unassigned';
- const listDefaults={q:'',lifecycle:'all',sort:'block',direction:'asc'};
- const listState=readListState({key:'properties',defaults:listDefaults});
- const toolbar=createListToolbar({
-  initial:listState,
-  search:{key:'q',label:'Search properties',placeholder:'Search block, lot or phase'},
-  filters:[{key:'lifecycle',label:'Lifecycle',options:[['all','All lifecycle states'],['active','Active'],['archived','Archived']]}],
-  sorts:[{key:'sort',label:'Sort by',options:[['block','Block'],['lot','Lot'],['lifecycle','Lifecycle'],['occupancy','Occupancy']]}],
-  directions:{key:'direction',label:'Direction',options:[['asc','Ascending'],['desc','Descending']]},
-  onChange:next=>{Object.assign(listState,next);writeListState({key:'properties',state:listState});renderList();}
- });
- let summaryNode=createResultsSummary({shown:list.data.length,total:list.data.length,label:'properties'});
- const tableSlot=E('div');
- root.append(toolbar.root,summaryNode,tableSlot);
- const resetList=()=>{
-  Object.assign(listState,listDefaults);
-  toolbar.setState(listDefaults);
-  writeListState({key:'properties',state:listState});
-  renderList();
- };
- const getPropertyValue=(property,key)=>{
-  const occupancyStatus=occupancyMap.get(property.id)?.occupancy_status||'unverified';
-  if(key==='block')return property.block;
-  if(key==='lot')return property.lot;
-  if(key==='lifecycle')return property.archived_at?'archived':'active';
-  if(key==='occupancy')return occupancyStatus;
-  return propertyPhaseName(property);
- };
- const renderList=()=>{
-  const searched=filterListRows(list.data,{
-   query:listState.q,
-   fields:[propertyPhaseName,property=>property.block,property=>property.lot,property=>property.archived_at?'archived':'active',property=>occupancyMap.get(property.id)?.occupancy_status||'unverified']
-  });
-  const scoped=searched.filter(property=>listState.lifecycle==='all'||getPropertyValue(property,'lifecycle')===listState.lifecycle);
-  const visible=sortListRows(scoped,{key:listState.sort,direction:listState.direction,getValue:getPropertyValue});
-  const nextSummary=createResultsSummary({shown:visible.length,total:list.data.length,label:'properties'});
-  summaryNode.replaceWith(nextSummary);
-  summaryNode=nextSummary;
-  if(!visible.length){
-   tableSlot.replaceChildren(createEmptyState({message:'No properties match the current search or filters.',actionLabel:'Clear filters',onAction:resetList}));
-   return;
-  }
-  tableSlot.replaceChildren(table(['Phase','Block','Lot','Lifecycle','Occupancy','Actions'],visible.map(p=>{
-   const o=occupancyMap.get(p.id),controls=actions(),archived=Boolean(p.archived_at);
-   controls.append(detailPanel('Property details',[
-    ['Phase',propertyPhaseName(p)],['Block',p.block],['Lot',p.lot],['Lifecycle',archived?'Archived':'Active'],['Archived at',fmt(p.archived_at)],['Occupancy',o?.occupancy_status||'Unverified'],['Occupancy updated',fmt(o?.updated_at)]
-   ]));
-   controls.append(status(archived?'archived':'active'));
-   if(isAdmin())controls.append(action(archived?'Restore':'Archive',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'secondary':'danger'));
-   if(isAdmin()){
-    const details=E('details');details.append(E('summary','Change occupancy status'));
-    const form=E('form',null,'form-grid');
-    const occStatus=field('Occupancy status',{tag:'select',options:[['unverified','Unverified'],['occupied','Occupied'],['vacant','Vacant']]});
-    const reasonField=field('Reason (10+ characters)',{tag:'textarea',required:true,maxLength:2000});
-    const saveOccupancy=E('button','Save occupancy');saveOccupancy.type='submit';occStatus.input.value=o?.occupancy_status||'unverified';
-    form.append(occStatus.wrap,reasonField.wrap,saveOccupancy);
-    form.addEventListener('submit',async ev=>{
-     ev.preventDefault();if(!form.reportValidity())return;
-     if(reasonField.input.value.trim().length<10)return notice('Provide a reason of at least 10 characters.',true);
-     if(!confirm(`Save ${occStatus.input.value} occupancy for Block ${p.block}, Lot ${p.lot}? The change is audited.`))return;
-     saveOccupancy.disabled=true;
-     try{await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occStatus.input.value,p_expected_updated_at:o?.updated_at||null,p_reason:reasonField.input.value.trim()});await properties();notice('Occupancy status saved.');}
-     catch(err){notice(err.message||'Could not save occupancy status.',true);}finally{saveOccupancy.disabled=false;}
-    });
-    details.append(form);controls.append(details);
-   }
-   const rows=historyMap.get(p.id)||[];
-   if(rows.length){const details=E('details');details.append(E('summary',`History (${rows.length})`));details.append(table(['Action','Reason','When','Actor'],rows.map(h=>[h.action,h.reason,fmt(h.created_at),h.actor_id||'—'])));controls.append(details);}
-   if(isAdmin()||current?.role==='secretary')controls.append(propertyPhotoPanel({
-    E,action,db,rpc,notice,openApprovedImage,isAdmin:isAdmin(),
-    listPhotos:()=>rpc('hoa_list_property_photos',{p_subdivision_id:id,p_property_id:p.id}),
-   },id,p));
-   return [propertyPhaseName(p),p.block,p.lot,archived?`Archived ${fmt(p.archived_at)}`:'Active',o?.occupancy_status||'Unverified',controls];
-  })));
- };
- renderList();
+ await renderCommunityProperties(communityUI(),root,id,phases.data,properties);
 }
 async function trucks(){
  const id=selectedId(),root=section('Permanent truck QR credentials','Each registered truck has one QR credential valid indefinitely, unless revoked or replaced by the admin. Guards must verify the physical truck.');
@@ -832,7 +650,7 @@ async function vehicles(){
  const root=section('Resident vehicles & HOA stickers',
   'Review resident applications and sticker payments. Confirm the required vehicle and identity documents against the HOA’s policy before releasing this checklist.');
  const [registered,stickers,properties,phases,members,gates]=await Promise.all([
-  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
+  query(db.from('hoa_vehicles').select('id,subdivision_id,property_id,resident_id,plate_number,vehicle_type,make,model,color,status,review_note,fee_amount,payment_status,payment_reference,payment_reviewed_by,registration_ownership,evidence_batch_id,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(200)),
   query(db.from('hoa_vehicle_stickers').select('id,vehicle_id,serial,issued_at,expires_at,revoked_at,revoke_reason').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(300)),
   query(db.from('hoa_properties').select('id,block,lot,phase_id').eq('subdivision_id',id).limit(500)),
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id)),
@@ -912,11 +730,16 @@ async function vehicles(){
       await rpc('hoa_revoke_vehicle_sticker',{p_sticker:s.id,p_reason:reason.trim()});await vehicles();notice('Sticker revoked. You may issue a replacement after review.');
    },'danger'));}
    const stickerLabel=!s?'Not issued':s.revoked_at?`Revoked: ${s.serial}`:s.expires_at&&new Date(s.expires_at)<new Date()?`Expired: ${s.serial}`:`Active: ${s.serial}`;
+   const payment=E('div');
+   payment.append(E('span',v.fee_amount?`${peso(v.fee_amount)} · ${v.payment_status}`:'No fee'));
+   if(v.payment_status==='verified'&&!v.payment_reviewed_by&&v.payment_reference?.startsWith('PAYMONGO-TEST:')){
+    payment.append(E('p',v.payment_reference,'muted'));
+   }
    return [
      `${v.plate_number} · ${v.make} ${v.model} (${v.color})\n${address(v)}`,
      ownerMap.get(`${v.resident_id}:${v.property_id}`)||'Resident',
      status(v.status),
-     v.fee_amount?`${peso(v.fee_amount)} · ${v.payment_status}`:'No fee',
+     payment,
      stickerLabel,
      controls
    ];
@@ -957,22 +780,23 @@ async function visitors(){
  root.append(E('p','Lists are limited to the latest 150 records. Use exported reports or pagination before relying on counts for compliance or security audits.','muted'));
 }
 async function announcements(){
- const id=selectedId();const root=section('HOA announcements','Publish notices to verified residents in this subdivision.');
- const card=makeCard('New announcement');const title=field('Title',{required:true,maxLength:150});
- const body=field('Message',{tag:'textarea',required:true});const form=E('form',null,'stack'),btn=E('button','Publish announcement');btn.type='submit';
- form.append(title.wrap,body.wrap,btn);
- form.addEventListener('submit',async ev=>{ev.preventDefault();btn.disabled=true;
-   try{const {error}=await db.from('hoa_announcements').insert({subdivision_id:id,title:title.input.value.trim(),body:body.input.value.trim()});if(error)throw error;
-      await announcements();notice('Announcement published.');}catch(err){notice(err.message,true);}finally{btn.disabled=false;}
- });card.append(form);root.append(card);
- const posts=await query(db.from('hoa_announcements').select('id,title,body,published_at').eq('subdivision_id',id).order('published_at',{ascending:false}).limit(50));
- root.append(E('h3','Recent announcements'));
- for(const p of posts.data){const c=makeCard(p.title,`Published ${fmt(p.published_at)}`);c.append(E('p',p.body));root.append(c);}
- if(!posts.data.length)root.append(E('p','No announcements yet.','muted'));
+ const id=selectedId(),root=section('Announcements','Manage announcements and choose when residents can see them.');
+ await renderCommunityAnnouncements(communityUI(),root,id);
 }
 async function documents(){
  const id=selectedId(),root=section('HOA document catalog & requests',
   'Admins configure reusable blank PDF forms here. For each approved resident request, staff must separately upload a completed private PDF, then release it to that resident. An HOA clearance is not a government permit.');
+ const receipts=E('details',null,'community-panel');
+ const receiptContent=E('div');
+ receipts.append(E('summary','Verified payment receipts'),receiptContent);
+ let receiptListLoaded=false;
+ receipts.addEventListener('toggle',async()=>{
+  if(!receipts.open||receiptListLoaded)return;
+  receiptListLoaded=true;
+  try{await renderCommunityReceipts(communityUI(),receiptContent,id);}
+  catch(error){receiptListLoaded=false;receiptContent.replaceChildren(E('p',error.message,'error'));}
+ });
+ root.append(receipts);
  const types=await query(db.from('hoa_document_types')
   .select('id,name,requirements,fee,active,template_path,template_filename,template_updated_at')
   .eq('subdivision_id',id).order('name'));
@@ -1058,7 +882,7 @@ async function documents(){
   }
   root.append(card);
  }
- const requests=await query(db.from('hoa_document_requests').select('id,resident_id,type_id,purpose,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
+ const requests=await query(db.from('hoa_document_requests').select('*').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
  const [issued,applicants]=requests.data.length?await Promise.all([
   query(db.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',id).in('request_id',requests.data.map(r=>r.id))),
   query(db.from('hoa_memberships').select('user_id,full_name').eq('subdivision_id',id).eq('role','resident')
@@ -1069,6 +893,10 @@ async function documents(){
  for(const r of requests.data){const type=types.data.find(t=>t.id===r.type_id);
   const card=makeCard(type?.name||'Document request',`Applicant: ${applicantNames.get(r.resident_id)||'Resident'} · ${fmt(r.created_at)}`);
   card.append(status(r.status),E('p',r.purpose));if(r.staff_note)card.append(E('p',`Staff note: ${r.staff_note}`,'muted'));
+  if(Number(r.fee_amount)>0){
+   const payment=r.fee_paid_at?' · PayMongo test payment verified · '+r.fee_payment_reference:'';
+   card.append(E('p','Request fee '+money(r.fee_amount)+payment,'muted'));
+  }
   const finalPdf=issued.data.find(f=>f.request_id===r.id);
   if(finalPdf){
    card.append(E('p',`Completed PDF: ${finalPdf.filename} · Uploaded ${fmt(finalPdf.uploaded_at)}${finalPdf.released_at?` · Released ${fmt(finalPdf.released_at)}`:''}`,'muted'));
@@ -1113,7 +941,7 @@ async function payments(){
  if(isAdmin()){
   const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field('Fee type',{required:true,maxLength:120});
   const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
-  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await payments();notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
+  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await openTab('payments');notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
  }
  const card=makeCard('Issue dues','Bills active, registered properties marked Occupied. A property receives one charge per fee type and due date.');
  const phasesWithAll=phases.data.map(({id,name})=>[id,name]);
@@ -1141,7 +969,8 @@ async function payments(){
     'No new charges. Eligible properties may already have this fee and due date.');
   }catch(err){notice(err.message,true);}finally{save.disabled=false;}
  });card.append(form);root.append(card);
- const claims=await query(db.from('hoa_payment_claims').select('id,charge_id,submitted_by,reference,status,review_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
+ const claims=await query(db.from('hoa_payment_claims').select('id,charge_id,submitted_by,reference,status,review_note,created_at')
+  .eq('subdivision_id',id).is('office_payer_name',null).order('created_at',{ascending:false}).limit(100));
  root.append(E('h3','Payment claims requiring verification'));
  for(const claim of claims.data){const c=makeCard(`Reference: ${claim.reference}`,`Submitted ${fmt(claim.created_at)} · Charge: ${claim.charge_id.slice(0,8)}…`);
   c.append(status(claim.status));if(claim.review_note)c.append(E('p',claim.review_note,'muted'));
@@ -1156,11 +985,7 @@ async function payments(){
   root.append(c);
  }
  if(!claims.data.length)root.append(E('p','No payment claims have been submitted.','muted'));
- const charges=await query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(100));
- root.append(E('h3','Recent charges'));
- root.append(table(['Property','Fee','Amount','Due','Status'],charges.data.map(c=>[
-  (()=>{const p=properties.data.find(x=>x.id===c.property_id);return p?`Block ${p.block}, Lot ${p.lot}`:c.property_id.slice(0,8)})(),
-  types.data.find(x=>x.id===c.fee_type_id)?.name||'Fee',`₱${Number(c.amount).toFixed(2)}`,c.due_date,status(c.status)])));
+ await renderCommunityCharges(communityUI(),root,id,phases.data);
 }
 async function collections(){
  const id=selectedId(),root=section('Garbage collection schedules & alerts','A guard scanning a permanent truck QR logs gate arrival. Matching phase schedules receive an in-app gate notice; phase start/completion are separate confirmations.');
@@ -1540,16 +1365,34 @@ const money = value => `₱${Number(value || 0).toFixed(2)}`;
 
 async function billingExtension(){
  const id=selectedId(),root=el('content');
- root.append(E('h3','Verified receipts & billing adjustments'));
- const [receipts,adjustments,charges,fees,properties]=await Promise.all([
-  query(db.from('hoa_payment_receipts').select('receipt_number,property_id,amount,issued_at,verified_by').eq('subdivision_id',id).order('issued_at',{ascending:false}).limit(100)),
-  query(db.from('hoa_charge_adjustments').select('charge_id,old_amount,new_amount,reason,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(40)),
+ await renderBillingActivity(communityUI(),root,id);
+ if(isAdmin()){
+  const {data:reviews,error}=await db.rpc('hoa_paymongo_service_reviews',{p_subdivision:id});
+  if(reviews?.length){
+   const names={vehicle:'Vehicle sticker',delivery:'Delivery or construction gate pass',document:'HOA document'};
+   const review=makeCard('PayMongo service payments needing review',
+    'Check the payment in the PayMongo Test Mode dashboard before marking it reconciled.');
+   review.append(table(['Service','Reference','Quoted fee','PayMongo payment ID','Action'],reviews.map(row=>[
+    names[row.service_kind],row.service_reference,money(row.quoted_fee),row.payment_id,
+    action('Mark reconciled',async()=>{
+     const note=prompt('Describe how the test payment was reconciled in PayMongo.');
+     if(note===null)return;
+     await rpc('hoa_resolve_paymongo_service_review',{p_attempt:row.attempt_id,p_note:note});
+     await openTab('payments');
+     notice('Test payment reconciliation recorded.');
+    }),
+   ])));
+   root.append(review);
+  }else if(error&&error.code!=='PGRST202'){
+   root.append(E('p','PayMongo payments needing review could not be loaded.','muted'));
+  }
+ }
+ const [charges,fees,properties]=await Promise.all([
   query(db.from('hoa_charges').select('id,property_id,fee_type_id,amount,due_date,status').eq('subdivision_id',id).order('due_date',{ascending:false}).limit(500)),
   query(db.from('hoa_fee_types').select('id,name').eq('subdivision_id',id)),
   query(db.from('hoa_properties').select('id,block,lot').eq('subdivision_id',id).limit(2000))
  ]);
  const propName=(p)=>{const a=properties.data.find(x=>x.id===p);return a?`Block ${a.block}, Lot ${a.lot}`:'Property';};
- root.append(table(['Receipt #','Property','Verified amount','Issued'],receipts.data.map(r=>[r.receipt_number,propName(r.property_id),money(r.amount),fmt(r.issued_at)])));
  const statements=makeCard('Household balance summary','Amounts are charged and verified independently of any external payment gateway. Print or save the summary for reconciliation.');
  const grouped=new Map();for(const c of charges.data){const row=grouped.get(c.property_id)||{due:0,paid:0,count:0};row.count++;row[c.status==='paid'?'paid':'due']+=Number(c.amount);grouped.set(c.property_id,row);}
  statements.append(table(['Property','Outstanding / pending','Paid','Charges'],[...grouped].map(([p,x])=>[propName(p),money(x.due),money(x.paid),String(x.count)])));
@@ -1566,8 +1409,6 @@ async function billingExtension(){
    await rpc('hoa_adjust_unpaid_charge',{p_charge:charge.input.value,p_amount:Number(amount.input.value),p_reason:why.input.value});await openTab('payments');notice('Billing adjustment recorded.');
   }catch(e){notice(e.message,true);}finally{submit.disabled=false;}});root.append(card);
  }
- root.append(E('h3','Recent adjustment audit'));
- root.append(table(['Charge','Before','After','Reason','When'],adjustments.data.map(a=>[a.charge_id.slice(0,8),money(a.old_amount),money(a.new_amount),a.reason,fmt(a.created_at)])));
 }
 
 const FACILITY_REVIEW_FIELDS='id,facility_id,resident_id,property_id,starts_at,ends_at,status,purpose,review_note,reservation_reference,rental_days,daily_rental_rate,rate_type,rental_total,reservation_fee,reservation_fee_percent,payment_method_name,payment_reference,payment_date,payment_verified_at,hoa_properties(block,lot)';
@@ -1613,20 +1454,34 @@ function facilityReservationLookup(subdivision){
 async function hoaServiceAndFacilities(){
  const id=selectedId(),root=section('Resident services & facilities','Review maintenance tickets and complaints, manage amenities, and approve conflict-free reservations.');
  root.append(facilityReservationLookup(id));
- const [tickets,facilities,pendingBookings,reviewedBookings]=await Promise.all([
+ const [tickets,facilities,pendingBookings,reviewedBookings,orders,staffAccounts]=await Promise.all([
   query(db.from('hoa_service_tickets').select('id,resident_id,category,title,details,location_details,priority,status,staff_note,created_at').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facilities').select(FACILITY_CATALOG_FIELDS).eq('subdivision_id',id).order('name')),
   query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
    .eq('status','pending').order('created_at',{ascending:false}).limit(100)),
   query(db.from('hoa_facility_bookings').select(FACILITY_REVIEW_FIELDS).eq('subdivision_id',id)
    .in('status',['approved','rejected','cancelled']).order('created_at',{ascending:false}).limit(100)),
+  query(db.from('hoa_service_work_orders').select('ticket_id,assignee_id,state,revision').eq('subdivision_id',id)),
+  query(db.from('hoa_memberships').select('user_id,full_name').eq('subdivision_id',id).eq('status','active').in('role',['admin','secretary']).order('full_name')),
  ]);
+ const ordersByTicket=new Map(orders.data.map(order=>[order.ticket_id,order]));
  const bookings=[...pendingBookings.data,...reviewedBookings.data];
  const residentIds=[...new Set(bookings.map(booking=>booking.resident_id))];
  const members=residentIds.length?await query(db.from('hoa_memberships').select('user_id,property_id,full_name')
   .eq('subdivision_id',id).eq('role','resident').in('user_id',residentIds)):{data:[]};
  const memberNames=new Map(members.data.map(member=>[member.user_id+'/'+member.property_id,member.full_name]));
- root.append(E('h3','Maintenance & complaint tickets'),action('Refresh Requests',()=>openTab('services'),'outline'));
+ const ticketSection=E('section',null,'card service-ticket-section');
+ const ticketHeading=E('h3','Maintenance & complaint tickets');
+ ticketHeading.id='serviceTicketsHeading';
+ ticketSection.setAttribute('aria-labelledby',ticketHeading.id);
+ const ticketHeader=E('div',null,'actions service-ticket-heading');
+ const refreshTickets=async()=>{
+  await openTab('services');
+  el('serviceTicketsHeading')?.scrollIntoView({block:'start'});
+ };
+ ticketHeader.append(ticketHeading,action('Refresh tickets',refreshTickets,'outline'));
+ const ticketList=E('div');
+ ticketSection.append(ticketHeader,ticketList);
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
   c.append(status(t.status),E('p',`Priority: ${t.priority}`));if(t.staff_note)c.append(E('p',t.staff_note,'muted'));
   c.append(residentUploadPanel('Request Photos and Files','hoa-private',async()=>
@@ -1642,17 +1497,19 @@ async function hoaServiceAndFacilities(){
     const random=crypto.randomUUID();const path=`service/${id}/${user.id}/${t.id}/${random}.${ext}`;
     const {error:uploadError}=await db.storage.from('hoa-private').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
     const {error:metaError}=await db.from('hoa_private_attachments').insert({subdivision_id:id,uploader_id:user.id,kind:'service',reference_id:t.id,object_path:path,display_name:file.name.slice(0,200)});
-    if(metaError)throw metaError;await openTab('services');notice('Private staff evidence added.');
+    if(metaError)throw metaError;await refreshTickets();notice('Private staff evidence added.');
    }));
   }
-  if(t.status!=='closed')c.append(action('Update ticket',async()=>{
+  const workOrder=ordersByTicket.get(t.id);
+  c.append(renderWorkOrder(communityUI(),t,workOrder,staffAccounts.data,user.id,refreshTickets));
+  if(t.status!=='closed'&&!workOrder)c.append(action('Update ticket',async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
    const priority=prompt('Priority: low, normal, high or urgent',t.priority);if(priority===null)return;
    const note=prompt('Review note (5+ characters)');if(note===null)return;
-   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await openTab('services');notice('Ticket updated.');
-  }));root.append(c);
+   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await refreshTickets();notice('Ticket updated.');
+  }));ticketList.append(c);
  }
- if(!tickets.data.length)root.append(E('p','No maintenance or complaint tickets.','muted'));
+ if(!tickets.data.length)ticketList.append(E('p','No maintenance or complaint tickets.','muted'));
  root.append(renderFacilityCatalog({E,action,field,rpc,query,db,notice,makeCard,money,status},{
   subdivisionId:id, facilities:facilities.data, isAdmin:isAdmin(),
   saved:async message=>{await openTab('services');notice(message);},
@@ -1684,9 +1541,10 @@ async function hoaServiceAndFacilities(){
   }
   const result=E('div');result.append(status(b.status));if(b.review_note)result.append(E('p',b.review_note,'muted'));
   const acts=actions(),feeRequired=Number(b.reservation_fee)>0;
+  const verifyPayment=feeRequired&&!b.payment_verified_at;
   if(b.status==='pending'&&(!feeRequired||isAdmin())){
-   acts.append(action(feeRequired?'Verify payment and approve':'Approve',async()=>{
-    if(feeRequired&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
+   acts.append(action(verifyPayment?'Verify payment and approve':'Approve',async()=>{
+    if(verifyPayment&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
     const note=prompt('Approval note');if(note===null)return;
     await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'approved',p_note:note,p_payment_verified:feeRequired});
     await openTab('services');notice('Reservation approved.');
@@ -1699,7 +1557,20 @@ async function hoaServiceAndFacilities(){
   }else if(b.status==='pending')acts.append(E('p','An administrator verifies paid reservations.','muted'));
   return [applicant,reservation,payment,result,acts];
  })));
-
+ if(isAdmin()){
+  const {data:gatewayReviews,error}=await db.rpc('hoa_facility_paymongo_reviews',{p_subdivision:id});
+  if(gatewayReviews?.length){
+   const reviewCard=makeCard('PayMongo facility payments needing review',
+    'Look up each payment in the PayMongo Test Mode dashboard and reconcile it with the reservation reference.');
+   reviewCard.append(table(['Reservation','PayMongo payment ID','Expected fee','Payment time'],gatewayReviews.map(row=>[
+    row.reservation_reference,row.payment_id,money(row.expected_fee),row.paid_at?fmt(row.paid_at):'Unavailable',
+   ])));
+   root.append(reviewCard);
+  }else if(error&&error.code!=='PGRST202'){
+   root.append(E('p','PayMongo facility payments needing review could not be loaded.','muted'));
+  }
+ }
+ root.append(ticketSection);
 }
 
 async function guardAdminExtension(){
@@ -1711,18 +1582,22 @@ async function guardAdminExtension(){
  root.append(E('h3','Guard shift and handover log'));
  root.append(table(['Guard account','Started','Ended','Handover'],shifts.data.map(s=>[s.guard_id.slice(0,8),fmt(s.started_at),fmt(s.ended_at),s.handover_notes||'On duty'])));
  root.append(E('h3','Guard incident reports'));
- root.append(table(['Category','Details','Reported','Guard account'],incidents.data.map(i=>[i.kind,i.details,fmt(i.occurred_at),i.reported_by.slice(0,8)])));
+ root.append(table(['Category','Details','Reported','Guard account','Evidence'],incidents.data.map(i=>[
+  i.kind,i.details,fmt(i.occurred_at),i.reported_by.slice(0,8),
+  operationPhotoPanel(communityUI(),id,'incident_evidence',i.id,'Incident photos')
+ ])));
 }
 
 async function paperTallyExtension(){
  const root=el('content'),id=selectedId();
  root.append(E('h3','Paper ballot reconciliation & independent review'));
  root.append(E('p','Manual counts only. No voter-level selections are stored. This is a committee-reviewed tally, NOT legal certification of election winners.','muted'));
- const [elections,tallies,counts,candidatesAll]=await Promise.all([
+ const [elections,tallies,counts,candidatesAll,certifications]=await Promise.all([
   query(db.from('hoa_elections').select('id,title,scheduled_on,status').eq('subdivision_id',id).order('scheduled_on',{ascending:false}).limit(40)),
   query(db.from('hoa_election_paper_tallies').select('id,election_id,ballot_issuances,ballots_cast,valid_ballots,spoiled_ballots,unreturned_ballots,evidence_reference,entered_by,status,review_note').eq('subdivision_id',id)),
   query(db.from('hoa_election_paper_candidate_counts').select('tally_id,candidate_id,votes').eq('subdivision_id',id).limit(500)),
-  query(db.from('hoa_election_candidates').select('id,full_name,position').eq('subdivision_id',id).limit(500))
+  query(db.from('hoa_election_candidates').select('id,full_name,position').eq('subdivision_id',id).limit(500)),
+  query(db.from('hoa_election_certifications').select('id,tally_id,approval_reference,approved_on,winners,withdrawn_at,withdrawal_reason').eq('subdivision_id',id).order('recorded_at',{ascending:false}))
  ]);
  root.append(table(['Election','Issued','Cast','Valid','Spoiled','Unreturned','Review','Actions'],tallies.data.map(t=>{
   const a=actions();if(t.status==='draft'&&assignedToElection(t.election_id)&&t.entered_by!==user.id)
@@ -1735,6 +1610,9 @@ async function paperTallyExtension(){
   card.append(table(['Office','Candidate','Manually counted votes'],counts.data.filter(c=>c.tally_id===tally.id).map(c=>{
    const candidate=candidatesAll.data.find(x=>x.id===c.candidate_id);return [candidate?.position||'Unknown',candidate?.full_name||'Candidate',String(c.votes)];
   })));
+  const candidateIds=new Set(counts.data.filter(count=>count.tally_id===tally.id).map(count=>count.candidate_id));
+  card.append(renderElectionCertification(communityUI(),tally,certifications.data.filter(cert=>cert.tally_id===tally.id),
+    candidatesAll.data.filter(candidate=>candidateIds.has(candidate.id)),()=>openTab('onSiteBallots')));
   root.append(card);
  }
  const available=elections.data.filter(e=>e.status==='announced'&&assignedToElection(e.id)&&!tallies.data.some(t=>t.election_id===e.id));
@@ -1792,13 +1670,21 @@ function downloadSummaryCSV(snapshot){
 }
 async function reports(){
  const root=section('Reports & analytics','Server-aggregated HOA metrics, scoped to your selected subdivision. Payment totals reflect recorded charges and verified receipts—not bank balances.');
- const [data,monthly]=await Promise.all([
-  rpc('hoa_operations_summary',{p_subdivision:selectedId()}),
-  rpc('hoa_monthly_billing_trends',{p_subdivision:selectedId(),p_months:6})
+ const subdivision=selectedId(),ui=communityUI();
+ const [{operationsMetrics,renderHoaReportExport},{renderOperationalReports}]=await Promise.all([
+  import('./hoa-report-export.js?v=report-export'),
+  import('./operational-reports.js?v=report-export')
  ]);
- const labels={active_residents:'Verified residents',charges_total:'Total charges issued',charges_outstanding:'Unpaid / pending amounts',payments_verified:'Verified receipts',unresolved_tickets:'Open service tickets',pending_bookings:'Pending facility reservations',guard_incidents:'Guard incidents',visitor_entries:'Visitor entries',documents_released:'Released HOA documents',sticker_count:'Active vehicle stickers',paper_tallies_reviewed:'Independently reviewed paper tallies'};
- const moneyKeys=['charges_total','charges_outstanding','payments_verified'];
- const wrap=E('div',null,'stats');for(const [key,label] of Object.entries(labels))wrap.append(statBox(label,moneyKeys.includes(key)?money(data[key]):data[key]??0));root.append(wrap);
+ if(currentTab!=='reports'||selectedId()!==subdivision)return;
+ renderHoaReportExport(ui,root,{
+  subdivision,community:COMMUNITY_NAME,author:current?.full_name||user?.email||'HOA staff',accountId:user?.id||'—',
+ });
+ const [data,monthly]=await Promise.all([
+  rpc('hoa_operations_summary',{p_subdivision:subdivision}),
+  rpc('hoa_monthly_billing_trends',{p_subdivision:subdivision,p_months:6})
+ ]);
+ if(currentTab!=='reports'||selectedId()!==subdivision)return;
+ const wrap=E('div',null,'stats');for(const [label,value] of operationsMetrics(ui,data||{}))wrap.append(statBox(label,value));root.append(wrap);
  root.append(E('h3','Monthly billing trend (last six months)'));
  const trend=E('div',null,'monthly-trend'),maxValue=Math.max(1,...(monthly||[]).flatMap(m=>[Number(m.billed),Number(m.verified)]));
  for(const m of monthly||[]){
@@ -1814,6 +1700,7 @@ async function reports(){
  root.append(trend);
  root.append(action('Download summary CSV',()=>downloadSummaryCSV(data)));
  root.append(E('p','This report is a current snapshot. Monthly reconciliation, accountant review, bank comparisons and official election certification require separate processes.','muted'));
+ await renderOperationalReports(ui,root,subdivision);
 }
 
 // Account recovery and password changes use Supabase Auth; plaintext passwords are never stored.
@@ -1857,7 +1744,7 @@ function securityPhoneFeedback(message,bad=false){
 }
 function normalizeSecurityPhone(){
  const phone=el('securityPhone').value.trim();
- if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ if(!INTERNATIONAL_PHONE_PATTERN.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
  return phone;
 }
 function renderSecurityPhoneStatus(){
@@ -1900,7 +1787,7 @@ el('securityPhoneVerify').addEventListener('click',async()=>{
  const button=el('securityPhoneVerify');button.disabled=true;securityPhoneFeedback('');
  try{
   const phone=normalizeSecurityPhone(),code=el('securityPhoneCode').value.trim();
-  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  if(!SMS_CODE_PATTERN.test(code))throw new Error('Enter the six-digit SMS code.');
   const {error}=await db.auth.verifyOtp({phone,token:code,type:'phone_change'});
   if(error)throw error;
   const refreshed=await db.auth.getUser();if(refreshed.error)throw refreshed.error;user=refreshed.data.user;
@@ -1969,7 +1856,7 @@ function adminSmsFeedback(message,bad=false){
 }
 function normalizeAdminSmsPhone(){
  const phone=el('adminSmsPhone').value.trim();
- if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
+ if(!INTERNATIONAL_PHONE_PATTERN.test(phone))throw new Error('Enter a phone number in international format, for example +639171234567.');
  return phone;
 }
 el('adminSmsSend').addEventListener('click',async()=>{
@@ -1986,7 +1873,7 @@ el('adminSmsVerify').addEventListener('click',async()=>{
  const button=el('adminSmsVerify');button.disabled=true;adminSmsFeedback('');
  try{
   const phone=normalizeAdminSmsPhone(),code=el('adminSmsCode').value.trim();
-  if(!/^\\d{6}$/.test(code))throw new Error('Enter the six-digit SMS code.');
+  if(!SMS_CODE_PATTERN.test(code))throw new Error('Enter the six-digit SMS code.');
   const {error}=await db.auth.verifyOtp({phone,token:code,type:'sms'});
   if(error)throw error;
   await init();adminSmsFeedback('SMS verification completed.');

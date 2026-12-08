@@ -488,12 +488,21 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
    `${m.restricted?'Restricted ':''}${m.prohibited?'Prohibited ':''}${!m.active?'Inactive':''}`,btn('Edit',()=>edit(m))])td(row,v);t.body.append(row);}
  }
  async function rulesSettings(){page.replaceChildren(H('h3','','Allowed days, hours, daily caps and blocked dates'));
-  const r=C.rules;if(!r){page.append(H('p','warning','Delivery rules were not initialized by the migration.'));return;}
-  const form=nodeForm();page.append(form);
-  for(const [key,text,type] of [['open_time','Delivery starts','time'],['close_time','Delivery ends','time'],
-   ['max_trucks_daily','Max trucks per day','number'],['max_household_daily','Max trips per household per day','number']]){
-   field(form,text,input(key,type,{required:true,min:type==='number'?1:undefined,value:r[key]}));
+  const r=C.rules;
+  if(!r){
+   page.append(H('p','muted','Set up the default delivery schedule to edit rules and block dates.'),
+    btn('Initialize default rules',async()=>{
+     const created=await call(db,'hoa_initialize_delivery_rules',{p_subdivision:subdivisionId});
+     await loadTab();
+     routeNotice(created?'Default delivery rules initialized.':'Delivery rules are already initialized.');
+    }));
+   return;
   }
+  const form=nodeForm();page.append(form);
+  const opens=field(form,'Delivery starts',input('open_time','time',{required:true,value:r.open_time,step:1}));
+  const closes=field(form,'Delivery ends',input('close_time','time',{required:true,value:r.close_time,step:1}));
+  field(form,'Max trucks per day',input('max_trucks_daily','number',{required:true,min:1,max:1000,step:1,value:r.max_trucks_daily}));
+  field(form,'Max trips per household per day',input('max_household_daily','number',{required:true,min:1,max:100,step:1,value:r.max_household_daily}));
   const days=H('fieldset','ll-delivery-days');days.append(H('legend','','Allowed weekdays'));
   for(const [n,day] of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].entries()){
    const check=input('day','checkbox');check.value=String(n);check.checked=r.allowed_weekdays.includes(n);days.append(label(day,check));
@@ -503,17 +512,20 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
    const c=input(key,'checkbox');c.checked=!!r[key];form.append(label(text,c));
   }
   formButton(form,'Save HOA delivery rules');formSubmit(form,async()=>{
+   if(opens.valueAsNumber>=closes.valueAsNumber)throw new Error('Delivery ends must be later than Delivery starts.');
    const data=Object.fromEntries(new FormData(form));data.allowed_weekdays=[...form.querySelectorAll('[name=day]:checked')].map(x=>Number(x.value));
    for(const key of ['require_deposit','manual_approval','allow_charge_account','allow_afterhours'])data[key]=form.elements.namedItem(key).checked;
    await call(db,'hoa_delivery_save_rules',{p_subdivision:subdivisionId,p_data:data});
   },'Rules saved and audited.');
   page.append(H('h3','','Blocked dates'));
-  const dateForm=nodeForm();const day=field(dateForm,'Date',input('day','date',{required:true}));
+  const dateForm=nodeForm();const day=field(dateForm,'Date',input('day','date',{required:true,min:today()}));
   const reason=field(dateForm,'Reason',input('reason','text',{maxLength:250,required:true}));
+  reason.minLength=4;
   formButton(dateForm,'Block date');page.append(dateForm);
   formSubmit(dateForm,()=>call(db,'hoa_delivery_set_blocked_date',{
    p_subdivision:subdivisionId,p_date:day.value,p_reason:reason.value,p_blocked:true
   }),'Delivery date blocked.');
+  if(!C.blocked.length)page.append(H('p','muted','No upcoming dates are blocked.'));
   for(const blocked of C.blocked){const line=H('div','ll-delivery-rule-row');line.append(H('span','',`${blocked.blocked_on}: ${blocked.reason}`),
    btn('Remove block',async()=>{if(!confirm('Remove delivery date restriction?'))return;
     await call(db,'hoa_delivery_set_blocked_date',{p_subdivision:subdivisionId,p_date:blocked.blocked_on,p_reason:blocked.reason,p_blocked:false});await loadTab();}));page.append(line);}

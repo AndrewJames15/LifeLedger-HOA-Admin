@@ -5,10 +5,10 @@ const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type, x-subdivision-id, x-property-id, x-photo-name',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type, x-subdivision-id, x-property-id, x-target-id, x-photo-purpose, x-photo-name',
 };
 const session = { auth: { persistSession: false, autoRefreshToken: false } };
-const purpose = 'property_photo';
+const purposes = new Set(['property_photo', 'announcement_media', 'incident_evidence']);
 
 class RequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -42,7 +42,7 @@ async function readBody(request: Request, maxSize: number) {
   return bytes.subarray(0, size);
 }
 
-type Target = { subdivision: string; property: string };
+type Target = { subdivision: string; id: string; purpose: string };
 type StoredPhoto = {
   id: string; subdivision_id: string; uploaded_by: string; state: string;
   upload_received_at: string | null; scanned_at: string | null;
@@ -51,10 +51,10 @@ type StoredPhoto = {
 async function getPhoto(service: SupabaseClient, target: Target, id: string): Promise<StoredPhoto> {
   const { data, error } = await service.from('hoa_secure_uploads')
     .select('id,subdivision_id,uploaded_by,state,upload_received_at,scanned_at')
-    .eq('id', id).eq('subdivision_id', target.subdivision).eq('target_id', target.property)
-    .eq('purpose', purpose).maybeSingle();
+    .eq('id', id).eq('subdivision_id', target.subdivision).eq('target_id', target.id)
+    .eq('purpose', target.purpose).maybeSingle();
   if (error) throw error;
-  if (!data) throw new RequestError(404, 'Photo unavailable for this property.');
+  if (!data) throw new RequestError(404, 'Photo unavailable for this record.');
   return data;
 }
 
@@ -71,12 +71,12 @@ async function receivePhoto(client: SupabaseClient, service: SupabaseClient, req
   let row;
   try {
     [row] = await rpc(client, 'hoa_register_secure_upload', {
-      p_subdivision_id: target.subdivision, p_target_id: target.property, p_purpose: purpose,
+      p_subdivision_id: target.subdivision, p_target_id: target.id, p_purpose: target.purpose,
       p_original_name: name, p_claimed_mime: 'image/jpeg', p_claimed_size_bytes: bytes.byteLength,
     });
   } catch (error) {
     if ((error as { code?: string }).code === 'P0001') {
-      throw new RequestError(409, 'This property is unavailable for upload or the hourly upload limit has been reached.');
+      throw new RequestError(409, 'This record is unavailable for upload or the hourly upload limit has been reached.');
     }
     throw error;
   }
@@ -88,31 +88,28 @@ async function receivePhoto(client: SupabaseClient, service: SupabaseClient, req
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (request.method !== 'POST') return json(405, { error: 'Use POST to submit property photos.' });
+  if (request.method !== 'POST') return json(405, { error: 'Use POST to submit photos.' });
   try {
     const authorization = request.headers.get('Authorization');
-    if (!authorization?.startsWith('Bearer ')) throw new RequestError(401, 'Sign in to manage property photos.');
+    if (!authorization?.startsWith('Bearer ')) throw new RequestError(401, 'Sign in to manage photos.');
 
     const subdivision = request.headers.get('x-subdivision-id') || '';
-    const property = request.headers.get('x-property-id') || '';
-    if (!idPattern.test(subdivision) || !idPattern.test(property)) {
-      throw new RequestError(400, 'Choose an active property.');
+    const purpose = request.headers.get('x-photo-purpose') || 'property_photo';
+    const targetId = request.headers.get('x-target-id') || request.headers.get('x-property-id') || '';
+    if (!idPattern.test(subdivision) || !idPattern.test(targetId) || !purposes.has(purpose)) {
+      throw new RequestError(400, 'Choose a valid HOA record.');
     }
-    const target = { subdivision, property };
+    const target = { subdivision, id: targetId, purpose };
     const url = Deno.env.get('SUPABASE_URL');
     const publicKey = Deno.env.get('SUPABASE_ANON_KEY');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!url || !publicKey || !serviceKey) throw new RequestError(503, 'Photo storage is unavailable.');
     const client = createClient(url, publicKey, { ...session, global: { headers: { Authorization: authorization } } });
     const { data: identity, error: identityError } = await client.auth.getUser(authorization.slice(7));
-    if (identityError || !identity.user) throw new RequestError(401, 'Sign in again to manage property photos.');
-    if (!await rpc(client, 'hoa_has_role', { p_subdivision: subdivision, p_roles: ['admin'] })) {
-      throw new RequestError(403, 'Administrator verification is required to manage property photos.');
+    if (identityError || !identity.user) throw new RequestError(401, 'Sign in again to manage photos.');
+    if (!await rpc(client, 'hoa_can_manage_operation_image', { p_scope: subdivision, p_purpose: purpose, p_target: targetId })) {
+      throw new RequestError(403, 'You do not have permission to upload photos to this record.');
     }
-    const { data: activeProperty, error: propertyError } = await client.from('hoa_properties').select('id')
-      .eq('id', property).eq('subdivision_id', subdivision).is('archived_at', null).maybeSingle();
-    if (propertyError) throw propertyError;
-    if (!activeProperty) throw new RequestError(404, 'Choose an active property.');
 
     const service = createClient(url, serviceKey, session);
     const mime = request.headers.get('Content-Type')?.split(';')[0].trim();
@@ -145,13 +142,13 @@ Deno.serve(async (request: Request) => {
       await processPhoto(service, photo, endpoint);
     } catch {
       // Another worker may be releasing the image. The recorded state remains authoritative.
-      console.warn('Property photo release requires a retry.');
+      console.warn('Secure photo release requires a retry.');
     }
     const current = await getPhoto(service, target, photo.id);
     return json(isUpload ? 201 : 200, { state: current.state });
   } catch (error) {
     if (error instanceof RequestError) return json(error.status, { error: error.message });
-    console.warn('Property photo request could not be completed.');
+    console.warn('Secure photo request could not be completed.');
     return json(503, { error: 'Refresh the photo list to check the upload, then try again.' });
   }
 });
