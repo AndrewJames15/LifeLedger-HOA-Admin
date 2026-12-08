@@ -26,6 +26,10 @@ const button=(label,handler,className='secondary')=>{
   return value;
 };
 const query=(promise)=>promise.then(({data,error})=>{if(error)throw error;return data||[];});
+const CONTACT_CATEGORIES=[
+  'HOA Members','HOA Office','Security Guards','Emergency Services',
+  'Maintenance','Utilities','Barangay Office'
+];
 
 export async function renderContacts({db,subdivisionId,role}){
   const root=make('div');
@@ -56,10 +60,22 @@ export async function renderContacts({db,subdivisionId,role}){
   loading.remove();
   if(!root.isConnected)return;
 
+  const suggestions=make('datalist');
+  suggestions.id='hoa-contact-categories';
+  const seenCategories=new Set();
+  for(const category of [...CONTACT_CATEGORIES,...contacts.map(contact=>contact.category)]){
+    const value=category?.trim();
+    if(!value||seenCategories.has(value.toLowerCase()))continue;
+    seenCategories.add(value.toLowerCase());
+    suggestions.append(make('option',value));
+  }
+  root.append(suggestions);
+
   const addCard=make('div',null,'card');
   addCard.append(make('div','Add a contact','card-title'),make('p','Use a direct phone number that residents can call from the mobile app.','muted'));
   const name=field('Name',{required:true,maxLength:120,placeholder:'Barangay Hall'});
-  const category=field('Category',{required:true,maxLength:80,placeholder:'Emergency'});
+  const category=field('Category',{required:true,maxLength:80,placeholder:'Choose or type a category'});
+  category.input.setAttribute('list',suggestions.id);
   const phone=field('Phone number',{required:true,maxLength:40,placeholder:'+63 912 345 6789'});
   const form=make('form',null,'form-grid'),save=make('button','Add contact');
   save.type='submit';form.append(name.wrap,category.wrap,phone.wrap,save);addCard.append(form);root.append(addCard);
@@ -90,7 +106,12 @@ export async function renderContacts({db,subdivisionId,role}){
   contacts.forEach((contact,index)=>{
     const row=make('tr');
     const nameCell=make('td'),nameInput=document.createElement('input');nameInput.value=contact.name;nameCell.append(nameInput);
-    const categoryCell=make('td'),categoryInput=document.createElement('input');categoryInput.value=contact.category;categoryCell.append(categoryInput);
+    const categoryCell=make('td'),categoryInput=make('input');
+    categoryInput.value=contact.category;
+    categoryInput.maxLength=80;
+    categoryInput.setAttribute('list',suggestions.id);
+    categoryInput.setAttribute('aria-label',`Category for ${contact.name}`);
+    categoryCell.append(categoryInput);
     const phoneCell=make('td'),phoneInput=document.createElement('input');phoneInput.value=contact.phone_number;phoneCell.append(phoneInput);
     const orderCell=make('td',String(index+1));
     const actions=make('td',null,'actions');
