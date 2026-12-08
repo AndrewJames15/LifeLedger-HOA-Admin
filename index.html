@@ -28,9 +28,10 @@
     document.documentElement.dataset.llSidebar = 'expanded';
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=component-spacing">
+  <link rel="stylesheet" href="./styles.css?v=admin-controls-2">
 </head>
 <body>
+<a href="#main-content" class="ll-skip-link">Skip to main content</a>
 <header>
   <div class="header-inner">
     <div class="brand"><div class="logo">LL</div><div><strong>LifeLedger HOA</strong><span>Subdivision management</span></div></div>
@@ -60,7 +61,7 @@
 
   </div>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
   <div id="message" class="notice" role="status" aria-live="polite" hidden></div>
   <section class="login-panel panel auth-panel" id="login">
     <h1>HOA staff / Election Committee sign in</h1><p class="muted">For authorized administrators, staff, and Election Committee members of North Fields Executive Village.</p>
@@ -281,8 +282,43 @@
   </div>
 </div>
 <!-- Navigation stays mounted so existing module handlers and permissions remain authoritative. -->
-<script defer src="./launcher.js?v=qr-election-20261109"></script>
-<script type="module" src="./main.js?v=mfa-enrollment"></script>
-<script defer src="./operations-home.js?v=qr-election-20261109"></script>
+<script defer src="./launcher.js?v=admin-layout"></script>
+<script>
+async function startLifeLedger() {
+  if (location.protocol === 'file:') {
+    throw new Error('Start the local server, then open http://127.0.0.1:8080/.');
+  }
+  let config;
+  try {
+    config = await import('./config.js');
+  } catch (error) {
+    const response = await fetch('./config.js').catch(() => null);
+    if (!response?.ok) {
+      throw new Error('Could not load config.js. Copy config.example.js to config.js and enter your Supabase project URL and publishable key.', { cause: error });
+    }
+    if (!/javascript|ecmascript/i.test(response.headers.get('content-type') || '')) {
+      throw new Error('The server is sending JavaScript as a different file type. Run py .\\scripts\\serve-local.py and reload this page.', { cause: error });
+    }
+    throw new Error('Check config.js for a JavaScript syntax error, then reload.', { cause: error });
+  }
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = config;
+  if (typeof SUPABASE_URL !== 'string' || !/^https?:\/\//i.test(SUPABASE_URL) ||
+      SUPABASE_URL.includes('YOUR_PROJECT') || typeof SUPABASE_ANON_KEY !== 'string' ||
+      !SUPABASE_ANON_KEY.trim() || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
+    throw new Error('Enter your Supabase project URL and publishable key in config.js, then reload.');
+  }
+  await import('./main.js?v=ui-refinement');
+}
+startLifeLedger().catch(error => {
+  console.error('LifeLedger startup failed', error);
+  const feedback = document.getElementById('authProviderFeedback');
+  feedback.textContent = error.message || 'LifeLedger could not start. Reload the page and check the browser Console.';
+  feedback.hidden = false;
+  for (const id of ['emailSignIn', 'googleSignIn', 'adminSmsSend']) {
+    document.getElementById(id).disabled = true;
+  }
+});
+</script>
+<script defer src="./operations-home.js?v=admin-layout"></script>
 </body>
 </html>

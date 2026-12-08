@@ -47,12 +47,14 @@ async function request(key: string, path: string, method: 'GET' | 'POST', body?:
   return data;
 }
 
-export function createCheckout(key: string, id: string, cents: number, returnUrl: string) {
-  if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error('Invalid dues amount');
+export function createCheckout(
+  key: string, id: string, cents: number, returnUrl: string, itemName = 'HOA dues (test)',
+) {
+  if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error('Invalid checkout amount');
   return request(key, '/v2/checkout_sessions', 'POST', {
     data: {
       attributes: {
-        line_items: [{ name: 'HOA dues (test)', amount: cents, currency: 'PHP', quantity: 1 }],
+        line_items: [{ name: itemName, amount: cents, currency: 'PHP', quantity: 1 }],
         payment_method_types: ['card'],
         reference_number: 'LL-' + id,
         success_url: returnUrl, cancel_url: returnUrl,

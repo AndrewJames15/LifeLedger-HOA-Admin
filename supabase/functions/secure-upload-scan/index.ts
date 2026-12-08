@@ -1,4 +1,5 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { processPhoto, scannerEndpoint } from '../property-photo-upload/processing.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -12,7 +13,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 });
 
 function failClosedConfiguration() {
-  return !SUPABASE_URL || !SERVICE_ROLE_KEY || !SCANNER_URL || !WORKER_SECRET;
+  return !SUPABASE_URL || !SERVICE_ROLE_KEY || !SCANNER_URL || !scannerEndpoint() || !WORKER_SECRET;
 }
 
 function isUuid(value) {
@@ -73,12 +74,15 @@ async function finishScan(supabase, claim, outcome, detectedMime, actualSize, di
 }
 
 async function scannerResult(bytes, claim) {
-  const endpoint = SCANNER_URL.replace(/\/$/, '') + '/scan';
+  const endpoint = scannerEndpoint();
+  if (!endpoint) throw new Error('scanner_unconfigured');
+  const token = Deno.env.get('LIFELEDGER_SCANNER_TOKEN');
   const response = await fetch(endpoint, {
-    method: 'POST',
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
     headers: {
       'content-type': claim.claimed_mime,
       'x-claimed-size-bytes': String(claim.claimed_size_bytes),
+      ...(token ? { authorization: 'Bearer ' + token } : {}),
     },
     body: bytes,
   });
@@ -104,7 +108,26 @@ Deno.serve(async request => {
   const uploadId = String(body?.upload_id || '').trim();
   if (!isUuid(uploadId)) return json(400, { error: 'invalid_upload_id' });
 
-  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: upload, error: lookupError } = await supabase.from('hoa_secure_uploads')
+    .select('id,subdivision_id,uploaded_by,scanned_at,state,purpose,claimed_mime,upload_received_at')
+    .eq('id', uploadId).maybeSingle();
+  if (lookupError) return json(502, { error: 'scan_lookup_failed' });
+  if (!upload || !upload.upload_received_at) return json(404, { error: 'upload_not_claimable' });
+  if (['property_photo', 'announcement_media', 'incident_evidence'].includes(upload.purpose) &&
+      upload.claimed_mime === 'image/jpeg') {
+    if (['clean', 'rejected', 'revoked', 'expired'].includes(upload.state)) return json(200, { state: upload.state });
+    try {
+      const endpoint = scannerEndpoint();
+      if (!endpoint) return json(503, { error: 'scanner_unconfigured' });
+      await processPhoto(supabase, upload, endpoint);
+      const { data: updated, error } = await supabase.from('hoa_secure_uploads').select('state').eq('id', uploadId).single();
+      if (error) throw error;
+      return json(200, { state: updated.state });
+    } catch {
+      return json(409, { error: 'image_processing_requires_retry' });
+    }
+  }
   let claim;
   try {
     claim = await claimUpload(supabase, uploadId);
