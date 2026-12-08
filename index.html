@@ -314,7 +314,7 @@ async function startLifeLedger() {
       !SUPABASE_ANON_KEY.trim() || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
     throw new Error('Enter your Supabase project URL and publishable key in config.js, then reload.');
   }
-  await import('./main.js?v=admin-notices');
+  await import('./main.js?v=document-types');
 }
 startLifeLedger().catch(error => {
   console.error('LifeLedger startup failed', error);

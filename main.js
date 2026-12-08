@@ -135,6 +135,12 @@ async function uploadDocumentTypePdf(subdivisionId,typeId,file,previousPath=null
  return uploadHoaPdf(db.storage.from('hoa-document-templates'),subdivisionId,typeId,file,
   (path,filename)=>rpc('hoa_attach_document_template',{p_type:typeId,p_path:path,p_filename:filename}),previousPath);
 }
+async function removeUnlinkedDocumentTemplate(path){
+ if(!path)return false;
+ const {error}=await db.storage.from('hoa-document-templates').remove([path]);
+ if(error)console.warn('Unlinked PDF needs manual cleanup',error);
+ return Boolean(error);
+}
 async function uploadIssuedDocumentPdf(subdivisionId,requestId,file){
  return uploadHoaPdf(db.storage.from('hoa-issued-documents'),subdivisionId,requestId,file,
   (path,filename)=>rpc('hoa_attach_issued_document',{p_request:requestId,p_path:path,p_filename:filename}));
@@ -835,32 +841,46 @@ async function documents(){
   });card.append(form);root.append(card);
  }
  root.append(E('h3','Document types'));
- if(!types.data.length)root.append(E('p','No document types available yet.','muted'));
+ const archivedCount=types.data.filter(t=>!t.active).length;
+ const archived=E('details',null,'community-panel');
+ archived.append(E('summary',`Archived document types (${archivedCount})`));
+ if(types.data.length===archivedCount)root.append(E('p','No active document types.','muted'));
  for(const t of types.data){
-  const card=makeCard(t.name,`Fee: ₱${Number(t.fee).toFixed(2)} · ${t.active?'Available to residents':'Hidden from new requests'}`);
-  card.append(status(t.active?'active':'inactive'));
+  const card=makeCard(t.name,`Fee: ₱${Number(t.fee).toFixed(2)} · ${t.active?'Available to residents':'Archived'}`);
+  card.append(status(t.active?'active':'archived'));
   if(t.requirements)card.append(E('p',t.requirements,'muted'));
   const tools=actions();
   if(t.template_path){
    tools.append(action(`View PDF: ${t.template_filename||'HOA form'}`,()=>openDocumentTypePdf(t.template_path),'outline'));
    if(t.template_updated_at)card.append(E('p',`PDF updated ${fmt(t.template_updated_at)}`,'muted'));
-  }else card.append(E('p','No PDF template uploaded. Residents may still request this type.','muted'));
-  if(isAdmin()&&t.template_path){
-   tools.append(action('Remove PDF',async()=>{
-    if(!confirm(`Remove the PDF form for ${t.name}? Residents can still request this document type.`))return;
+  }else card.append(E('p','No PDF template uploaded.','muted'));
+  if(isAdmin()){
+   if(t.template_path)tools.append(action('Remove PDF template',async()=>{
+    if(!confirm(`Remove the PDF template for ${t.name}?`))return;
     const oldPath=await rpc('hoa_remove_document_template',{p_type:t.id});
-    if(oldPath){
-     const {error:cleanupError}=await db.storage.from('hoa-document-templates').remove([oldPath]);
-     if(cleanupError)console.warn('Unlinked PDF needs manual cleanup',cleanupError);
-    }
-    await documents();notice('The PDF has been removed. The document type remains available.');
+    const cleanupFailed=await removeUnlinkedDocumentTemplate(oldPath);
+    await openTab('documents');
+    notice(cleanupFailed?'PDF template unlinked. File cleanup failed.':'PDF template removed.',cleanupFailed);
+   },'danger'));
+   tools.append(action(t.active?'Archive type':'Restore type',async()=>{
+    if(t.active&&!confirm(`Archive ${t.name} and close it to new resident requests?`))return;
+    await rpc('hoa_set_document_type_active',{p_type:t.id,p_active:!t.active});
+    await openTab('documents');
+    notice(t.active?'Document type archived.':'Document type restored.');
+   },'outline'));
+   tools.append(action('Delete type',async()=>{
+    if(!confirm(`Permanently delete ${t.name}? Only types without resident requests can be deleted.`))return;
+    const oldPath=await rpc('hoa_delete_document_type',{p_type:t.id});
+    const cleanupFailed=await removeUnlinkedDocumentTemplate(oldPath);
+    await openTab('documents');
+    notice(cleanupFailed?'Document type deleted. PDF file cleanup failed.':'Document type deleted.',cleanupFailed);
    },'danger'));
   }
   card.append(tools);
   if(isAdmin()){
    const form=E('form',null,'form-grid ll-document-edit-form'),rename=field('Document name',{required:true,maxLength:120}),
      instructions=field('Requirements / instructions',{tag:'textarea'}),amount=field('Fee (PHP)',{type:'number',required:true}),
-     active=field('Resident availability',{tag:'select',options:[['true','Active'],['false','Hidden / inactive']]}),
+     active=field('Resident availability',{tag:'select',options:[['true','Active'],['false','Archived']]}),
      upload=field('Upload / replace PDF template',{type:'file'});
    rename.input.value=t.name;instructions.input.value=t.requirements||'';amount.input.value=t.fee;
    amount.input.min='0';amount.input.step='0.01';active.input.value=String(t.active);
@@ -884,8 +904,9 @@ async function documents(){
    });
    const details=E('details');details.append(E('summary','Edit name, fee, visibility or PDF'),form);card.append(details);
   }
-  root.append(card);
+  (t.active?root:archived).append(card);
  }
+ if(archivedCount)root.append(archived);
  const requests=await query(db.from('hoa_document_requests').select('*').eq('subdivision_id',id).order('created_at',{ascending:false}).limit(100));
  const [issued,applicants]=requests.data.length?await Promise.all([
   query(db.from('hoa_issued_documents').select('request_id,object_path,filename,uploaded_at,released_at').eq('subdivision_id',id).in('request_id',requests.data.map(r=>r.id))),
