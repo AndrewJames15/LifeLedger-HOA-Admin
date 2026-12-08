@@ -112,12 +112,12 @@
     root=e('section','ll-operations');root.id='llOperations';
     root.innerHTML=`
       <div class="ll-ops-intro">
-        <div><span class="ll-overline">HOA WORKSPACE</span>
+        <div>
           <h2>Operations overview</h2>
           <p class="muted">Current activity, upcoming dates and tasks that need attention.</p>
         </div>
         <div id="llOverviewActions" class="hoa-home-actions">
-          <button id="llRefresh" type="button" class="secondary">↻ Refresh</button>
+          <button id="llRefresh" type="button" class="hoa-section-action">↻ Refresh</button>
         </div>
       </div>
       <div class="ll-kpi-grid" id="llKpis"></div>

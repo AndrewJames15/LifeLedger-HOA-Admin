@@ -28,7 +28,7 @@
     document.documentElement.dataset.llSidebar = 'expanded';
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=ui-refinement">
+  <link rel="stylesheet" href="./styles.css?v=admin-layout">
 </head>
 <body>
 <a href="#main-content" class="ll-skip-link">Skip to main content</a>
@@ -282,7 +282,7 @@
   </div>
 </div>
 <!-- Navigation stays mounted so existing module handlers and permissions remain authoritative. -->
-<script defer src="./launcher.js?v=ui-refinement"></script>
+<script defer src="./launcher.js?v=admin-layout"></script>
 <script>
 async function startLifeLedger() {
   if (location.protocol === 'file:') {
@@ -319,6 +319,6 @@ startLifeLedger().catch(error => {
   }
 });
 </script>
-<script defer src="./operations-home.js?v=ui-refinement"></script>
+<script defer src="./operations-home.js?v=admin-layout"></script>
 </body>
 </html>

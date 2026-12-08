@@ -179,7 +179,7 @@
     </div>
     <section class="ll-catalog" id="llGroupPage" hidden>
       <div class="ll-module-head">
-        <div><span class="ll-eyebrow">MODULE WORKSPACE</span>
+        <div>
           <h2 id="llGroupTitle"></h2>
           <p id="llGroupDesc" class="muted"></p>
         </div>
