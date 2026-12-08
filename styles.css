@@ -561,6 +561,13 @@ main > .auth-panel:not([hidden]) {
   line-height: 1.5;
 }
 
+#mfaSignOut {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+
 /* LOGIN FORM */
 
 #loginForm {
