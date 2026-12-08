@@ -28,7 +28,7 @@
     document.documentElement.dataset.llSidebar = 'expanded';
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=admin-controls-2">
+  <link rel="stylesheet" href="./styles.css?v=admin-notices">
 </head>
 <body>
 <a href="#main-content" class="ll-skip-link">Skip to main content</a>
@@ -62,7 +62,14 @@
   </div>
 </header>
 <main id="main-content" tabindex="-1">
-  <div id="message" class="notice" role="status" aria-live="polite" hidden></div>
+  <div class="notice notice-popup">
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    <button id="dismissNotice" class="notice-dismiss" type="button" aria-label="Dismiss notification">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="m5 5 10 10M15 5 5 15"/>
+      </svg>
+    </button>
+  </div>
   <section class="login-panel panel auth-panel" id="login">
     <h1>HOA staff / Election Committee sign in</h1><p class="muted">For authorized administrators, staff, and Election Committee members of North Fields Executive Village.</p>
     
@@ -307,7 +314,7 @@ async function startLifeLedger() {
       !SUPABASE_ANON_KEY.trim() || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
     throw new Error('Enter your Supabase project URL and publishable key in config.js, then reload.');
   }
-  await import('./main.js?v=ui-refinement');
+  await import('./main.js?v=admin-notices');
 }
 startLifeLedger().catch(error => {
   console.error('LifeLedger startup failed', error);

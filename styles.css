@@ -341,8 +341,8 @@ a{color:var(--ll-green);text-underline-offset:.16em}
 .modal-card{box-shadow:0 20px 60px rgba(4,25,12,.24)}
 .modal:not([hidden]) .modal-card{animation:dialog-enter 180ms ease-out}
 @keyframes dialog-enter{from{transform:translateY(8px);opacity:.5}to{transform:translateY(0);opacity:1}}
-.notice.error{color:#99261F;background:#FFF2F0;border-color:#F0B9B4}
-[data-appearance=dark] .notice.error{color:#FFE1D5;background:#542A2A;border-color:#9B5550}
+:is(.notice.error,.notice:has(> #message.error)){color:#99261F;background:#FFF2F0;border-color:#F0B9B4}
+[data-appearance=dark] :is(.notice.error,.notice:has(> #message.error)){color:#FFE1D5;background:#542A2A;border-color:#9B5550}
 [data-appearance=dark] .google-signin{background:var(--ll-surface)!important;color:var(--ll-text)!important}
 [data-appearance=dark] .google-signin:hover:not(:disabled){background:var(--ll-hover)!important}
 [data-appearance=dark] .theme-toggle{background:#173D2A;border-color:#8BC29F}
@@ -723,7 +723,7 @@ main > .auth-panel:not([hidden]) {
 /* Avoid layout shift from global auth notices */
 
 main:has(> .auth-panel:not([hidden]))
-  > #message:not([hidden]) {
+  > .notice-popup {
   position: fixed;
   z-index: 110;
 
@@ -1007,19 +1007,48 @@ select:focus-visible {
 
 /* Existing global messages become overlays,
    so validation doesn't shift the page */
-#message.notice:not([hidden]) {
+.notice-popup {
   position: fixed;
   z-index: 1200;
 
   top: 76px;
   right: 16px;
 
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ll-space-sm);
   width: min(420px, calc(100vw - 32px));
-  max-height: 35dvh;
-  overflow-y: auto;
-
+  padding: var(--ll-space-xs) var(--ll-space-xs) var(--ll-space-xs) var(--ll-space-lg);
   margin: 0;
   box-shadow: var(--ll-shadow);
+}
+
+.notice-popup:has(> #message[hidden]) {
+  display: none;
+}
+
+.notice-popup > #message {
+  align-self: center;
+  max-height: 35dvh;
+  padding-block: var(--ll-space-xs);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+button.notice-dismiss {
+  display: grid;
+  place-items: center;
+  inline-size: var(--ll-control-min);
+  block-size: var(--ll-control-min);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+
+button.notice-dismiss:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 /* Keep an existing auth feedback area reserved */

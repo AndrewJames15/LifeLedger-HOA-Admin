@@ -45,6 +45,10 @@ const field = (label,opts={}) => {
 const fmt = date => date ? new Date(date).toLocaleString() : '—';
 function notice(message,bad=false){const box=el('message');box.textContent=message;box.classList.toggle('error',bad);box.hidden=false;}
 function clearNotice(){el('message').hidden=true;}
+el('dismissNotice')?.addEventListener('click', () => {
+  clearNotice();
+  el('main-content').focus({preventScroll:true});
+});
 function rpc(name,args){return db.rpc(name,args).then(({data,error})=>{if(error)throw error;return data;});}
 function query(promise){return promise.then(({data,error,count})=>{if(error)throw error;return {data:data||[],count};});}
 // Centralized short-lived links: every PDF remains in its original private bucket.
