@@ -1148,11 +1148,12 @@ textarea {
 .ll-alert-foot{display:flex;justify-content:flex-end;padding-top:8px}
 .ll-muted-note{font-size:11px;color:var(--ll-secondary)}
 .ll-inline-warning{font-size:11px;color:#986018;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,#dba13a 10%,var(--ll-surface))}
-.ll-quick-button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;
-  min-height:46px;padding:8px 10px;background:transparent!important;color:var(--ll-text)!important;
-  border:0!important;border-bottom:1px solid var(--ll-border)!important;text-align:left}
-.ll-quick-button:hover:not(:disabled){background:var(--ll-pale)!important;filter:none}
-.ll-quick-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--ll-pale);color:var(--ll-green)}
+#llQuickActions{display:flex;flex-wrap:wrap;gap:var(--ll-space-sm)}
+.ll-quick-button{display:inline-flex;max-inline-size:100%;align-items:center;gap:var(--ll-space-sm);
+  min-height:var(--ll-control-min);padding:var(--ll-space-xs) var(--ll-space-sm);background:var(--ll-surface)!important;
+  border:1px solid var(--ll-border)!important;color:var(--ll-text)!important;text-align:start}
+.ll-quick-button:hover:not(:disabled){background:var(--ll-pale)!important;border-color:var(--ll-green)!important;filter:none}
+.ll-quick-icon{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:var(--ll-radius-sm);background:var(--ll-pale);color:var(--ll-green)}
 .ll-quick-icon svg{width:16px;height:16px}
 .ll-feed-entry{display:grid;gap:5px;padding:10px 0;border-bottom:1px solid var(--ll-border)}
 .ll-feed-entry strong{font-size:13px}
@@ -1176,7 +1177,7 @@ textarea {
 #llMonthLabel{flex:1;min-width:8rem;text-align:center;font-size:var(--ll-type-md)}
 #llLauncher .ll-today{min-height:var(--ll-control-min);padding:var(--ll-space-xs) var(--ll-space-md)}
 .ll-cal-filters{display:flex;gap:var(--ll-space-md);align-items:end;margin:0 0 var(--ll-space-lg);flex-wrap:wrap}
-.ll-cal-filters label{flex:1 1 9rem;min-width:0;display:grid;gap:var(--ll-space-xs);font-size:var(--ll-type-xs);color:var(--ll-secondary)}
+.ll-cal-filters label{display:grid;gap:var(--ll-space-xs);font-size:var(--ll-type-xs);color:var(--ll-secondary)}
 .ll-cal-filters select{min-height:var(--ll-control-min);max-width:100%;font-size:var(--ll-type-sm)}
 .ll-calendar-card{container-type:inline-size}
 .ll-calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(11rem,.62fr);gap:var(--ll-space-lg);min-width:0}
@@ -1757,13 +1758,13 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 }
 #content .ll-election-editor .ll-election-actions button{
   flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;
-  box-sizing:border-box;min-width:175px;height:46px;min-height:46px;
-  border-radius:var(--ll-radius-sm);padding:8px 16px;
+  box-sizing:border-box;max-inline-size:100%;min-height:var(--ll-control-min);
+  border-radius:var(--ll-radius-sm);padding:var(--ll-space-sm) var(--ll-space-lg);
   font-size:var(--ll-type-sm);line-height:1.35;white-space:normal;
   margin:0;align-self:center;
 }
 #content .ll-election-editor .ll-election-actions button:disabled{
-  min-height:46px;height:46px;transform:none;
+  transform:none;
 }
 /* Candidate and election lists remain aligned with their enclosing cards. */
 #content .card:has(.ll-election-candidates){min-width:0;max-width:100%;}
@@ -1771,10 +1772,6 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 #content .card:has(.ll-election-candidates) .card-title{margin-bottom:8px;}
 @media(max-width:699px){
   #content .ll-election-editor{grid-template-columns:minmax(0,1fr);gap:16px;}
-  #content .ll-election-editor .ll-election-actions{flex-direction:column;align-items:stretch;}
-  #content .ll-election-editor .ll-election-actions button{
-    width:100%;min-width:0;flex:0 0 auto;
-  }
 }
 
 /* ----------------------------------------------------------
@@ -1798,7 +1795,8 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 .ll-online-check input{width:20px;min-width:20px;min-height:20px;height:20px}
 .ll-online-actions{display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0 0;min-width:0}
 .ll-online-form>.ll-online-actions{grid-column:1/-1;margin-top:0}
-.ll-online-actions button{min-height:44px;height:44px;padding:8px 16px;font-size:var(--ll-type-sm);border-radius:var(--ll-radius-sm);line-height:1.3}
+.ll-online-actions button{min-height:var(--ll-control-min);max-inline-size:100%;
+  padding:var(--ll-space-sm) var(--ll-space-lg);font-size:var(--ll-type-sm);border-radius:var(--ll-radius-sm);line-height:1.3}
 .ll-online-method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;align-items:stretch}
 .ll-online-method-card{display:flex;flex-direction:column;gap:12px;padding:24px;min-width:0;background:var(--ll-surface);border:1px solid var(--ll-border);border-radius:var(--ll-radius-lg);box-shadow:var(--ll-shadow)}
 .ll-online-method-card p{margin:0;line-height:1.5;overflow-wrap:anywhere}
@@ -1844,9 +1842,6 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 .ll-online-history pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
 @media(max-width:699px){
  .ll-online-form,.ll-online-review-grid{grid-template-columns:minmax(0,1fr)}
- .ll-online-form>.ll-online-actions{flex-direction:column;align-items:stretch}
- .ll-online-actions button{flex:1;min-width:0}
- .ll-online-form>.ll-online-actions button{width:100%;flex:none}
  .ll-online-toolbar{padding:12px;gap:10px}
  .ll-online-toolbar .ll-online-field{width:100%}
  .ll-online-modal{padding:16px;width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px)}
@@ -1863,10 +1858,10 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 #content .ll-election-support-form>label>select,
 #content .ll-election-support-form>label>textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0}
 #content .ll-election-support-form>label:has(textarea){grid-column:1/-1}
-#content .ll-election-support-form>button{grid-column:1/-1;justify-self:start;height:46px;min-height:46px;padding:8px 16px;font-size:var(--ll-type-sm)}
+#content .ll-election-support-form>button{grid-column:1/-1;justify-self:start;min-height:var(--ll-control-min);
+  padding:var(--ll-space-sm) var(--ll-space-lg);font-size:var(--ll-type-sm)}
 @media(max-width:699px){
  #content .ll-election-support-form{grid-template-columns:minmax(0,1fr)}
- #content .ll-election-support-form>button{justify-self:stretch;width:100%}
 }
 /* Notice editor: every label, control and action shares one left edge/width. */
 #content .ll-election-editor:not(.ll-election-candidates){grid-template-columns:minmax(0,1fr)}
@@ -1920,6 +1915,7 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 #content .ll-document-action-row {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: var(--ll-space-md, 12px);
@@ -1931,10 +1927,10 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 }
 #content .ll-document-action-row > button {
   flex: 0 1 auto;
-  min-width: min(14rem,100%);
+  max-inline-size: 100%;
   width: auto;
   min-height: var(--ll-control-min);
-  padding: var(--ll-space-sm) var(--ll-space-xl);
+  padding: var(--ll-space-sm) var(--ll-space-lg);
   border-radius: var(--ll-radius-sm, 8px);
   font-size: var(--ll-type-sm, 14px);
   line-height: 1.4;
@@ -1943,7 +1939,6 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  white-space: nowrap;
 }
 /* Tablet: keep the fields readable without allowing the button to
    become an orphaned fifth column. */
@@ -1957,16 +1952,12 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
   #content .ll-document-edit-form {
     grid-template-columns: minmax(0, 1fr);
   }
-  #content .ll-document-action-row > button {
-    flex: 1 1 100%;
-    min-width: 0;
-    width: 100%;
-  }
 }
-
 
 /* Shared record-list controls */
 .ll-list-toolbar,.community-filters{
+  display:flex;
+  flex-wrap:wrap;
   gap:var(--ll-space-md);
   align-items:end;
   margin-block:var(--ll-space-lg);
@@ -1975,20 +1966,40 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
   border-radius:var(--ll-radius-md);
   background:var(--ll-canvas);
 }
-.ll-list-toolbar{display:flex;flex-wrap:wrap}
+.ll-list-control,.community-filters > label,.ll-cal-filters > label{
+  flex:1 1 8.5rem;
+  min-inline-size:0;
+  max-inline-size:min(13rem,100%);
+}
+:is(.ll-list-control,.community-filters > label):has(input[type=search]){
+  flex:2 1 14rem;
+  max-inline-size:min(20rem,100%);
+}
 .ll-list-control{
   display:grid;
-  flex:1 1 9rem;
   gap:var(--ll-space-sm);
-  min-width:0;
   color:var(--ll-secondary);
   font-size:var(--ll-type-sm);
 }
-.ll-list-control:has(input){flex:2 1 13rem}
 .ll-list-control>span{font-weight:650}
 .ll-list-control>input,
 .ll-list-control>select{width:100%;min-width:0;margin:0}
 .ll-list-reset{align-self:end}
+body.ll-authenticated #content :is(form,.form-grid,.stack) > button{
+  justify-self:start;
+  max-inline-size:100%;
+}
+body.ll-authenticated :is(#content,.ll-delivery-dialog,.ll-online-modal,.ll-office-payment-dialog) select:not([multiple],[size]){
+  inline-size:fit-content;
+  min-inline-size:min(9rem,100%);
+  max-inline-size:min(20rem,100%);
+  justify-self:start;
+}
+body.ll-authenticated #content :is(.ll-list-toolbar,.community-filters) select{
+  inline-size:100%;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
 .ll-results-summary{
   margin:var(--ll-space-sm) 0;
   color:var(--ll-secondary);
@@ -2018,9 +2029,6 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 [data-appearance=dark] .ll-list-empty{background:var(--ll-surface);border-color:var(--ll-border)}
 @media(max-width:699px){
   .ll-pagination{justify-content:space-between}
-}
-@media(max-width:420px){
-  .ll-list-reset{width:100%}
 }
 
 .facility-admin-card details { margin-block: var(--ll-space-md); }
@@ -2081,7 +2089,6 @@ body header :is(.ll-sidebar-toggle,.ll-header-search-toggle,.ll-notify-bell,.the
 /* Community views */
 body.ll-authenticated #content .community-filters {
   margin-block: var(--ll-section-gap);
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));
 }
 .community-results { margin-block: var(--ll-space-md); }
 .community-panel, .community-evidence {
@@ -2147,8 +2154,6 @@ iframe.community-file-preview { height: min(60vh,500px); }
 }
 @media(max-width:480px){
   #content .hoa-report-export > .form-grid { grid-template-columns: minmax(0,1fr); }
-  .hoa-report-export > .form-grid > button { justify-self: stretch; }
-  .hoa-report-export > .actions > button { flex: 1 1 8rem; }
 }
 .hoa-report-preview {
   padding: var(--ll-panel-padding);
@@ -2187,9 +2192,6 @@ iframe.community-file-preview { height: min(60vh,500px); }
 .hoa-section-actions > details[open] { margin-top: var(--ll-space-md); }
 .hoa-section-action-row { align-items: stretch; }
 .hoa-section-action-row > button { max-width: 100%; }
-@media (max-width: 480px) {
-  .hoa-section-action-row > button { flex: 1 1 100%; }
-}
 :is(button.hoa-section-action, :is(#app,.auth-panel) details > summary) {
   display: flex;
   align-items: center;
@@ -2240,6 +2242,7 @@ button.hoa-section-action > svg {
 }
 :is(#app,.auth-panel) details > summary { list-style: none; overflow-wrap: anywhere; }
 :is(#app,.auth-panel) details > summary::-webkit-details-marker { display: none; }
+#app details > summary { inline-size: fit-content; max-inline-size: 100%; }
 #app .card > details { border-top: 0; padding-top: 0; }
 #app .card > details:not(:last-child) { margin-block-end: var(--ll-space-sm); }
 #app .card > details:not([open]) > summary { margin-bottom: 0; }
