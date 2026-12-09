@@ -749,4 +749,12 @@ export const FILIPINO = Object.freeze({
   "Your currently authenticated HOA account.": "Ang HOA account na kasalukuyan mong ginagamit.",
   "Your HOA operations overview": "Buod ng mga gawain ng HOA",
   "Your recovery link was verified. Set a unique password of at least 12 characters.": "Beripikado na ang iyong link sa pagbawi ng account. Magtakda ng natatanging password na may hindi bababa sa 12 character.",
+  "Approve residency": "Aprubahan ang paninirahan",
+  "Approve as property owner": "Aprubahan bilang may-ari ng ari-arian",
+  "Approve and record owner": "Aprubahan at itala ang may-ari",
+  "Ask the applicant to upload a deed, title, or other accepted ownership document.": "Hilingin sa aplikante na mag-upload ng kasulatan, titulo, o ibang tinatanggap na patunay ng pagmamay-ari.",
+  "Choose ownership proof": "Pumili ng patunay ng pagmamay-ari",
+  "Choose the document that confirms this applicant owns the linked property.": "Piliin ang dokumentong nagpapatunay na ang aplikante ang may-ari ng ari-ariang ito.",
+  "Ownership document": "Dokumento ng pagmamay-ari",
+  "Residency approved. Owner recorded on the property.": "Naaprubahan ang paninirahan at naitala ang may-ari ng ari-arian.",
 });

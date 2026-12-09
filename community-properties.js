@@ -51,6 +51,14 @@ async function attachProof(ui,id,property,file) {
   return saved.data.id;
 }
 
+async function applicationOwnerProofs(ui,id,owners) {
+  const paths=[...new Set(owners.map(owner=>owner.evidence_reference).filter(path=>path?.startsWith('residency/')))];
+  if(!paths.length)return [];
+  const {data}=await ui.query(ui.db.from('hoa_private_attachments').select('id,object_path,display_name,uploaded_at')
+    .eq('subdivision_id',id).eq('kind','residency').in('object_path',paths));
+  return data;
+}
+
 async function householdPanel(ui,root,id,p) {
   const {E,db,query,rpc,field,action,makeCard,table,isAdmin,fmt,notice}=ui;
   const [owners,household,proofs,settings,affiliations]=await Promise.all([
@@ -61,6 +69,8 @@ async function householdPanel(ui,root,id,p) {
     loadSettings(ui,id,p.id),
     rpc('hoa_list_tenant_affiliations',{p_subdivision:id})
   ]);
+  const applicationProofs=await applicationOwnerProofs(ui,id,owners.data);
+  const proofByPath=new Map([...proofs.data,...applicationProofs].map(file=>[file.object_path,file]));
   const canEdit=isAdmin()&&!p.archived_at, current=household.data.filter(x=>x.status==='current');
   const editor=E('div'), refresh=()=>householdPanel(ui,root,id,p);
   const tag=E('p',current.length+' current household member(s)'+(settings?.occupancy_limit?' · Limit '+settings.occupancy_limit:''),'muted');
@@ -69,8 +79,9 @@ async function householdPanel(ui,root,id,p) {
   if(!owners.data.length)root.append(E('p','No verified owners are recorded.','muted'));
   for(const owner of owners.data){
     const card=makeCard(owner.owner_name,words(owner.status)+' · Verified '+fmt(owner.verified_at));
+    if(owner.contact_phone)card.append(E('p',owner.contact_phone,'muted'));
     card.append(E('p',owner.verification_note,'muted'));
-    const proof=proofs.data.find(file=>file.object_path===owner.evidence_reference);
+    const proof=proofByPath.get(owner.evidence_reference);
     if(proof)card.append(privateEvidence(ui,proof));
     if(!proof&&owner.evidence_reference)card.append(E('p','Recorded evidence: '+owner.evidence_reference,'muted'));
     if(canEdit&&owner.status==='verified'){
@@ -92,12 +103,14 @@ async function householdPanel(ui,root,id,p) {
   function editOwner(owner,mode) {
     const card=makeCard(mode==='transfer'?'Transfer verified ownership':owner?'Update owner evidence':'Verify a property owner');
     const name=field(copy("Owner name"),{required:true,maxLength:160}), phone=field(copy("Contact number"),{type:'tel',maxLength:30});
-    const evidence=field(copy("Existing ownership proof"),{tag:'select',options:[['',copy("Upload evidence")],...proofs.data.map(f=>[f.id,f.display_name])]});
+    const currentProof=owner&&mode!=='transfer'?proofByPath.get(owner.evidence_reference):null;
+    const choices=currentProof?.object_path.startsWith('residency/')?[currentProof,...proofs.data]:proofs.data;
+    const evidence=field(copy("Existing ownership proof"),{tag:'select',options:[['',copy("Upload evidence")],...choices.map(f=>[f.id,f.display_name])]});
     const file=field(copy("Upload proof of ownership"),{type:'file'}), reason=field(copy("Review reason"),{tag:'textarea',required:true,maxLength:1000});
     reason.input.minLength=10;file.input.accept='.pdf,.jpg,.jpeg,.png';
     if(owner&&mode!=='transfer'){
       name.input.value=owner.owner_name;phone.input.value=owner.contact_phone||'';
-      evidence.input.value=proofs.data.find(f=>f.object_path===owner.evidence_reference)?.id||'';
+      evidence.input.value=currentProof?.id||'';
     }
     const form=E('form',null,'form-grid'), submit=E('button',mode==='transfer'?copy("Confirm transfer"):copy("Save verified owner"));
     submit.type='submit';form.append(name.wrap,phone.wrap,evidence.wrap,file.wrap,reason.wrap,submit,action(copy("Cancel"),()=>editor.replaceChildren(),'secondary'));
@@ -277,10 +290,15 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
       target.replaceChildren(panel,map);
     }));
     root.append(propertyPanel(ui,'Documents and payments',async target=>{
-      const proofs=await query(db.from('hoa_private_attachments').select('object_path,display_name,uploaded_at')
-        .eq('subdivision_id',id).eq('kind','owner_proof').eq('reference_id',p.id).order('uploaded_at',{ascending:false}));
-      target.replaceChildren(E('h3',copy("Ownership proof")),...proofs.data.map(file=>privateEvidence(ui,file)));
-      if(!proofs.data.length)target.append(E('p',copy("No ownership proof is linked."),'muted'));
+      const [proofs,owners]=await Promise.all([
+        query(db.from('hoa_private_attachments').select('object_path,display_name,uploaded_at')
+          .eq('subdivision_id',id).eq('kind','owner_proof').eq('reference_id',p.id).order('uploaded_at',{ascending:false})),
+        query(db.from('hoa_property_owners').select('evidence_reference')
+          .eq('subdivision_id',id).eq('property_id',p.id).eq('status','verified')),
+      ]);
+      const files=[...proofs.data,...await applicationOwnerProofs(ui,id,owners.data)];
+      target.replaceChildren(E('h3',copy("Ownership proof")),...files.map(file=>privateEvidence(ui,file)));
+      if(!files.length)target.append(E('p',copy("No ownership proof is linked."),'muted'));
       await renderCommunityReceipts(ui,target,id,p.id);
     }));
     root.append(propertyPanel(ui,'Corrections and archive history',async target=>{

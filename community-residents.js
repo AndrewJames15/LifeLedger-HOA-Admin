@@ -66,6 +66,53 @@ function lazyDetails(ui,label,load) {
   return panel;
 }
 
+async function residencyFiles(ui,subdivision,membership) {
+  const {data}=await ui.query(ui.db.from('hoa_private_attachments').select('id,display_name,object_path,uploaded_at')
+    .eq('subdivision_id',subdivision).eq('kind','residency').eq('reference_id',membership).order('uploaded_at',{ascending:false}));
+  return data;
+}
+
+function ownerApprovalPanel(ui,subdivision,applicant,refresh) {
+  const {E,field,rpc,notice}=ui;
+  return lazyDetails(ui,copy("Approve as property owner"),async body=>{
+    const files=(await residencyFiles(ui,subdivision,applicant.id))
+      .filter(file=>!file.object_path.split('/').pop().startsWith('photo-id-'));
+    if(!files.length){
+      body.replaceChildren(E('p',copy("Ask the applicant to upload a deed, title, or other accepted ownership document."),'muted'));
+      return;
+    }
+
+    const evidence=field(copy("Ownership document"),{tag:'select',required:true,
+      options:[['',copy("Choose ownership proof")],...files.map(file=>[file.id,file.display_name])]});
+    const note=field(copy("Review reason"),{tag:'textarea',required:true,maxLength:1000});
+    note.input.minLength=10;
+    const preview=E('div');
+    evidence.input.addEventListener('change',()=>{
+      const selected=files.find(file=>file.id===evidence.input.value);
+      preview.replaceChildren(...(selected?[privateEvidence(ui,selected)]:[]));
+    });
+    const form=E('form',null,'form-grid');
+    const submit=E('button',copy("Approve and record owner"));
+    submit.type='submit';
+    form.append(evidence.wrap,note.wrap,submit);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(submit.disabled||!form.reportValidity())return;
+      submit.disabled=true;
+      try{
+        await rpc('hoa_approve_resident_as_owner',{
+          p_membership:applicant.id,p_property:applicant.property_id,p_evidence:evidence.input.value,
+          p_verification_note:note.input.value.trim(),
+        });
+        await refresh();
+        notice(copy("Residency approved. Owner recorded on the property."));
+      }catch(error){notice(error.message,true);}
+      finally{submit.disabled=false;}
+    });
+    body.replaceChildren(E('p',copy("Choose the document that confirms this applicant owns the linked property."),'muted'),form,preview);
+  });
+}
+
 const statusOptions=[['','All statuses'],['pending','Pending'],['active','Active'],['rejected','Rejected'],['suspended','Suspended']];
 
 function residentHistory(ui,id) {
@@ -226,8 +273,7 @@ export async function renderCommunityResidents(ui,root,id) {
         };
         const details=lazyDetails(ui,'Resident details and verification files',async out=>{
           const [files,photos,requests]=await Promise.all([
-            query(db.from('hoa_private_attachments').select('display_name,object_path,uploaded_at')
-              .eq('subdivision_id',id).eq('kind','residency').eq('reference_id',r.id).order('uploaded_at',{ascending:false})),
+            residencyFiles(ui,id,r.id),
             rpc('hoa_list_resident_profile_photos',{p_subdivision_id:id,p_membership_id:r.id}),
             query(db.from('hoa_community_requests').select('*').eq('subdivision_id',id).eq('membership_id',r.id).order('submitted_at',{ascending:false}).limit(50))
           ]);
@@ -237,7 +283,7 @@ export async function renderCommunityResidents(ui,root,id) {
             ['Reviewed',fmt(r.reviewed_at)],['Verification note',r.verification_note||'—']
           ]));
           if(r.archived_at)out.append(E('p','Restore the linked property before approving verification.','warning'));
-          if(files.data.length)out.append(...files.data.map(file=>privateEvidence(ui,file)));
+          if(files.length)out.append(...files.map(file=>privateEvidence(ui,file)));
           else out.append(E('p','No residency evidence has been uploaded.','muted'));
           await ui.renderSecurePhotoReview(out,photos,{admin:isAdmin()});
           if(requests.data.length)out.append(...requests.data.map(row=>communityRequestCard(ui,row,id,list.refresh)));
@@ -246,7 +292,7 @@ export async function renderCommunityResidents(ui,root,id) {
         card.append(details);
         const controls=E('div',null,'actions');
         if(r.status==='pending'){
-          const approve=action(copy("Approve"),()=>review('active','hoa_review_resident'));approve.disabled=Boolean(r.archived_at);
+          const approve=action(copy("Approve residency"),()=>review('active','hoa_review_resident'));approve.disabled=Boolean(r.archived_at);
           controls.append(approve,action(copy("Reject"),()=>review('rejected','hoa_review_resident'),'danger'),
             action(copy("Request more info"),async()=>{
               const reason=window.prompt('Tell the resident what evidence is required (at least 10 characters).');
@@ -259,6 +305,9 @@ export async function renderCommunityResidents(ui,root,id) {
         if(r.status==='active'&&isAdmin())controls.append(action(copy("Suspend verification"),()=>review('suspended','hoa_revoke_resident_verification'),'danger'));
         if(r.status==='suspended'&&isAdmin())controls.append(action(copy("Reactivate verification"),()=>review('active','hoa_reactivate_resident'),'outline'));
         if(controls.childElementCount)card.append(controls);
+        if(r.status==='pending'&&isAdmin()&&r.property_id&&!r.archived_at){
+          card.append(ownerApprovalPanel(ui,id,r,list.refresh));
+        }
         target.append(card);
       }
     }
