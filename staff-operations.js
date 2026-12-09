@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 const workStates = {
   assigned: 'Assigned', in_progress: 'In progress', review: 'Awaiting completion review',
   completed: 'Completed', closed: 'Closed',
@@ -43,7 +44,7 @@ export function renderWorkOrder(ui, ticket, order, staff, currentUser, refresh) 
 
   const note = field('Work-order note', { tag: 'textarea', required: true, maxLength: 1500 });
   note.input.minLength = 5;
-  const priority = field('Priority', { tag: 'select', options: ['low', 'normal', 'high', 'urgent'].map(value => [value, value]) });
+  const priority = field(copy("Priority"), { tag: 'select', options: ['low', 'normal', 'high', 'urgent'].map(value => [value, value]) });
   priority.input.value = ticket.priority || 'normal';
   const assignee = field('Assign to staff', { tag: 'select', required: true,
     options: [['', 'Choose a staff member'], ...staff.map(member => [member.user_id, member.full_name || 'Staff account'])] });

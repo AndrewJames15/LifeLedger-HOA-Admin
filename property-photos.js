@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { resizePhoto } from './facility-catalog.js';
 
 const approvedBucket = 'hoa-upload-approved';
@@ -11,7 +12,7 @@ const isApproved = photo => photo.state === 'clean' && photo.approved_bucket ===
 export function propertyPhotoPanel(ui, subdivisionId, property) {
   const { E, action, db, listPhotos, rpc, notice, openApprovedImage, isAdmin } = ui;
   const panel = E('details', null, 'property-photo-panel');
-  const summary = E('summary', 'Property photos');
+  const summary = E('summary', copy("Property photos"));
   const info = E('p', '', 'muted');
   info.setAttribute('role', 'status');
   const gallery = E('div', null, 'property-photo-grid');
@@ -61,32 +62,32 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
           img.loading = 'lazy';
           img.decoding = 'async';
           img.src = url;
-          img.addEventListener('error', () => img.replaceWith(E('p', 'Preview unavailable.', 'muted')), { once: true });
+          img.addEventListener('error', () => img.replaceWith(E('p', copy("Preview unavailable."), 'muted')), { once: true });
           item.append(img);
         }
-        controls.append(action('View photo', () => openApprovedImage(approvedBucket, photo.approved_path), 'outline'));
+        controls.append(action(copy("View photo"), () => openApprovedImage(approvedBucket, photo.approved_path), 'outline'));
         if (canUpload && ui.saveGallery) {
           const position = approvedIds.indexOf(photo.upload_id);
           const save = async (newCover,newOrder) => {
             await ui.saveGallery(newCover,newOrder,settings?.updated_at||null);
             await refresh();
-            info.textContent = 'Gallery saved.';
+            writeCopy(info,copy("Gallery saved."));
           };
           const move = async delta => {
             const updated = [...approvedIds];
             [updated[position],updated[position+delta]]=[updated[position+delta],updated[position]];
             await save(activeCover,updated);
           };
-          if(photo.upload_id===activeCover)item.append(E('span','Cover photo','community-status'));
-          else controls.append(action('Set as cover',()=>save(photo.upload_id,approvedIds),'outline'));
-          if(position>0)controls.append(action('Move earlier',()=>move(-1),'outline'));
-          if(position+1<approvedIds.length)controls.append(action('Move later',()=>move(1),'outline'));
+          if(photo.upload_id===activeCover)item.append(E('span',copy("Cover photo"),'community-status'));
+          else controls.append(action(copy("Set as cover"),()=>save(photo.upload_id,approvedIds),'outline'));
+          if(position>0)controls.append(action(copy("Move earlier"),()=>move(-1),'outline'));
+          if(position+1<approvedIds.length)controls.append(action(copy("Move later"),()=>move(1),'outline'));
         }
       }
       if (canUpload && retryableStates.includes(photo.state)) {
-        controls.append(action('Process photo', async () => {
+        controls.append(action(copy("Process photo"), async () => {
           const result = await call({ upload_id: photo.upload_id });
-          info.textContent = result.message || labels[result.state] || 'Photo status updated.';
+          writeCopy(info,result.message || labels[result.state] || copy("Photo status updated."));
           await refresh();
         }, 'outline'));
       }
@@ -98,10 +99,10 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
           if (!confirm('Archive this property photo?')) return;
           await rpc('hoa_archive_secure_photo', { p_upload_id: photo.upload_id, p_reason: reason.trim() });
           await refresh();
-          info.textContent = 'Photo archived.';
+          writeCopy(info,copy("Photo archived."));
         }, 'outline'));
       }
-      item.append(E('strong', photo.original_name), E('p', labels[photo.state] || 'Waiting for processing', 'muted'));
+      item.append(E('strong', photo.original_name), E('p', labels[photo.state] || copy("Waiting for processing"), 'muted'));
       if (controls.childElementCount) item.append(controls);
       gallery.append(item);
     }
@@ -109,13 +110,13 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
 
   panel.append(summary);
   if (canUpload) {
-    const label = E('label', 'Select property photos');
+    const label = E('label', copy("Select property photos"));
     const picker = E('input');
     picker.type = 'file';
     picker.accept = 'image/jpeg,image/png,image/webp';
     picker.multiple = true;
     label.append(picker);
-    const upload = action('Upload photos', async () => {
+    const upload = action(copy("Upload photos"), async () => {
       const files = Array.from(picker.files || []);
       if (!files.length) throw new Error('Select at least one photo.');
       if (files.length > 20) throw new Error('Select up to 20 photos per batch.');
@@ -151,7 +152,7 @@ export function propertyPhotoPanel(ui, subdivisionId, property) {
     });
     panel.append(label, E('p', 'Choose JPG, PNG or WebP photos up to 15 MB each. Approved images are private to authorized staff.', 'muted'), upload);
   }
-  panel.append(action('Refresh photos', refresh, 'outline'), info, gallery);
+  panel.append(action(copy("Refresh photos"), refresh, 'outline'), info, gallery);
   panel.addEventListener('toggle', () => {
     if (panel.open) refresh().catch(error => notice(error.message, true));
   });

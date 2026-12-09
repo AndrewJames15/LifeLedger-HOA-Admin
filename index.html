@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>LifeLedger HOA | Administration</title>
+  <title data-ll-copy>LifeLedger HOA | Administration</title>
   <!-- Apply the saved light/dark choice before first paint. -->
   <script>
   (() => {
@@ -28,15 +28,15 @@
     document.documentElement.dataset.llSidebar = 'expanded';
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=admin-notices">
+  <link rel="stylesheet" href="./styles.css?v=language-choice">
 </head>
 <body>
-<a href="#main-content" class="ll-skip-link">Skip to main content</a>
+<a href="#main-content" class="ll-skip-link" data-ll-copy>Skip to main content</a>
 <header>
   <div class="header-inner">
-    <div class="brand"><div class="logo">LL</div><div><strong>LifeLedger HOA</strong><span>Subdivision management</span></div></div>
+    <div class="brand"><div class="logo">LL</div><div><strong>LifeLedger HOA</strong><span data-ll-copy>Subdivision management</span></div></div>
     <div class="header-controls">
-      <button type="button" id="themeToggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Enable dark mode" title="Toggle light and dark mode">
+      <button type="button" id="themeToggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Enable dark mode" title="Toggle light and dark mode" data-ll-copy-aria-label data-ll-copy-title>
         <span class="theme-toggle-track" aria-hidden="true">
           <svg class="theme-icon theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
           <svg class="theme-icon theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
@@ -48,13 +48,14 @@
     </div>
     <div class="account" id="account" hidden>
       <details class="user-menu" id="userMenu">
-        <summary id="userMenuTrigger" aria-label="Open user menu"><span class="user-avatar" aria-hidden="true">LL</span><span class="user-identity"><strong>My account</strong><span id="accountName"></span></span><span class="menu-chevron" aria-hidden="true">⌄</span></summary>
-        <div class="user-dropdown" aria-label="User account options">
-          <button id="adminProfile" type="button" class="menu-item">My profile</button>
-          <button id="adminSecurity" type="button" class="menu-item">Account security</button>
-          <button id="openTour" type="button" class="menu-item">Guided tutorial</button>
+        <summary id="userMenuTrigger" aria-label="Open user menu" data-ll-copy-aria-label><span class="user-avatar" aria-hidden="true">LL</span><span class="user-identity"><strong data-ll-copy>My account</strong><span id="accountName"></span></span><span class="menu-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="user-dropdown" aria-label="User account options" data-ll-copy-aria-label>
+          <button id="adminProfile" type="button" class="menu-item" data-ll-copy>My profile</button>
+          <button id="adminSecurity" type="button" class="menu-item" data-ll-copy>Account security</button>
+          <button id="openTour" type="button" class="menu-item" data-ll-copy>Guided tutorial</button>
+          <div id="accountLanguageSlot" class="account-language-slot"></div>
           <div class="menu-divider"></div>
-          <button id="signOut" type="button" class="menu-item menu-danger">Sign out</button>
+          <button id="signOut" type="button" class="menu-item menu-danger" data-ll-copy>Sign out</button>
         </div>
       </details>
     </div>
@@ -62,16 +63,28 @@
   </div>
 </header>
 <main id="main-content" tabindex="-1">
+  <div id="publicLanguageSlot" class="public-language-slot">
+    <div id="languagePicker">
+      <label class="site-language">
+        <span data-ll-copy>Language</span>
+        <select id="siteLanguage">
+          <option value="en" lang="en">English</option>
+          <option value="fil" lang="fil">Filipino (Tagalog)</option>
+        </select>
+      </label>
+      <span id="languageStatus" class="ll-sr" role="status"></span>
+    </div>
+  </div>
   <div class="notice notice-popup">
     <div id="message" role="status" aria-live="polite" hidden></div>
-    <button id="dismissNotice" class="notice-dismiss" type="button" aria-label="Dismiss notification">
+    <button id="dismissNotice" class="notice-dismiss" type="button" aria-label="Dismiss notification" data-ll-copy-aria-label>
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="m5 5 10 10M15 5 5 15"/>
       </svg>
     </button>
   </div>
   <section class="login-panel panel auth-panel" id="login">
-    <h1>HOA staff / Election Committee sign in</h1><p class="muted">For authorized administrators, staff, and Election Committee members of North Fields Executive Village.</p>
+    <h1 data-ll-copy>HOA staff / Election Committee sign in</h1><p class="muted" data-ll-copy>For authorized administrators, staff, and Election Committee members of North Fields Executive Village.</p>
     
 <form id="loginForm" class="auth-form">
   <label class="auth-field" for="email">
@@ -98,12 +111,12 @@
       <label
         class="auth-visibility"
         title="Show or hide password"
-      >
+       data-ll-copy-title>
         <input
           type="checkbox"
           id="showLoginPassword"
           aria-label="Show password"
-        >
+         data-ll-copy-aria-label>
         <svg
           viewBox="0 0 24 24"
           width="20"
@@ -127,99 +140,99 @@
       id="forgotAdminPassword"
       type="button"
       class="auth-reset-link"
-    >
+     data-ll-copy>
       Email a password reset link
     </button>
   </div>
 
-  <button id="emailSignIn" type="submit">
+  <button id="emailSignIn" type="submit" data-ll-copy>
     Sign in
   </button>
 </form>
     <details id="adminSmsOtp" class="auth-sms-otp">
-      <summary>Sign in with SMS verification</summary>
+      <summary data-ll-copy>Sign in with SMS verification</summary>
       <form id="adminSmsOtpForm" class="stack">
-        <label>Phone number
+        <label data-ll-copy>Phone number
           <input id="adminSmsPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+639171234567" required>
         </label>
-        <button id="adminSmsSend" type="button">Send SMS code</button>
-        <label id="adminSmsCodeWrap" hidden>Six-digit SMS code
+        <button id="adminSmsSend" type="button" data-ll-copy>Send SMS code</button>
+        <label id="adminSmsCodeWrap" hidden data-ll-copy>Six-digit SMS code
           <input id="adminSmsCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
         </label>
-        <button id="adminSmsVerify" type="button" hidden>Verify SMS code</button>
+        <button id="adminSmsVerify" type="button" hidden data-ll-copy>Verify SMS code</button>
       </form>
       <p id="adminSmsFeedback" class="muted" role="status" aria-live="polite" hidden></p>
     </details>
-    <div class="auth-divider" role="separator" aria-label="Or sign in with Google"><span>or</span></div>
+    <div class="auth-divider" role="separator" aria-label="Or sign in with Google" data-ll-copy-aria-label><span data-ll-copy>or</span></div>
     <button id="googleSignIn" class="google-signin" type="button">
       <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.03 46.98 31.88 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.42 14.42 0 0 1 9.75 24c0-1.59.27-3.13.78-4.59l-7.98-6.2A23.82 23.82 0 0 0 0 24c0 3.87.93 7.52 2.55 10.79l7.98-6.2Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.13 1.44-4.86 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48Z"/></svg>
-      <span id="googleSignInLabel">Continue with Google</span>
+      <span id="googleSignInLabel" data-ll-copy>Continue with Google</span>
     </button>
     <p id="authProviderFeedback" class="warning" role="alert" hidden></p>
   </section>
   <section id="resetRequest" class="login-panel panel auth-panel" hidden aria-labelledby="resetRequestTitle">
     <div class="auth-mark" aria-hidden="true">✉</div>
-    <h1 id="resetRequestTitle">Reset your password</h1>
-    <p class="muted auth-description">Enter your account email and we’ll send instructions for setting a new password.</p>
+    <h1 id="resetRequestTitle" data-ll-copy>Reset your password</h1>
+    <p class="muted auth-description" data-ll-copy>Enter your account email and we’ll send instructions for setting a new password.</p>
     <form id="resetRequestForm" class="stack">
       <label>Email address <input id="resetEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
-      <button type="submit" id="sendAdminReset">Send reset link</button>
+      <button type="submit" id="sendAdminReset" data-ll-copy>Send reset link</button>
     </form>
     <p class="muted" id="resetRequestStatus" role="status" aria-live="polite" hidden></p>
-    <button type="button" id="backToAdminLogin" class="secondary reset-back">Back to sign in</button>
+    <button type="button" id="backToAdminLogin" class="secondary reset-back" data-ll-copy>Back to sign in</button>
   </section>
   <section id="claim" class="login-panel panel auth-panel" hidden>
-    <h1>Activate your staff account</h1>
-    <p>Enter the invitation issued by North Fields Executive Village. Your confirmed account email must match the invitation.</p>
-    <form id="claimForm"><label>Private invitation code <input id="claimCode" type="text" autocomplete="off" spellcheck="false" required placeholder="LLSTAFF-…"></label><button type="submit">Claim invitation</button></form>
-    <p class="muted">Security guard invitations activate guard access in the LifeLedger mobile app, not this website.</p>
+    <h1 data-ll-copy>Activate your staff account</h1>
+    <p data-ll-copy>Enter the invitation issued by North Fields Executive Village. Your confirmed account email must match the invitation.</p>
+    <form id="claimForm"><label data-ll-copy>Private invitation code <input id="claimCode" type="text" autocomplete="off" spellcheck="false" required placeholder="LLSTAFF-…"></label><button type="submit" data-ll-copy>Claim invitation</button></form>
+    <p class="muted" data-ll-copy>Security guard invitations activate guard access in the LifeLedger mobile app, not this website.</p>
   </section>
   <section id="mfaGate" class="login-panel panel auth-panel" hidden aria-labelledby="mfaTitle">
-    <h1 id="mfaTitle">Protect your HOA staff account</h1>
-    <p id="mfaDescription" class="muted">Administrators, secretaries and Election Committee members must verify an authenticator app before using this website.</p>
+    <h1 id="mfaTitle" data-ll-copy>Protect your HOA staff account</h1>
+    <p id="mfaDescription" class="muted" data-ll-copy>Administrators, secretaries and Election Committee members must verify an authenticator app before using this website.</p>
     <p id="mfaFeedback" class="warning" role="alert" hidden></p>
     <div id="mfaSetup" hidden>
-      <p>Use an authenticator app (for example, Google Authenticator or Microsoft Authenticator). Scan this QR code and enter its 6-digit code. Do not share the setup key.</p>
-      <div class="mfa-qr"><img id="mfaQr" alt="Authenticator setup QR code" width="210" height="210"></div>
-      <details><summary>Cannot scan? Show setup key</summary><code id="mfaSecret" class="secret"></code></details>
-      <form id="mfaEnrollForm"><label>Authenticator code <input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button type="submit">Enable two-factor authentication</button></form>
+      <p data-ll-copy>Use an authenticator app (for example, Google Authenticator or Microsoft Authenticator). Scan this QR code and enter its 6-digit code. Do not share the setup key.</p>
+      <div class="mfa-qr"><img id="mfaQr" alt="Authenticator setup QR code" width="210" height="210" data-ll-copy-alt></div>
+      <details><summary data-ll-copy>Cannot scan? Show setup key</summary><code id="mfaSecret" class="secret"></code></details>
+      <form id="mfaEnrollForm"><label data-ll-copy>Authenticator code <input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button type="submit" data-ll-copy>Enable two-factor authentication</button></form>
     </div>
-    <button type="button" id="mfaStart" hidden>Set up authenticator</button>
+    <button type="button" id="mfaStart" hidden data-ll-copy>Set up authenticator</button>
     <form id="mfaVerifyForm" hidden>
-      <label>Choose authenticator <select id="mfaFactor"></select></label>
-      <label>6-digit authenticator code <input id="mfaVerifyCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-      <button type="submit">Verify &amp; open HOA portal</button>
+      <label data-ll-copy>Choose authenticator <select id="mfaFactor"></select></label>
+      <label data-ll-copy>6-digit authenticator code <input id="mfaVerifyCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <button type="submit" data-ll-copy>Verify &amp; open HOA portal</button>
     </form>
-    <p><button type="button" id="mfaSignOut" class="secondary">Sign out / Use a different account</button></p>
-    <p class="muted">If you lost your authenticator, contact the HOA account administrator for identity-verified recovery. A password reset alone does not remove MFA.</p>
+    <p><button type="button" id="mfaSignOut" class="secondary" data-ll-copy>Sign out / Use a different account</button></p>
+    <p class="muted" data-ll-copy>If you lost your authenticator, contact the HOA account administrator for identity-verified recovery. A password reset alone does not remove MFA.</p>
   </section>
   <section id="app" hidden>
     <div class="app-top"><div><h1 id="hoaName">North Fields Executive Village</h1><p id="roleText" class="muted"></p></div></div>
-    <button id="mobileNavToggle" class="mobile-nav-toggle secondary" type="button" aria-controls="tabs" aria-expanded="false">Sections <span aria-hidden="true">☰</span></button>
+    <button id="mobileNavToggle" class="mobile-nav-toggle secondary" type="button" aria-controls="tabs" aria-expanded="false" data-ll-copy>Sections <span aria-hidden="true">☰</span></button>
     <div class="workspace">
-    <nav id="tabs" aria-label="HOA sections">
-      <button type="button" data-tab="dashboard">Overview</button>
-      <button type="button" data-tab="members">Residents</button>
-      <button type="button" data-tab="staff">Staff & guards</button>
-      <button type="button" data-tab="properties">Properties</button>
-      <button type="button" data-tab="trucks">Truck QR</button>
-      <button type="button" data-tab="vehicles">Vehicle Stickers</button>
-      <button type="button" data-tab="elections">Elections</button>
-      <button type="button" data-tab="electionRoll">Election Governance</button>
-      <button type="button" data-tab="onSiteBallots">On-site Ballots</button>
-      <button type="button" data-tab="officers">Past HOA Officers</button>
-      <button type="button" data-tab="visitors">Visitor Logs</button>
-      <button type="button" data-tab="deliveryPasses">Delivery & Construction Gate Pass</button>
-      <button type="button" data-tab="documents">Documents</button>
-      <button type="button" data-tab="payments">HOA Dues</button>
-      <button type="button" data-tab="paymentMethods">Payment Methods</button>
-      <button type="button" data-tab="paymentVerification">Payment Verification</button>
-      <button type="button" data-tab="services">Services & Facilities</button>
-      <button type="button" data-tab="collections">Garbage Collection</button>
-      <button type="button" data-tab="announcements">Announcements</button>
-       <button type="button" data-tab="contacts">Important Contacts</button>
-      <button type="button" data-tab="reports">Reports</button>
-      <button type="button" data-tab="audit">Audit Trail</button>
+    <nav id="tabs" aria-label="HOA sections" data-ll-copy-aria-label>
+      <button type="button" data-tab="dashboard" data-ll-copy>Overview</button>
+      <button type="button" data-tab="members" data-ll-copy>Residents</button>
+      <button type="button" data-tab="staff" data-ll-copy>Staff & guards</button>
+      <button type="button" data-tab="properties" data-ll-copy>Properties</button>
+      <button type="button" data-tab="trucks" data-ll-copy>Truck QR</button>
+      <button type="button" data-tab="vehicles" data-ll-copy>Vehicle Stickers</button>
+      <button type="button" data-tab="elections" data-ll-copy>Elections</button>
+      <button type="button" data-tab="electionRoll" data-ll-copy>Election Governance</button>
+      <button type="button" data-tab="onSiteBallots" data-ll-copy>On-site Ballots</button>
+      <button type="button" data-tab="officers" data-ll-copy>Past HOA Officers</button>
+      <button type="button" data-tab="visitors" data-ll-copy>Visitor Logs</button>
+      <button type="button" data-tab="deliveryPasses" data-ll-copy>Delivery & Construction Gate Pass</button>
+      <button type="button" data-tab="documents" data-ll-copy>Documents</button>
+      <button type="button" data-tab="payments" data-ll-copy>HOA Dues</button>
+      <button type="button" data-tab="paymentMethods" data-ll-copy>Payment Methods</button>
+      <button type="button" data-tab="paymentVerification" data-ll-copy>Payment Verification</button>
+      <button type="button" data-tab="services" data-ll-copy>Services & Facilities</button>
+      <button type="button" data-tab="collections" data-ll-copy>Garbage Collection</button>
+      <button type="button" data-tab="announcements" data-ll-copy>Announcements</button>
+       <button type="button" data-tab="contacts" data-ll-copy>Important Contacts</button>
+      <button type="button" data-tab="reports" data-ll-copy>Reports</button>
+      <button type="button" data-tab="audit" data-ll-copy>Audit Trail</button>
     </nav>
     <section class="panel content-panel" id="content" aria-live="polite"></section>
     </div>
@@ -230,66 +243,66 @@
     <div id="credentialPrint">
       <h2 id="credentialTitle">Credential</h2><p id="credentialDescription"></p>
       <div id="qrSlot"></div><p class="secret" id="credentialCode"></p>
-      <p class="warning">Keep private. The credential is displayed only once and cannot be recovered later.</p>
+      <p class="warning" data-ll-copy>Keep private. The credential is displayed only once and cannot be recovered later.</p>
     </div>
-    <div class="actions"><button id="copyCredential" type="button">Copy code</button><button id="printCredential" type="button" class="secondary">Print QR</button><button id="closeCredential" type="button" class="outline">Close</button></div>
+    <div class="actions"><button id="copyCredential" type="button" data-ll-copy>Copy code</button><button id="printCredential" type="button" class="secondary" data-ll-copy>Print QR</button><button id="closeCredential" type="button" class="outline" data-ll-copy>Close</button></div>
   </div>
 </div>
 <div id="tourModal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
-    <div class="row"><p id="tourProgress" class="muted"></p><button type="button" class="secondary" id="tourClose">Skip / Close</button></div>
+    <div class="row"><p id="tourProgress" class="muted"></p><button type="button" class="secondary" id="tourClose" data-ll-copy>Skip / Close</button></div>
     <h2 id="tourTitle"></h2><p id="tourDescription"></p>
-    <div class="card"><strong>Try this in the website</strong><p id="tourAction"></p></div>
-    <div class="actions"><button type="button" id="tourBack" class="outline">Back</button><button type="button" id="tourNext">Next</button></div>
+    <div class="card"><strong data-ll-copy>Try this in the website</strong><p id="tourAction"></p></div>
+    <div class="actions"><button type="button" id="tourBack" class="outline" data-ll-copy>Back</button><button type="button" id="tourNext" data-ll-copy>Next</button></div>
   </div>
 </div>
 <div id="profileModal" class="modal" hidden>
   <div class="modal-card profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
     <div class="auth-mark" aria-hidden="true">👤</div>
-    <h2 id="profileTitle">My profile</h2>
-    <p class="muted">Your currently authenticated HOA account.</p>
-    <dl class="profile-details"><div><dt>Email</dt><dd id="profileEmail"></dd></div><div><dt>HOA role</dt><dd id="profileRole"></dd></div><div><dt>Community</dt><dd id="profileSubdivision"></dd></div></dl>
-    <button type="button" id="profileClose" class="secondary">Close</button>
+    <h2 id="profileTitle" data-ll-copy>My profile</h2>
+    <p class="muted" data-ll-copy>Your currently authenticated HOA account.</p>
+    <dl class="profile-details"><div><dt>Email</dt><dd id="profileEmail"></dd></div><div><dt data-ll-copy>HOA role</dt><dd id="profileRole"></dd></div><div><dt data-ll-copy>Community</dt><dd id="profileSubdivision"></dd></div></dl>
+    <button type="button" id="profileClose" class="secondary" data-ll-copy>Close</button>
   </div>
 </div>
 <div id="securityModal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="securityTitle">
-    <h2 id="securityTitle">Change account password</h2><p class="muted">Use at least 12 characters. Enter your current password to authorize the change.</p>
+    <h2 id="securityTitle" data-ll-copy>Change account password</h2><p class="muted" data-ll-copy>Use at least 12 characters. Enter your current password to authorize the change.</p>
     <p id="securityFeedback" role="alert" class="warning" hidden></p>
     <section class="stack" aria-labelledby="securityPhoneTitle">
-      <h3 id="securityPhoneTitle">Phone verification</h3>
-      <p class="muted">Add a verified phone number for SMS sign-in. Use international format such as +639171234567.</p>
-      <p id="securityPhoneStatus" class="muted" role="status">No verified phone number</p>
-      <label>Phone number <input id="securityPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+639171234567"></label>
-      <button type="button" id="securityPhoneSend">Send SMS code</button>
-      <label id="securityPhoneCodeWrap" hidden>Six-digit SMS code
+      <h3 id="securityPhoneTitle" data-ll-copy>Phone verification</h3>
+      <p class="muted" data-ll-copy>Add a verified phone number for SMS sign-in. Use international format such as +639171234567.</p>
+      <p id="securityPhoneStatus" class="muted" role="status" data-ll-copy>No verified phone number</p>
+      <label data-ll-copy>Phone number <input id="securityPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+639171234567"></label>
+      <button type="button" id="securityPhoneSend" data-ll-copy>Send SMS code</button>
+      <label id="securityPhoneCodeWrap" hidden data-ll-copy>Six-digit SMS code
         <input id="securityPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
       </label>
-      <button type="button" id="securityPhoneVerify" hidden>Verify phone number</button>
+      <button type="button" id="securityPhoneVerify" hidden data-ll-copy>Verify phone number</button>
       <p id="securityPhoneFeedback" class="warning" role="alert" hidden></p>
     </section>
     <form id="securityForm" class="stack">
-      <label>Current password <input type="password" id="securityCurrent" autocomplete="current-password" required></label>
-      <label>New password <input type="password" id="securityNew" autocomplete="new-password" minlength="12" required></label>
-      <label>Confirm new password <input type="password" id="securityConfirm" autocomplete="new-password" minlength="12" required></label>
-      <div class="actions"><button type="submit" id="securitySave">Update password</button><button type="button" class="secondary" id="securityCancel">Cancel</button></div>
+      <label data-ll-copy>Current password <input type="password" id="securityCurrent" autocomplete="current-password" required></label>
+      <label data-ll-copy>New password <input type="password" id="securityNew" autocomplete="new-password" minlength="12" required></label>
+      <label data-ll-copy>Confirm new password <input type="password" id="securityConfirm" autocomplete="new-password" minlength="12" required></label>
+      <div class="actions"><button type="submit" id="securitySave" data-ll-copy>Update password</button><button type="button" class="secondary" id="securityCancel" data-ll-copy>Cancel</button></div>
     </form>
   </div>
 </div>
 <div id="recoveryModal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
-    <h2 id="recoveryTitle">Set a new password</h2><p class="muted">Your recovery link was verified. Set a unique password of at least 12 characters.</p>
+    <h2 id="recoveryTitle" data-ll-copy>Set a new password</h2><p class="muted" data-ll-copy>Your recovery link was verified. Set a unique password of at least 12 characters.</p>
     <p id="recoveryFeedback" role="alert" class="warning" hidden></p>
     <form id="recoveryForm" class="stack">
-      <label>New password <input id="recoveryNew" type="password" minlength="12" autocomplete="new-password" required></label>
-      <label>Confirm new password <input id="recoveryConfirm" type="password" minlength="12" autocomplete="new-password" required></label>
-      <button id="recoverySave" type="submit">Save password</button>
-      <button id="recoveryCancel" type="button" class="secondary">Cancel and sign out</button>
+      <label data-ll-copy>New password <input id="recoveryNew" type="password" minlength="12" autocomplete="new-password" required></label>
+      <label data-ll-copy>Confirm new password <input id="recoveryConfirm" type="password" minlength="12" autocomplete="new-password" required></label>
+      <button id="recoverySave" type="submit" data-ll-copy>Save password</button>
+      <button id="recoveryCancel" type="button" class="secondary" data-ll-copy>Cancel and sign out</button>
     </form>
   </div>
 </div>
 <!-- Navigation stays mounted so existing module handlers and permissions remain authoritative. -->
-<script defer src="./launcher.js?v=admin-layout"></script>
+<script type="module" src="./launcher.js?v=language-choice"></script>
 <script>
 async function startLifeLedger() {
   if (location.protocol === 'file:') {
@@ -314,7 +327,7 @@ async function startLifeLedger() {
       !SUPABASE_ANON_KEY.trim() || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
     throw new Error('Enter your Supabase project URL and publishable key in config.js, then reload.');
   }
-  await import('./main.js?v=document-types');
+  await import('./main.js?v=language-choice');
 }
 startLifeLedger().catch(error => {
   console.error('LifeLedger startup failed', error);
@@ -326,6 +339,6 @@ startLifeLedger().catch(error => {
   }
 });
 </script>
-<script defer src="./operations-home.js?v=admin-layout"></script>
+<script type="module" src="./operations-home.js?v=language-choice"></script>
 </body>
 </html>

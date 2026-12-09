@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 export const GOOGLE_MAPS_URL_MAX = 2048;
 
 const shortLink = /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/)[a-z0-9_-]+\/?(?:[?#].*)?$/i;
@@ -28,7 +29,7 @@ export function coordinatesMapsUrl(latitude, longitude) {
 export function googleMapsLink(E, value) {
   const url = googleMapsUrl(value);
   if (!url) return null;
-  const link = E('a', 'Open in Google Maps');
+  const link = E('a', copy("Open in Google Maps"));
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';

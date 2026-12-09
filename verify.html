@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>LifeLedger HOA | Verify a Document</title>
+  <title data-ll-copy>LifeLedger HOA | Verify a Document</title>
   <script>
   (() => {
     try {
@@ -18,19 +18,19 @@
     }
   })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=ui-refinement">
+  <link rel="stylesheet" href="./styles.css?v=language-choice">
 </head>
 <body>
-<a href="#main-content" class="ll-skip-link">Skip to main content</a>
+<a href="#main-content" class="ll-skip-link" data-ll-copy>Skip to main content</a>
 <header>
   <div class="header-inner">
     <div class="brand">
       <div class="logo">LL</div>
-      <div><strong>Verify HOA Document</strong><span>Public reference check — no sign-in required</span></div>
+      <div><strong data-ll-copy>Verify HOA Document</strong><span data-ll-copy>Public reference check — no sign-in required</span></div>
     </div>
     <div class="header-controls">
       <button type="button" id="themeToggle" class="theme-toggle" role="switch" aria-checked="false"
-        aria-label="Enable dark mode" title="Toggle light and dark mode">
+        aria-label="Enable dark mode" title="Toggle light and dark mode" data-ll-copy-aria-label data-ll-copy-title>
         <span class="theme-toggle-track" aria-hidden="true">
           <svg class="theme-icon theme-sun" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -47,21 +47,33 @@
   </div>
 </header>
 <main id="main-content" tabindex="-1">
+  <div id="publicLanguageSlot" class="public-language-slot">
+    <div id="languagePicker">
+      <label class="site-language">
+        <span data-ll-copy>Language</span>
+        <select id="siteLanguage">
+          <option value="en" lang="en">English</option>
+          <option value="fil" lang="fil">Filipino (Tagalog)</option>
+        </select>
+      </label>
+      <span id="languageStatus" class="ll-sr" role="status"></span>
+    </div>
+  </div>
   <section class="panel login-panel auth-panel" aria-labelledby="verifyHeading">
-    <h1 id="verifyHeading">Verify an HOA document</h1>
-    <p class="muted">Enter the authenticity code printed on an HOA-issued document, or scan its verification QR. This checks only the current code status; it does not establish the holder's identity.</p>
+    <h1 id="verifyHeading" data-ll-copy>Verify an HOA document</h1>
+    <p class="muted" data-ll-copy>Enter the authenticity code printed on an HOA-issued document, or scan its verification QR. This checks only the current code status; it does not establish the holder's identity.</p>
     <form id="verifyForm">
-      <label>Verification reference code
+      <label data-ll-copy>Verification reference code
         <input id="verifyCode" autocomplete="off" inputmode="text"
           placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxlength="36" required>
       </label>
-      <button type="submit">Check document</button>
+      <button type="submit" data-ll-copy>Check document</button>
     </form>
     <div id="verifyResult" role="status" aria-live="polite"></div>
-    <p class="muted">A revoked, unknown or missing code is not valid. Contact the issuing HOA directly if the information differs from the original document.</p>
+    <p class="muted" data-ll-copy>A revoked, unknown or missing code is not valid. Contact the issuing HOA directly if the information differs from the original document.</p>
   </section>
 </main>
-<script type="module" src="./verify.js"></script>
-<script type="module" src="./verify-appearance.js"></script>
+<script type="module" src="./verify.js?v=language-choice"></script>
+<script type="module" src="./verify-appearance.js?v=language-choice"></script>
 </body>
 </html>

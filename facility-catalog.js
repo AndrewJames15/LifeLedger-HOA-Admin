@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { GOOGLE_MAPS_URL_MAX, googleMapsLink, readGoogleMapsUrl } from './google-maps.js';
 
 const RATE_TYPES = [['daily', 'Daily'], ['hourly', 'Hourly'], ['event', 'Per Event']];
@@ -39,10 +40,10 @@ export async function resizePhoto(file) {
 function photoGallery(ui, facility) {
   const { E, action, db, query, rpc, notice } = ui;
   const panel = E('details', null, 'facility-gallery');
-  const summary = E('summary', 'Manage Photos');
+  const summary = E('summary', copy("Manage Photos"));
   const list = E('div', null, 'facility-photo-grid');
   const empty = E('p', '', 'muted');
-  const label = E('label', 'Select Facility Photos');
+  const label = E('label', copy("Select Facility Photos"));
   const uploader = E('input');
   uploader.type = 'file';
   uploader.accept = IMAGE_TYPES.join(',');
@@ -58,7 +59,7 @@ function photoGallery(ui, facility) {
       .eq('facility_id', facility.id).is('archived_at', null).order('sort_order').order('id'));
     photos = data;
     summary.textContent = 'Manage Photos (' + photos.length + ')';
-    empty.textContent = photos.length ? '' : 'No photos uploaded yet.';
+    writeCopy(empty,photos.length ? '' : copy("No photos uploaded yet."));
     list.replaceChildren();
     if (!photos.length) return;
     const { data: signed } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(photos.map(photo => photo.object_path), 600);
@@ -75,10 +76,10 @@ function photoGallery(ui, facility) {
         image.loading = 'lazy';
         image.decoding = 'async';
         image.src = url;
-        image.addEventListener('error', () => image.replaceWith(E('p', 'Preview unavailable.', 'muted')), { once: true });
+        image.addEventListener('error', () => image.replaceWith(E('p', copy("Preview unavailable."), 'muted')), { once: true });
         item.append(image);
       } else {
-        item.append(E('p', 'Preview unavailable.', 'muted'));
+        item.append(E('p', copy("Preview unavailable."), 'muted'));
       }
       item.append(E('strong', name + (photo.id === cover.id ? ' · Cover Photo' : '')));
       const manage = async (key) => {
@@ -88,10 +89,10 @@ function photoGallery(ui, facility) {
         if (key === 'remove' && coverId === photo.id) coverId = null;
         await refresh();
       };
-      if (photo.id !== cover.id) controls.append(action('Set as Cover', () => manage('cover'), 'outline'));
-      if (index > 0) controls.append(action('Move Up', () => manage('up'), 'outline'));
-      if (index < photos.length - 1) controls.append(action('Move Down', () => manage('down'), 'outline'));
-      controls.append(action('Remove Photo', () => manage('remove'), 'outline'));
+      if (photo.id !== cover.id) controls.append(action(copy("Set as Cover"), () => manage('cover'), 'outline'));
+      if (index > 0) controls.append(action(copy("Move Up"), () => manage('up'), 'outline'));
+      if (index < photos.length - 1) controls.append(action(copy("Move Down"), () => manage('down'), 'outline'));
+      controls.append(action(copy("Remove Photo"), () => manage('remove'), 'outline'));
       item.append(controls);
       list.append(item);
     });
@@ -101,7 +102,7 @@ function photoGallery(ui, facility) {
     if (panel.open) refresh().catch(error => notice(error.message, true));
   });
 
-  const upload = action('Upload Photos', async () => {
+  const upload = action(copy("Upload Photos"), async () => {
     const files = Array.from(uploader.files || []);
     if (!files.length) throw new Error('Select at least one photo.');
     if (files.length + photos.length > MAX_PHOTOS) throw new Error('A facility can have up to 12 photos.');
@@ -167,7 +168,7 @@ function facilityEditor(ui, subdivisionId, facility, saved) {
   add('amenities', 'Amenities Included', { tag: 'textarea', maxLength: 2000, placeholder: 'Enter one amenity per line' });
   add('rules', 'Rules and Guidelines', { tag: 'textarea', maxLength: 4000 });
   add('active', 'Resident Catalog', { tag: 'select', options: [['true', 'Published'], ['false', 'Hidden']] });
-  const button = E('button', facility ? 'Save Facility' : 'Add Facility');
+  const button = E('button', facility ? copy("Save Facility") : copy("Add Facility"));
   button.type = 'submit';
   form.append(button);
   form.addEventListener('submit', async event => {
@@ -201,10 +202,10 @@ function facilityEditor(ui, subdivisionId, facility, saved) {
 export function renderFacilityCatalog(ui, { subdivisionId, facilities, isAdmin, saved }) {
   const { E, action, rpc, makeCard, money, status } = ui;
   const panel = E('div', null, 'stack');
-  panel.append(E('h3', 'Facilities'));
+  panel.append(E('h3', copy("Facilities")));
   if (isAdmin) {
     const add = E('details', null, 'card facility-admin-card');
-    add.append(E('summary', 'Add Facility'), facilityEditor(ui, subdivisionId, null, saved));
+    add.append(E('summary', copy("Add Facility")), facilityEditor(ui, subdivisionId, null, saved));
     panel.append(add);
   }
   for (const facility of facilities) {
@@ -220,8 +221,8 @@ export function renderFacilityCatalog(ui, { subdivisionId, facilities, isAdmin, 
     }
     if (isAdmin) {
       const edit = E('details');
-      edit.append(E('summary', 'Edit Facility'), facilityEditor(ui, subdivisionId, facility, saved));
-      const toggle = action(facility.active ? 'Remove from Resident Catalog' : 'Publish Facility', async () => {
+      edit.append(E('summary', copy("Edit Facility")), facilityEditor(ui, subdivisionId, facility, saved));
+      const toggle = action(facility.active ? copy("Remove from Resident Catalog") : copy("Publish Facility"), async () => {
         if (facility.active && !confirm('Remove this facility from the resident catalog? Its bookings and payment records will remain available to staff.')) return;
         await rpc('hoa_set_facility_catalog_visibility', { p_facility: facility.id, p_active: !facility.active });
         await saved(facility.active ? 'Facility removed from the resident catalog.' : 'Facility published.');

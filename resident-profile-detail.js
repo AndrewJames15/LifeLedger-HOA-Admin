@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { communityPage, words } from './community-list.js';
 
 const groups = [
@@ -29,12 +30,12 @@ export function appendResidentProfile(ui, target, scope, resident) {
   const { E, query, db, table } = ui;
   const property = E('details',null,'card');
   const propertyContent = E('div');
-  property.append(E('summary','Property and occupancy'),propertyContent);
+  property.append(E('summary',copy("Property and occupancy")),propertyContent);
   let loading = false;
   property.addEventListener('toggle', async () => {
     if (!property.open || loading) return;
     loading = true;
-    propertyContent.textContent = 'Loading property…';
+    writeCopy(propertyContent,copy("Loading property…"));
     try {
       const [occupancy, settings, affiliations] = await Promise.all([
         query(db.from('hoa_property_occupancy').select('occupancy_status,updated_at')
@@ -49,7 +50,7 @@ export function appendResidentProfile(ui, target, scope, resident) {
         ['Address',resident.property_label],['Occupancy',words(record?.occupancy_status)||'Unverified'],
         ['Occupancy updated',ui.fmt(record?.updated_at)]
       ]),propertyLocation(ui,settings.data[0]),
-      E('h4','Owner and tenant affiliations'),
+      E('h4',copy("Owner and tenant affiliations")),
       table(['Owner','Tenant','Status','Lease start','Lease end'],
         (affiliations||[]).filter(item=>item.property_id===resident.property_id)
           .map(item=>[item.owner_name,item.tenant_name,words(item.status),item.lease_start,item.lease_end||'—'])));

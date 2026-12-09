@@ -2305,3 +2305,29 @@ button.hoa-section-action > svg {
 .age-overdue_60 { background: #fee2e2; color: #991b1b; }
 .age-overdue_61 { background: #7f1d1d; color: #fff; }
 .age-waived { background: #e2e8f0; color: #334155; }
+
+/* Language preference shares the account menu and sign-in layout. */
+.public-language-slot:not(:empty) {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: var(--ll-space-sm);
+}
+.site-language {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ll-space-xs) var(--ll-space-sm);
+  font-size: var(--ll-type-sm, .875rem);
+}
+.site-language select {
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: var(--ll-control-min);
+  margin: 0;
+}
+.account-language-slot {
+  padding: var(--ll-space-sm);
+}
+.account-language-slot .site-language select {
+  inline-size: 100%;
+}

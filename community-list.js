@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 import { readListState, writeListState } from './list-controls.js';
 
 export const words = value => String(value || '').replaceAll('_',' ').replace(/^\w/, char => char.toUpperCase());
@@ -8,7 +9,7 @@ export function communityPage(ui, root, { filters = [], load, render, summarize,
   const region = E('div',null,'community-results');
   const summary = E('p','','muted');
   const controls = E('div',null,'actions');
-  const previous = E('button','Previous','secondary'), next = E('button','Next','secondary');
+  const previous = E('button',copy("Previous"),'secondary'), next = E('button',copy("Next"),'secondary');
   previous.type=next.type='button';
   summary.setAttribute('role','status');
   controls.append(previous,next);
@@ -47,7 +48,7 @@ export function communityPage(ui, root, { filters = [], load, render, summarize,
       if(request!==version || !region.isConnected)return;
       region.replaceChildren();
       summary.textContent=error.message || 'Unable to load '+noun+'.';
-      region.append(ui.action('Retry',refresh,'outline'));
+      region.append(ui.action(copy("Retry"),refresh,'outline'));
       previous.disabled=page===0;
     } finally {
       if(request===version)region.removeAttribute('aria-busy');

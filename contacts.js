@@ -1,3 +1,4 @@
+import { copy, translate } from './language.js';
 const make=(tag,text='',className='')=>{
   const node=document.createElement(tag);
   if(text!==null&&text!==undefined)node.textContent=String(text);
@@ -73,10 +74,10 @@ export async function renderContacts({db,subdivisionId,role}){
 
   const addCard=make('div',null,'card');
   addCard.append(make('div','Add a contact','card-title'),make('p','Use a direct phone number that residents can call from the mobile app.','muted'));
-  const name=field('Name',{required:true,maxLength:120,placeholder:'Barangay Hall'});
-  const category=field('Category',{required:true,maxLength:80,placeholder:'Choose or type a category'});
+  const name=field(copy("Name"),{required:true,maxLength:120,placeholder:'Barangay Hall'});
+  const category=field(copy("Category"),{required:true,maxLength:80,placeholder:copy("Choose or type a category")});
   category.input.setAttribute('list',suggestions.id);
-  const phone=field('Phone number',{required:true,maxLength:40,placeholder:'+63 912 345 6789'});
+  const phone=field(copy("Phone number"),{required:true,maxLength:40,placeholder:'+63 912 345 6789'});
   const form=make('form',null,'form-grid'),save=make('button','Add contact');
   save.type='submit';form.append(name.wrap,category.wrap,phone.wrap,save);addCard.append(form);root.append(addCard);
   form.addEventListener('submit',async event=>{
@@ -89,7 +90,7 @@ export async function renderContacts({db,subdivisionId,role}){
       });
       if(error)throw error;
       await reload();
-    }catch(error){window.alert(error?.message||'The contact could not be added.');}
+    }catch(error){window.alert(error?.message||translate("The contact could not be added."));}
     finally{save.disabled=false;}
   });
 

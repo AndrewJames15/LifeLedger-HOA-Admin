@@ -1,3 +1,4 @@
+import { copy, copyAttribute } from './language.js';
 import * as config from './config.js';
 import { GOOGLE_MAPS_URL_MAX, coordinatesMapsUrl, googleMapsLink, readGoogleMapsUrl } from './google-maps.js';
 
@@ -8,22 +9,22 @@ export function propertyLocation(ui, location, save) {
   const fallback = coordinatesMapsUrl(location?.latitude, location?.longitude);
   function show(url) {
     const link = googleMapsLink(E, url) || googleMapsLink(E, fallback);
-    view.replaceChildren(link || E('p', 'No map location has been saved.', 'muted'));
+    view.replaceChildren(link || E('p', copy("No map location has been saved."), 'muted'));
   }
   show(location?.google_maps_url);
   root.append(view);
   if (save) {
-    const { wrap, input } = field('Google Maps link', {
+    const { wrap, input } = field(copy("Google Maps link"), {
       type: 'url', maxLength: GOOGLE_MAPS_URL_MAX, placeholder: 'https://maps.app.goo.gl/…',
     });
     input.value = location?.google_maps_url || '';
     const controls = E('div', null, 'actions');
-    controls.append(action('Save location', async () => {
+    controls.append(action(copy("Save location"), async () => {
       if (!input.reportValidity()) return;
       const url = readGoogleMapsUrl(input.value);
       await save(url);
       show(url);
-      ui.notice('Property location saved.');
+      ui.notice(copy("Property location saved."));
     }, 'outline'));
     root.append(wrap, E('p', 'In Google Maps, choose Share and copy the link.', 'muted'), controls);
   }
@@ -76,14 +77,14 @@ export function propertyMapInputs(ui,location,{readOnly=false}={}) {
   };
   if(config.GOOGLE_MAPS_WEB_KEY){
     const tools=E('div',null,'stack');
-    const open=action('Open property map',async()=>{
+    const open=action(copy("Open property map"),async()=>{
       const maps=await googleMaps();
       const [{Map},{AdvancedMarkerElement}]=await Promise.all([maps.importLibrary('maps'),maps.importLibrary('marker')]);
       if(!tools.isConnected)return;
       const point=values(), hasPin=point.p_latitude!=null;
       const center=hasPin?{lat:point.p_latitude,lng:point.p_longitude}:{lat:14.6,lng:120.98};
       const canvas=E('div',null,'community-map');
-      canvas.setAttribute('aria-label','Location map');
+      copyAttribute(canvas,"aria-label","Location map");
       tools.replaceChildren(canvas);
       const map=new Map(canvas,{center,zoom:hasPin?17:11,mapId:config.GOOGLE_MAPS_MAP_ID||'DEMO_MAP_ID',streetViewControl:false});
       const marker=new AdvancedMarkerElement({position:hasPin?center:null,map,gmpDraggable:!readOnly,title:'Property pin'});
@@ -99,7 +100,7 @@ export function propertyMapInputs(ui,location,{readOnly=false}={}) {
       const { PlaceAutocompleteElement }=await maps.importLibrary('places');
       if(!canvas.isConnected)return;
       const search=new PlaceAutocompleteElement({includedRegionCodes:['ph']});
-      search.setAttribute('aria-label','Search for a Philippine address');
+      copyAttribute(search,"aria-label","Search for a Philippine address");
       const hint=E('p','Search to center the map, then click or drag to confirm the property pin.','muted');
       tools.prepend(search,hint);
       search.addEventListener('gmp-select',async({placePrediction})=>{
@@ -109,7 +110,7 @@ export function propertyMapInputs(ui,location,{readOnly=false}={}) {
           if(place.viewport)map.fitBounds(place.viewport);
           else if(place.location){map.setCenter(place.location);map.setZoom(17);}
           placeId=place.id||null;
-        } catch(error){ui.notice(error.message||'Address search is unavailable.',true);}
+        } catch(error){ui.notice(error.message||copy("Address search is unavailable."),true);}
       });
       fields.addEventListener('input',()=>{
         placeId=null;

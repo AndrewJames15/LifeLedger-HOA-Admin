@@ -1,3 +1,5 @@
+import { copy, copyAttribute, translate, writeCopy } from './language.js';
+
 /*
  * LifeLedger HOA — Sidebar navigation shell
  *
@@ -110,7 +112,7 @@
   const make=(tag,cls='',value)=>{
     const e=document.createElement(tag);
     if(cls)e.className=cls;
-    if(value!==undefined)e.textContent=String(value);
+    if(value!==undefined)writeCopy(e,value);
     return e;
   };
   const groupById=id=>GROUPS.find(g=>g.id===id);
@@ -118,8 +120,7 @@
   const saved=(key,fallback='')=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
   const store=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
   const isMobile=()=>window.matchMedia('(max-width: 1023px)').matches;
-  const role=()=>window.LLHomeAPI?.context?.()?.role||
-    /signed in as (admin|secretary|committee)\b/i.exec(roleText.textContent)?.[1]?.toLowerCase()||null;
+  const role=()=>window.LLHomeAPI?.context?.()?.role||roleText.dataset.role||null;
   const accessible=()=>{
     if(app.hidden||!role())return [];
     return MODULES.filter(m=>m.requiredRoles.includes(role())&&original.has(m.id)&&!original.get(m.id).hidden);
@@ -131,7 +132,7 @@
   const toggle=make('button','ll-sidebar-toggle');
   toggle.type='button';toggle.id='llSidebarToggle';
   toggle.setAttribute('aria-controls','llSidebar');
-  toggle.setAttribute('aria-label','Toggle navigation sidebar');
+  copyAttribute(toggle,"aria-label","Toggle navigation sidebar");
   toggle.append(icon('menu'));
   topLeft.append(toggle,brand);
   const searchZone=make('div','ll-top-search');
@@ -142,9 +143,9 @@
       <input id="llSearch" type="search" role="combobox" aria-autocomplete="list"
         aria-expanded="false" aria-controls="llSearchResults"
         aria-label="Search HOA modules"
-        placeholder="Search modules, e.g. Billing, Reservations">
+        placeholder="Search modules, e.g. Billing, Reservations" data-ll-copy-aria-label data-ll-copy-placeholder>
       <kbd class="ll-search-shortcut" aria-hidden="true">Ctrl K</kbd>
-      <button id="llSearchClear" type="button" aria-label="Clear module search">×</button>
+      <button id="llSearchClear" type="button" aria-label="Clear module search" data-ll-copy-aria-label>×</button>
     </div>
     <div id="llSearchResults" role="listbox" hidden></div>
     <span class="ll-sr" id="llSearchStatus" role="status" aria-live="polite"></span>`;
@@ -152,7 +153,7 @@
   header.insertBefore(searchZone,controls);
   const searchToggle=make('button','ll-header-search-toggle');
   searchToggle.type='button';searchToggle.id='llHeaderSearchToggle';
-  searchToggle.setAttribute('aria-label','Open module search');
+  copyAttribute(searchToggle,"aria-label","Open module search");
   searchToggle.setAttribute('aria-controls','llTopSearchZone');
   searchToggle.setAttribute('aria-expanded','false');
   searchToggle.append(icon('search'));
@@ -160,22 +161,22 @@
 
   const sidebar=make('aside','ll-sidebar');
   sidebar.id='llSidebar';sidebar.hidden=true;
-  sidebar.setAttribute('aria-label','HOA navigation');
+  copyAttribute(sidebar,"aria-label","HOA navigation");
   const sidebarTop=make('div','ll-sidebar-top');
-  sidebarTop.append(make('strong','ll-sidebar-heading','WORKSPACE'));
+  sidebarTop.append(make('strong','ll-sidebar-heading',copy("WORKSPACE")));
   const sideNav=make('nav','ll-side-nav');
-  sideNav.setAttribute('aria-label','Main');
+  copyAttribute(sideNav,"aria-label","Main");
   sidebar.append(sidebarTop,sideNav);
   const backdrop=make('button','ll-side-backdrop');
   backdrop.type='button';backdrop.id='llSideBackdrop';backdrop.hidden=true;
-  backdrop.setAttribute('aria-label','Close navigation menu');
+  copyAttribute(backdrop,"aria-label","Close navigation menu");
   app.prepend(backdrop,sidebar);
 
   const host=make('section','ll-launcher');host.id='llLauncher';host.hidden=true;
   host.innerHTML=`
     <div id="llOverviewSlot"></div>
     <div class="ll-legacy-link" id="llLegacyBox">
-      <button type="button" class="secondary" id="llLegacyDashboard">Open original dashboard details</button>
+      <button type="button" class="secondary" id="llLegacyDashboard" data-ll-copy>Open original dashboard details</button>
     </div>
     <section class="ll-catalog" id="llGroupPage" hidden>
       <div class="ll-module-head">
@@ -190,8 +191,8 @@
   app.insertBefore(host,$('mobileNavToggle')||workspace);
   const detail=make('div','ll-detail-bar');detail.id='llDetail';detail.hidden=true;
   detail.innerHTML=`
-    <button id="llBack" class="secondary" type="button">← All modules</button>
-    <div class="ll-crumbs" aria-label="Breadcrumb">
+    <button id="llBack" class="secondary" type="button" data-ll-copy>← All modules</button>
+    <div class="ll-crumbs" aria-label="Breadcrumb" data-ll-copy-aria-label>
       <span id="llBreadcrumbGroup"></span><span aria-hidden="true"> / </span>
       <strong id="llBreadcrumb"></strong>
     </div>`;
@@ -260,7 +261,7 @@
     if(drawerOpen){
       sidebar.setAttribute('role','dialog');
       sidebar.setAttribute('aria-modal','true');
-      sidebar.setAttribute('aria-label','Navigation menu');
+      copyAttribute(sidebar,"aria-label","Navigation menu");
       const first=sideNav.querySelector('button:not([hidden])');
       requestAnimationFrame(()=>first?.focus());
     }else{
@@ -287,10 +288,10 @@
   for(const g of GROUPS){
     const item=make('div','ll-side-entry');
     const button=make('button','ll-side-item');button.type='button';
-    button.id='llSide-'+g.id;button.title=g.title;
-    button.append(icon(g.icon),make('span','ll-side-label',g.title));
+    button.id='llSide-'+g.id;copyAttribute(button,'title',g.title);
+    button.append(icon(g.icon),make('span','ll-side-label',copy(g.title)));
     const badge=make('span','ll-side-badge');badge.hidden=true;
-    badge.setAttribute('aria-label','Pending items');button.append(badge);
+    copyAttribute(badge,"aria-label","Pending items");button.append(badge);
     button.addEventListener('click',()=>{
       if(g.id==='home')showHome();
       else showGroup(g.id);
@@ -301,7 +302,7 @@
   const currentModuleItem=make('button','ll-side-active-module');
   currentModuleItem.type='button';currentModuleItem.hidden=true;
   currentModuleItem.addEventListener('click',()=>{if(state.module)showModule(state.module);});
-  const sidebarFoot=make('div','ll-sidebar-foot','Role-aware access · Protected by HOA permissions');
+  const sidebarFoot=make('div','ll-sidebar-foot',copy("Role-aware access · Protected by HOA permissions"));
   sidebar.append(sidebarFoot);
 
   function updateSidebar(){
@@ -321,8 +322,9 @@
       const n=entries.filter(m=>m.group===g.id)
         .reduce((sum,m)=>sum+Math.max(0,Number(counts[m.id])||0),0);
       badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
-      badge.title=n+' pending items';
-      button.setAttribute('aria-label',g.title+(n?' ('+n+' pending)':''));
+      copyAttribute(badge,'title','{count} pending items',{count:n});
+      if(n)copyAttribute(button,'aria-label','{title} ({count} pending)',{title:copy(g.title),count:n});
+      else copyAttribute(button,'aria-label',g.title);
     }
     currentModuleItem.remove();
     if(state.view==='module'){
@@ -330,8 +332,8 @@
       const section=groupButtons.get(selected?.group);
       if(section&&selected){
         currentModuleItem.replaceChildren(icon(selected.icon),
-          make('span','ll-side-label',selected.title));
-        currentModuleItem.title=selected.title;
+          make('span','ll-side-label',copy(selected.title)));
+        copyAttribute(currentModuleItem,'title',selected.title);
         currentModuleItem.hidden=false;
         currentModuleItem.setAttribute('aria-current','page');
         section.item.append(currentModuleItem);
@@ -345,11 +347,11 @@
   function renderGroup(){
     const group=groupById(state.group);
     const cards=$('llGroupCards');cards.replaceChildren();
-    $('llGroupTitle').textContent=group?.title||'Modules';
-    $('llGroupDesc').textContent=group?.description||'';
+    writeCopy($('llGroupTitle'),copy(group?.title||'Modules'));
+    writeCopy($('llGroupDesc'),copy(group?.description||''));
     const list=accessible().filter(m=>m.group===state.group);
     if(!list.length){
-      cards.append(make('div','ll-no-modules','No modules available for your role.'));
+      cards.append(make('div','ll-no-modules',copy("No modules available for your role.")));
       if(!emptyWarned){
         console.warn('[LifeLedger sidebar] No accessible modules for group:',state.group);
         emptyWarned=true;
@@ -359,12 +361,12 @@
     emptyWarned=false;
     for(const m of list){
       const button=make('button','ll-module-card');button.type='button';
-      button.setAttribute('aria-label','Open '+m.title);
+      copyAttribute(button,'aria-label','Open {title}',{title:copy(m.title)});
       const picture=make('span','ll-module-icon');picture.append(icon(m.icon));
-      button.append(picture,make('strong','ll-module-title',m.title),
-        make('span','ll-module-desc',m.description));
+      button.append(picture,make('strong','ll-module-title',copy(m.title)),
+        make('span','ll-module-desc',copy(m.description)));
       const count=Number(window.LLHomeBadgeCounts?.[m.id])||0;
-      if(count>0)button.append(make('span','ll-module-badge',`${count} pending`));
+      if(count>0)button.append(make('span','ll-module-badge',copy('{count} pending',{count})));
       button.addEventListener('click',()=>showModule(m.id));
       cards.append(button);
     }
@@ -398,17 +400,18 @@
     if(state.view==='group')renderGroup();
     if(state.view==='module'){
       const m=moduleById(state.module);
-      $('llBreadcrumbGroup').textContent=groupById(m.group)?.title||'Modules';
-      $('llBreadcrumb').textContent=m.title;
-      $('llBack').textContent='← '+(m.group==='home'?'Home':'All '+(groupById(m.group)?.title||'modules'));
+      writeCopy($('llBreadcrumbGroup'),copy(groupById(m.group)?.title||'Modules'));
+      writeCopy($('llBreadcrumb'),copy(m.title));
+      writeCopy($('llBack'),m.group==='home'?copy('← Home'):
+        copy('← All {title}',{title:copy(groupById(m.group)?.title||'Modules')}));
     }
     updateSidebar();
     updateToggle();
     if(!entries.length){
       host.hidden=false;workspace.hidden=true;detail.hidden=true;
       $('llGroupPage').hidden=false;$('llOverviewSlot').hidden=true;
-      $('llGroupCards').replaceChildren(make('p','ll-no-modules','No modules available for your role.'));
-      $('llGroupTitle').textContent='Modules';$('llGroupDesc').textContent='';
+      $('llGroupCards').replaceChildren(make('p','ll-no-modules',copy("No modules available for your role.")));
+      writeCopy($('llGroupTitle'),copy("Modules"));$('llGroupDesc').textContent='';
     }
   }
   function navigate(view,group=null,id=null,push=true){
@@ -463,7 +466,7 @@
     return prev[term.length]<=max;
   }
   function matches(m,q){
-    const value=[m.title,m.description,m.keywords,groupById(m.group)?.title]
+    const value=[m.title,m.description,m.keywords,groupById(m.group)?.title,translate(m.title),translate(m.description)]
       .join(' ').toLowerCase();
     const tokens=value.split(/[^a-z0-9]+/);
     return q.split(/\s+/).every(term=>
@@ -489,24 +492,24 @@
     matchesFound=(query?accessible().filter(m=>matches(m,query)):recent()).slice(0,14);
     resultFocus=-1;results.replaceChildren();
     results.append(make('div','ll-search-caption',
-      query?'Matching modules':'Recently opened modules'));
+      query?copy("Matching modules"):copy("Recently opened modules")));
     for(const [index,m] of matchesFound.entries()){
       const button=make('button','ll-search-result');button.type='button';
       button.id='ll-choice-'+index;button.setAttribute('role','option');
       button.setAttribute('aria-selected','false');
       const text=make('span','ll-search-result-text');
-      text.append(make('strong','',m.title),
-        make('small','',groupById(m.group)?.title||'Home'));
+      text.append(make('strong','',copy(m.title)),
+        make('small','',copy(groupById(m.group)?.title||'Home')));
       button.append(icon(m.icon),text);
       button.addEventListener('click',()=>{remember(m.id);showModule(m.id);});
       results.append(button);
     }
     if(!matchesFound.length)results.append(make('p','ll-search-empty',
-      query?'No modules found. Try another keyword.':'No recent modules yet.'));
+      query?copy("No modules found. Try another keyword."):copy("No recent modules yet.")));
     results.hidden=false;
     search.setAttribute('aria-expanded','true');
     search.removeAttribute('aria-activedescendant');
-    $('llSearchStatus').textContent=`${matchesFound.length} results`;
+    writeCopy($('llSearchStatus'),copy('{count} results',{count:matchesFound.length}));
     searchToggle.setAttribute('aria-expanded','true');
   }
   function focusSearch(){

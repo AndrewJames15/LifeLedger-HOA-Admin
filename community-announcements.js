@@ -1,3 +1,4 @@
+import { copy, copyAttribute, writeCopy } from './language.js';
 import { communityPage, words } from './community-list.js';
 import { operationPhotoPanel } from './operation-media.js';
 
@@ -23,19 +24,19 @@ export async function renderCommunityAnnouncements(ui,root,id) {
   const phaseOptions=[['','Entire subdivision'],...phases.data.map(p=>[p.id,p.name])];
   const phaseName=value=>phaseOptions.find(([key])=>key===value)?.[1]||phaseOptions[0][1];
   const editArea=E('div');
-  const search=field('Search announcements',{type:'search'}), state=field('Status',{tag:'select',options:[['','All statuses'],...stateOptions(states)]});
-  const category=field('Category',{tag:'select',options:[['','All categories'],...stateOptions(categories)]});
-  const sort=field('Sort',{tag:'select',options:[['newest','Latest publication'],['oldest','Oldest publication'],['expiry','Earliest expiry']]});
+  const search=field(copy("Search announcements"),{type:'search'}), state=field(copy("Status"),{tag:'select',options:[['',copy("All statuses")],...stateOptions(states)]});
+  const category=field(copy("Category"),{tag:'select',options:[['',copy("All categories")],...stateOptions(categories)]});
+  const sort=field(copy("Sort"),{tag:'select',options:[['newest',copy("Latest publication")],['oldest',copy("Oldest publication")],['expiry',copy("Earliest expiry")]]});
   const selected=new Set();
   const choices=new Map();
   let archiving=false;
   const bulkBar=E('div',null,'card actions community-announcement-bulk');
   bulkBar.setAttribute('role','group');
-  bulkBar.setAttribute('aria-label','Announcement bulk actions');
+  copyAttribute(bulkBar,"aria-label","Announcement bulk actions");
   const count=E('strong');
   count.setAttribute('role','status');
-  const bulk=action('Archive selected',archiveSelected,'danger');
-  const clear=action('Clear selection',clearSelection,'outline');
+  const bulk=action(copy("Archive selected"),archiveSelected,'danger');
+  const clear=action(copy("Clear selection"),clearSelection,'outline');
   const bulkActions=E('div',null,'actions');
   bulkActions.append(clear,bulk);
   bulkBar.append(count,bulkActions);
@@ -46,7 +47,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     for(const [key,{button,card}] of choices){
       const pressed=selected.has(key);
       button.setAttribute('aria-pressed',String(pressed));
-      button.textContent=pressed?'Selected':'Select';
+      writeCopy(button,pressed?copy("Selected"):copy("Select"));
       button.disabled=archiving;
       card.classList.toggle('community-announcement-selected',pressed);
     }
@@ -56,7 +57,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     refreshSelection();
   }
   refreshSelection();
-  root.append(editArea,E('h3','Announcement history'),bulkBar);
+  root.append(editArea,E('h3',copy("Announcement history")),bulkBar);
 
   async function manage(actionName,row,fields={}) {
     return rpc('hoa_manage_community_announcement',{
@@ -86,13 +87,13 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     const card=makeCard(row?'Edit announcement':'New announcement');
     const form=E('form',null,'stack');
     const timing=E('div',null,'form-grid');
-    const title=field('Title',{required:true,maxLength:150});
-    const body=field('Message',{tag:'textarea',required:true,maxLength:6000});
-    const phase=field('Audience',{tag:'select',options:phaseOptions});
-    const type=field('Category',{tag:'select',options:stateOptions(categories)});
-    const priority=field('Priority',{tag:'select',options:stateOptions(['normal','important','urgent'])});
-    const publish=field('Publish time in Manila',{type:'datetime-local'});
-    const expires=field('Expiry time in Manila',{type:'datetime-local'});
+    const title=field(copy("Title"),{required:true,maxLength:150});
+    const body=field(copy("Message"),{tag:'textarea',required:true,maxLength:6000});
+    const phase=field(copy("Audience"),{tag:'select',options:phaseOptions});
+    const type=field(copy("Category"),{tag:'select',options:stateOptions(categories)});
+    const priority=field(copy("Priority"),{tag:'select',options:stateOptions(['normal','important','urgent'])});
+    const publish=field(copy("Publish time in Manila"),{type:'datetime-local'});
+    const expires=field(copy("Expiry time in Manila"),{type:'datetime-local'});
     title.input.value=row?.title||'';body.input.value=row?.body||'';
     phase.input.value=row?.phase_id||'';type.input.value=row?.category||'general';priority.input.value=row?.priority||'normal';
     publish.input.value=row?.state==='draft'?'':manilaInput(row?.published_at);
@@ -103,15 +104,15 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     form.append(title.wrap,body.wrap,timing,E('p','Leave Publish time empty to publish immediately.','muted'));
     const preview=E('details',null,'card'), previewTitle=E('h4'), previewBody=E('p',null,'community-body'), previewInfo=E('p',null,'muted');
     const updatePreview=()=>{
-      previewTitle.textContent=title.input.value.trim()||'Announcement title';
-      previewBody.textContent=body.input.value.trim()||'The message will appear here.';
+      writeCopy(previewTitle,title.input.value.trim()||copy("Announcement title"));
+      writeCopy(previewBody,body.input.value.trim()||copy("The message will appear here."));
       previewInfo.textContent=phaseName(phase.input.value)+' · '+words(type.input.value)+' · '+words(priority.input.value)
         +(publish.input.value?' · Publishes '+publish.input.value.replace('T',' ')+' Manila':'')
         +(expires.input.value?' · Expires '+expires.input.value.replace('T',' ')+' Manila':'');
     };
     form.addEventListener('input',updatePreview);
     updatePreview();
-    preview.append(E('summary','Preview announcement'),previewTitle,previewInfo,previewBody);
+    preview.append(E('summary',copy("Preview announcement")),previewTitle,previewInfo,previewBody);
     form.append(preview);
     const buttons=E('div',null,'actions');
     function submit(label,mode,style='') {
@@ -121,7 +122,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     }
     if(!row||row.state==='draft')buttons.append(submit('Publish or schedule','publish'),submit('Save draft','draft','secondary'));
     else buttons.append(submit('Save changes','edit'));
-    if(row)buttons.append(action('Cancel',()=>compose(null),'secondary'));
+    if(row)buttons.append(action(copy("Cancel"),()=>compose(null),'secondary'));
     form.append(buttons);
     form.addEventListener('submit',async event=>{
       event.preventDefault();
@@ -137,7 +138,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
         });
         compose(null);
         await list.refresh();
-        notice(button.value==='draft'?'Draft saved.':'Announcement saved.');
+        notice(button.value==='draft'?copy("Draft saved."):copy("Announcement saved."));
       } catch(error){notice(error.message,true);} finally{button.disabled=false;}
     });
     card.append(form);editArea.replaceChildren(card);
@@ -156,13 +157,13 @@ export async function renderCommunityAnnouncements(ui,root,id) {
     const existing=card.querySelector('.community-expiry-editor');
     if(existing){existing.querySelector('input').focus();return;}
     const fields=E('div',null,'community-expiry-editor actions');
-    const expires=field('New expiry in Manila',{type:'datetime-local',required:true});
-    fields.append(expires.wrap,action('Save new expiry',async()=>{
+    const expires=field(copy("New expiry in Manila"),{type:'datetime-local',required:true});
+    fields.append(expires.wrap,action(copy("Save new expiry"),async()=>{
       if(!expires.input.reportValidity())return;
       await manage('extend',row,{p_expires_at:timestamp(expires.input.value)});
       await list.refresh();
-      notice('Expiry extended.');
-    }),action('Cancel',()=>fields.remove(),'secondary'));
+      notice(copy("Expiry extended."));
+    }),action(copy("Cancel"),()=>fields.remove(),'secondary'));
     card.append(fields);expires.input.focus();
   }
 
@@ -186,7 +187,7 @@ export async function renderCommunityAnnouncements(ui,root,id) {
           +(row.expires_at?' · Expires '+manilaInput(row.expires_at).replace('T',' ')+' Manila':''),'muted');
         const controls=E('div',null,'actions');
         if(row.state!=='archived'){
-          const button=E('button','Select','outline community-announcement-select');
+          const button=E('button',copy("Select"),'outline community-announcement-select');
           button.type='button';
           button.setAttribute('aria-label','Select '+row.title);
           button.addEventListener('click',()=>{
@@ -194,11 +195,11 @@ export async function renderCommunityAnnouncements(ui,root,id) {
             refreshSelection();
           });
           choices.set(row.id,{button,card});
-          controls.append(button,action('Edit',()=>compose(row),'outline'),action('Archive',()=>reasoned(row,'archive'),'danger'));
-        }else controls.append(action('Restore',()=>reasoned(row,'restore'),'outline'));
-        controls.append(action('Duplicate as draft',async()=>{await manage('duplicate',row);state.input.value='draft';state.input.dispatchEvent(new Event('change'));notice('Draft copy created.');},'outline'));
-        if(row.state!=='draft')controls.append(action('Extend expiry',()=>showExtension(card,row),'outline'));
-        if(['active','scheduled'].includes(row.state))controls.append(action(row.pinned?'Unpin':'Pin',async()=>{
+          controls.append(button,action(copy("Edit"),()=>compose(row),'outline'),action(copy("Archive"),()=>reasoned(row,'archive'),'danger'));
+        }else controls.append(action(copy("Restore"),()=>reasoned(row,'restore'),'outline'));
+        controls.append(action(copy("Duplicate as draft"),async()=>{await manage('duplicate',row);state.input.value='draft';state.input.dispatchEvent(new Event('change'));notice(copy("Draft copy created."));},'outline'));
+        if(row.state!=='draft')controls.append(action(copy("Extend expiry"),()=>showExtension(card,row),'outline'));
+        if(['active','scheduled'].includes(row.state))controls.append(action(row.pinned?copy("Unpin"):copy("Pin"),async()=>{
           await manage('pin',row,{p_pinned:!row.pinned});await list.refresh();
         },'outline'));
         card.append(stateLine,date,body,controls,operationPhotoPanel(ui,id,'announcement_media',row.id,'Announcement photos',row.state!=='archived'));

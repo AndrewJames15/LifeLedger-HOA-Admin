@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { resizePhoto } from './facility-catalog.js';
 import { words } from './community-list.js';
 
@@ -21,7 +22,7 @@ export function operationPhotoPanel(ui, subdivision, purpose, target, title, wri
   }
 
   async function refresh() {
-    status.textContent = 'Loading photos…';
+    writeCopy(status,copy("Loading photos…"));
     const photos = await rpc('hoa_operation_images', { p_scope: subdivision, p_purpose: purpose, p_target: target });
     const approved = photos.filter(photo => photo.state === 'clean' && photo.approved_path);
     const links = approved.length
@@ -41,7 +42,7 @@ export function operationPhotoPanel(ui, subdivision, purpose, target, title, wri
       }
       card.append(E('p', photo.original_name + ' · ' + (photo.state === 'clean' ? 'Approved' : words(photo.state)), 'muted'));
       if (writable && ['pending', 'scanning', 'failed'].includes(photo.state)) {
-        card.append(action('Retry scan', async () => {
+        card.append(action(copy("Retry scan"), async () => {
           const result = await send({ upload_id: photo.upload_id });
           await refresh();
           if (result.message) status.textContent = result.message;

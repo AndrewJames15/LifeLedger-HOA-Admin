@@ -1,3 +1,5 @@
+import { copy, copyAttribute, displayLocale, translate, writeCopy } from './language.js';
+
 /*
  * LifeLedger HOA — Operations Home
  * Read-only dashboard built on the existing authenticated Supabase client.
@@ -11,7 +13,7 @@
   const e=(tag,cls='',value)=>{
     const n=document.createElement(tag);
     if(cls)n.className=cls;
-    if(value!==undefined)n.textContent=String(value);
+    if(value!==undefined)writeCopy(n,value);
     return n;
   };
   const currency=n=>Number.isFinite(Number(n))?
@@ -43,7 +45,7 @@
     return `${Math.floor(diff/1440)}d ago`;
   }
   function readable(date,options={dateStyle:'medium'}){
-    try{return new Intl.DateTimeFormat('en-PH',{timeZone:ZONE,...options}).format(new Date(date));}
+    try{return new Intl.DateTimeFormat(displayLocale() || 'en-PH',{timeZone:ZONE,...options}).format(new Date(date));}
     catch{return String(date||'');}
   }
   function safeText(value,max=170){return String(value??'').slice(0,max);}
@@ -73,7 +75,7 @@
     const wrap=e('div',failed?'ll-widget-error':'ll-widget-empty');
     wrap.append(e('p','',message));
     if(failed&&retry){
-      const button=e('button','secondary','Retry');button.type='button';
+      const button=e('button','secondary',copy("Retry"));button.type='button';
       button.addEventListener('click',retry);wrap.append(button);
     }
     box.append(wrap);
@@ -86,7 +88,7 @@
       ({properties:'home',payments:'wallet',services:'calendar',
         members:'users',visitors:'shield',elections:'vote'}[route])||'chart'));
     btn.append(top,e('strong','ll-kpi-value ll-skeleton','—'),
-      e('small','ll-kpi-note',help||'Loading…'));
+      e('small','ll-kpi-note',help||copy("Loading…")));
     btn.id=id;btn.addEventListener('click',()=>{if(routeAvailable(route))window.LLNavigation.open(route);});
     return btn;
   }
@@ -113,11 +115,11 @@
     root.innerHTML=`
       <div class="ll-ops-intro">
         <div>
-          <h2>Operations overview</h2>
-          <p class="muted">Current activity, upcoming dates and tasks that need attention.</p>
+          <h2 data-ll-copy>Operations overview</h2>
+          <p class="muted" data-ll-copy>Current activity, upcoming dates and tasks that need attention.</p>
         </div>
         <div id="llOverviewActions" class="hoa-home-actions">
-          <button id="llRefresh" type="button" class="hoa-section-action">↻ Refresh</button>
+          <button id="llRefresh" type="button" class="hoa-section-action" data-ll-copy>↻ Refresh</button>
         </div>
       </div>
       <div class="ll-kpi-grid" id="llKpis"></div>
@@ -128,26 +130,26 @@
       <div class="ll-ops-utility-grid" id="llUtilityGrid"></div>
       <section class="ll-ops-visuals">
         <div class="ll-ops-intro ll-ops-intro-compact">
-          <div><h2>Performance & activity</h2><p class="muted">Trends use verified HOA records, not sample data.</p></div>
-          <label>Period
-            <select id="llPeriod" aria-label="Chart date range">
-              <option value="1">This month</option>
-              <option value="3">Last 3 months</option>
-              <option value="6" selected>Last 6 months</option>
-              <option value="12">This year (12 months)</option>
+          <div><h2 data-ll-copy>Performance & activity</h2><p class="muted" data-ll-copy>Trends use verified HOA records, not sample data.</p></div>
+          <label data-ll-copy>Period
+            <select id="llPeriod" aria-label="Chart date range" data-ll-copy-aria-label>
+              <option value="1" data-ll-copy>This month</option>
+              <option value="3" data-ll-copy>Last 3 months</option>
+              <option value="6" selected data-ll-copy>Last 6 months</option>
+              <option value="12" data-ll-copy>This year (12 months)</option>
             </select>
           </label>
         </div>
         <div class="ll-chart-grid" id="llCharts"></div>
       </section>
-      <p class="ll-data-caption" id="llDataNote">
+      <p class="ll-data-caption" id="llDataNote" data-ll-copy>
         Financial figures are derived from HOA records. Collection ratio compares
         verified receipts with total issued charges; it is not a bank reconciliation.
         Calendar items show authorized records only. Unread alert state is saved
         on this browser, not across devices.
       </p>`;
     slot.replaceChildren(root);
-    const exportReport=link('reports','Export Report','hoa-section-action');
+    const exportReport=link('reports',copy("Export Report"),'hoa-section-action');
     exportReport.prepend(icon('file'));
     $('llOverviewActions').append(exportReport);
 
@@ -168,31 +170,31 @@
     ])kpis.append(iconStat(...def));
 
     const main=$('llMainColumn'),side=$('llSideColumn');
-    const cal=card('Operations calendar','llCalendar','ll-calendar-card');
+    const cal=card(copy("Operations calendar"),'llCalendar','ll-calendar-card');
     cal.querySelector('.ll-card-heading').append(
-      link('services','Reservations','ll-text-link','Bookings'),
-      link('elections','Elections','ll-text-link','Elections')
+      link('services','Reservations','ll-text-link',copy("Bookings")),
+      link('elections',copy("Elections"),'ll-text-link',copy("Elections"))
     );
     const toolbar=e('div','ll-cal-controls');
-    const prev=e('button','ll-icon-btn','‹');prev.type='button';prev.setAttribute('aria-label','Previous month');
+    const prev=e('button','ll-icon-btn','‹');prev.type='button';copyAttribute(prev,"aria-label","Previous month");
     prev.addEventListener('click',()=>{month=shiftMonth(month,-1);loadCalendar();});
     const label=e('strong');label.id='llMonthLabel';
-    const next=e('button','ll-icon-btn','›');next.type='button';next.setAttribute('aria-label','Next month');
+    const next=e('button','ll-icon-btn','›');next.type='button';copyAttribute(next,"aria-label","Next month");
     next.addEventListener('click',()=>{month=shiftMonth(month,1);loadCalendar();});
-    const today=e('button','secondary ll-today','Today');today.type='button';
+    const today=e('button','secondary ll-today',copy("Today"));today.type='button';
     today.addEventListener('click',()=>{month=localDate().slice(0,7);loadCalendar();});
     toolbar.append(prev,label,next,today);
     const filters=e('div','ll-cal-filters');
     filters.innerHTML=`
-      <label>Type<select id="llTypeFilter" aria-label="Calendar activity type">
-        <option value="all">All activities</option>
-        <option value="booking">Facility bookings</option>
-        <option value="due">Payment due dates</option>
-        <option value="ticket">Service requests</option>
-        <option value="election">Elections</option><option value="delivery">Deliveries</option>
+      <label data-ll-copy>Type<select id="llTypeFilter" aria-label="Calendar activity type" data-ll-copy-aria-label>
+        <option value="all" data-ll-copy>All activities</option>
+        <option value="booking" data-ll-copy>Facility bookings</option>
+        <option value="due" data-ll-copy>Payment due dates</option>
+        <option value="ticket" data-ll-copy>Service requests</option>
+        <option value="election" data-ll-copy>Elections</option><option value="delivery" data-ll-copy>Deliveries</option>
       </select></label>
-      <label>Facility<select id="llFacilityFilter" aria-label="Facility filter">
-        <option value="all">All facilities</option>
+      <label data-ll-copy>Facility<select id="llFacilityFilter" aria-label="Facility filter" data-ll-copy-aria-label>
+        <option value="all" data-ll-copy>All facilities</option>
       </select></label>`;
     filters.querySelector('#llTypeFilter').addEventListener('change',ev=>{
       typeFilter=ev.target.value;drawCalendar();
@@ -203,7 +205,7 @@
     const layout=e('div','ll-calendar-layout');
     layout.innerHTML=`
       <div class="ll-calendar-month">
-        <div class="ll-calendar-scroll" role="group" tabindex="0" aria-label="Calendar dates">
+        <div class="ll-calendar-scroll" role="group" tabindex="0" aria-label="Calendar dates" data-ll-copy-aria-label>
           <div class="ll-cal-weekdays" id="llWeekdays"></div>
           <div class="ll-cal-grid" id="llCalendarGrid"></div>
         </div>
@@ -217,7 +219,7 @@
           <span><i class="ll-dot ll-dot-delivery"></i>Delivery trucks</span>
         </div>
       </div>
-      <aside class="ll-day-details"><h4 id="llSelectedDay">Select a date</h4>
+      <aside class="ll-day-details"><h4 id="llSelectedDay" data-ll-copy>Select a date</h4>
         <div id="llDayItems"></div></aside>`;
     cal.insertBefore(toolbar,cal.querySelector('.ll-widget-body'));
     cal.insertBefore(filters,cal.querySelector('.ll-widget-body'));
@@ -230,29 +232,29 @@
 
     const alerts=card('Notifications & alerts','llAlerts');
     alerts.querySelector('.ll-card-heading').append(
-      e('span','ll-count-pill','0 unread')
+      e('span','ll-count-pill',copy("0 unread"))
     );
     alerts.querySelector('.ll-count-pill').id='llUnreadCount';
     const alertToolbar=e('div','ll-alert-tools');
-    alertToolbar.innerHTML=`<label>Filter
+    alertToolbar.innerHTML=`<label data-ll-copy>Filter
       <select id="llAlertFilter">
-        <option value="all">All alerts</option><option value="unread">Unread</option>
-        <option value="urgent">Priority</option><option value="booking">Bookings</option>
-        <option value="payment">Payments</option><option value="maintenance">Maintenance</option><option value="delivery">Deliveries</option>
-        <option value="election">Elections</option><option value="delivery">Deliveries</option>
+        <option value="all" data-ll-copy>All alerts</option><option value="unread" data-ll-copy>Unread</option>
+        <option value="urgent" data-ll-copy>Priority</option><option value="booking" data-ll-copy>Bookings</option>
+        <option value="payment" data-ll-copy>Payments</option><option value="maintenance" data-ll-copy>Maintenance</option><option value="delivery" data-ll-copy>Deliveries</option>
+        <option value="election" data-ll-copy>Elections</option><option value="delivery" data-ll-copy>Deliveries</option>
       </select></label>`;
-    const readAll=e('button','ll-text-link','Mark all as read');readAll.type='button';readAll.id='llReadAll';
+    const readAll=e('button','ll-text-link',copy("Mark all as read"));readAll.type='button';readAll.id='llReadAll';
     alertToolbar.append(readAll);
     alerts.insertBefore(alertToolbar,alerts.querySelector('.ll-widget-body'));
     const alertFooter=e('div','ll-alert-foot');
-    const more=e('button','ll-text-link','View more');more.type='button';more.id='llMoreAlerts';
+    const more=e('button','ll-text-link',copy("View more"));more.type='button';more.id='llMoreAlerts';
     alertFooter.append(more);alerts.append(alertFooter);
     side.append(alerts);
 
     const attention=card('Needs attention','llAttention');
     side.append(attention);
     const utility=$('llUtilityGrid');
-    const actions=card('Quick actions','llQuickActions');
+    const actions=card(copy("Quick actions"),'llQuickActions');
     utility.append(actions);
     const announcements=card('Latest announcements','llAnnouncements');
     utility.append(announcements);
@@ -264,7 +266,7 @@
     charts.append(
       card('Monthly collections','llMonthly','ll-chart-card'),
       card('Charge status','llChargeStatus','ll-chart-card'),
-      card('Facility bookings','llFacilityUsage','ll-chart-card'),
+      card(copy("Facility bookings"),'llFacilityUsage','ll-chart-card'),
       card('Maintenance by status','llMaintenanceStatus','ll-chart-card')
     );
     $('llAlertFilter').addEventListener('change',ev=>{notificationFilter=ev.target.value;notificationPage=0;drawAlerts();});
@@ -274,7 +276,7 @@
     $('llRefresh').addEventListener('click',refresh);
     const bell=e('button','ll-notify-bell');
     bell.type='button';bell.id='llNotifyBell';bell.hidden=true;
-    bell.setAttribute('aria-label','Open operations notifications');
+    copyAttribute(bell,"aria-label","Open operations notifications");
     bell.append(icon('bell'),e('span','ll-bell-number','0'));
     bell.addEventListener('click',()=>{
       window.LLNavigation?.home?.();
@@ -461,7 +463,7 @@
     }else if(calendarTruncated){
       $('llCalendarStatus').hidden=false;
       $('llCalendarStatus').replaceChildren(e('p','ll-inline-warning',
-        'Calendar has reached a record limit; displayed markers may be incomplete.'));
+        copy("Calendar has reached a record limit; displayed markers may be incomplete.")));
     }else $('llCalendarStatus').hidden=true;
   }
   const facilityName=id=>calendarRecords.facilities.find(f=>f.id===id)?.name||'Facility';
@@ -561,7 +563,7 @@
     $('llSelectedDay').textContent=readable(dateUTC(selectedDay),{weekday:'long',month:'short',day:'numeric'});
     const dayBox=$('llDayItems');dayBox.replaceChildren();
     const dayEntries=activities.filter(a=>a.date===selectedDay);
-    if(!dayEntries.length)dayBox.append(e('p','ll-widget-empty','No recorded activities for this date.'));
+    if(!dayEntries.length)dayBox.append(e('p','ll-widget-empty',copy("No recorded activities for this date.")));
     for(const [type,label] of [
       ['booking','Facility bookings'],['election','Elections'],
       ['ticket','Service requests'],['due','Payment due dates'],
@@ -583,7 +585,7 @@
   function drawSchedule(){
     const box=$('llTodaySchedule');box.replaceChildren();
     if(!month.startsWith(localDate().slice(0,7))){
-      box.append(e('p','ll-widget-empty','Select the current month to view today’s bookings.'));
+      box.append(e('p','ll-widget-empty',copy("Select the current month to view today’s bookings.")));
       return;
     }
     const today=localDate(),bookings=calendarRecords.bookings
@@ -592,7 +594,7 @@
       .filter(b=>facilityFilter==='all'||b.facility_id===facilityFilter)
       .sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
     if(!bookings.length){
-      box.append(e('p','ll-widget-empty','No bookings recorded for today.'));
+      box.append(e('p','ll-widget-empty',copy("No bookings recorded for today.")));
       return;
     }
     for(const b of bookings){
@@ -681,8 +683,8 @@
     drawAlerts();
     drawAttention({tickets,bookings,claims,charges,onlinePending});
     if(r.every(v=>v.status==='rejected')){
-      nodeState('llAlerts','Could not load operational alerts.',true,()=>loadAlerts(generation));
-      nodeState('llAttention','Could not load attention items.',true,()=>loadAlerts(generation));
+      nodeState('llAlerts',copy("Could not load operational alerts."),true,()=>loadAlerts(generation));
+      nodeState('llAttention',copy("Could not load attention items."),true,()=>loadAlerts(generation));
     }
   }
   function drawAlerts(){
@@ -703,7 +705,7 @@
       n.type===notificationFilter
     );
     if(!filtered.length)box.append(e('p','ll-widget-empty',
-      notifications.length?'No alerts match your filter.':'No actionable alerts found.'));
+      notifications.length?copy("No alerts match your filter."):copy("No actionable alerts found.")));
     const visible=filtered.slice(0,(notificationPage+1)*5);
     for(const n of visible){
       const item=e('div','ll-alert-item'+(!readKeys.has(n.id)?' ll-unread':'')+
@@ -716,7 +718,7 @@
       const controls=e('div','ll-alert-actions');
       controls.append(link(n.route,'Open','ll-text-link','View'));
       if(!readKeys.has(n.id)){
-        const read=e('button','ll-text-link','Mark read');read.type='button';
+        const read=e('button','ll-text-link',copy("Mark read"));read.type='button';
         read.addEventListener('click',()=>{
           if(n.onlineNoticeId)api.markOnlineNotice(n.onlineNoticeId).catch(err=>{
             console.warn('Could not sync payment notification read state',err);
@@ -724,7 +726,7 @@
           readKeys.add(n.id);storeReads();drawAlerts();
         });
         controls.append(read);
-      }else controls.append(e('small','ll-muted-note','Read'));
+      }else controls.append(e('small','ll-muted-note',copy("Read")));
       item.append(content,controls);box.append(item);
     }
     $('llMoreAlerts').hidden=visible.length>=filtered.length;
@@ -751,7 +753,7 @@
         link(route,'Open','ll-text-link','Review'));
       box.append(line);
     }
-    if(!box.children.length)box.append(e('p','ll-widget-empty','Nothing urgent in the available recent records.'));
+    if(!box.children.length)box.append(e('p','ll-widget-empty',copy("Nothing urgent in the available recent records.")));
   }
   function drawQuickActions(){
     const box=$('llQuickActions');if(!box)return;
@@ -769,11 +771,11 @@
     const results=await Promise.allSettled([api.announcements(4),api.audit(8)]);
     if(!snapshotValid(token))return;
     if(results[0].status==='rejected'){
-      nodeState('llAnnouncements','Announcements unavailable.',true,()=>loadNewsAndAudit(generation));
+      nodeState('llAnnouncements',copy("Announcements unavailable."),true,()=>loadNewsAndAudit(generation));
     }else{
       const box=$('llAnnouncements');box.replaceChildren();
       const announcements=results[0].value.rows;
-      if(!announcements.length)box.append(e('p','ll-widget-empty','No announcements published yet.'));
+      if(!announcements.length)box.append(e('p','ll-widget-empty',copy("No announcements published yet.")));
       for(const n of announcements){
         const line=e('div','ll-feed-entry');
         line.append(e('strong','',safeText(n.title,100)),
@@ -783,12 +785,12 @@
       }
     }
     if(results[1].status==='rejected'){
-      nodeState('llActivity','Activity feed is unavailable for this role.',false);
+      nodeState('llActivity',copy("Activity feed is unavailable for this role."),false);
     }else{
       const box=$('llActivity');box.replaceChildren();
       const records=results[1].value.rows;
       if(!records.length)box.append(e('p','ll-widget-empty',
-        current()?.role==='admin'?'No recent audit events.':'Audit activity is available to administrators.'));
+        current()?.role==='admin'?copy("No recent audit events."):copy("Audit activity is available to administrators.")));
       for(const row of records){
         const line=e('div','ll-feed-entry');
         line.append(e('strong','',safeText(row.action,100).replaceAll('_',' ')),
@@ -815,7 +817,7 @@
     if(serial!==chartSerial||!current())return;
     const ids=['llMonthly','llChargeStatus','llFacilityUsage','llMaintenanceStatus'];
     for(let i=0;i<4;i++)if(results[i].status==='rejected')
-      nodeState(ids[i],'Unable to load chart data.',true,loadCharts);
+      nodeState(ids[i],copy("Unable to load chart data."),true,loadCharts);
     if(results[0].status==='fulfilled')drawMonthly(results[0].value||[]);
     if(results[1].status==='fulfilled')drawChargeStatus(results[1].value.rows,
       results[1].value.rows.length>=300);
@@ -835,7 +837,7 @@
   function drawMonthly(rows){
     const box=$('llMonthly');box.replaceChildren();
     if(!Array.isArray(rows)||!rows.length){
-      box.append(e('p','ll-widget-empty','No billing trend is available for this period.'));return;
+      box.append(e('p','ll-widget-empty',copy("No billing trend is available for this period.")));return;
     }
     const max=Math.max(1,...rows.flatMap(r=>[Number(r.billed)||0,Number(r.verified)||0]));
     const plot=e('div','ll-trend-plot');
@@ -856,7 +858,7 @@
     box.append(plot,makeLegend([
       ['Billed','ll-dot-billed'],['Verified','ll-dot-verified']
     ]));
-    const details=e('details','ll-chart-details');details.append(e('summary','','Show monthly values'));
+    const details=e('details','ll-chart-details');details.append(e('summary','',copy("Show monthly values")));
     const table=e('table'),thead=e('thead'),head=e('tr');
     for(const title of ['Month','Billed','Verified'])head.append(e('th','',title));
     thead.append(head);table.append(thead);
@@ -871,14 +873,14 @@
   }
   function drawChargeStatus(rows,truncated){
     const box=$('llChargeStatus');box.replaceChildren();
-    if(!rows.length){box.append(e('p','ll-widget-empty','No charges found for this period.'));return;}
+    if(!rows.length){box.append(e('p','ll-widget-empty',copy("No charges found for this period.")));return;}
     const counts={paid:0,partial:0,unpaid:0,overdue:0};
     for(const row of rows){
       const group=categoryStatus(row.status,row.due_date);
       if(group in counts)counts[group]++;
     }
     const total=Object.values(counts).reduce((a,b)=>a+b,0);
-    if(!total){box.append(e('p','ll-widget-empty','No active charges in this period.'));return;}
+    if(!total){box.append(e('p','ll-widget-empty',copy("No active charges in this period.")));return;}
     const donut=e('div','ll-donut');
     const colors=['#208956','#2775aa','#dfa43f','#c94e52'];
     let sum=0;const parts=[];
@@ -905,7 +907,7 @@
   }
   function drawFacilityUsage(rows,facilities,truncated){
     const box=$('llFacilityUsage');box.replaceChildren();
-    if(!rows.length){box.append(e('p','ll-widget-empty','No facility bookings found for this period.'));return;}
+    if(!rows.length){box.append(e('p','ll-widget-empty',copy("No facility bookings found for this period.")));return;}
     const counts=new Map();
     for(const row of rows)counts.set(row.facility_id,(counts.get(row.facility_id)||0)+1);
     const max=Math.max(1,...counts.values());
@@ -923,7 +925,7 @@
   }
   function drawMaintenance(rows,truncated){
     const box=$('llMaintenanceStatus');box.replaceChildren();
-    if(!rows.length){box.append(e('p','ll-widget-empty','No service tickets found for this period.'));return;}
+    if(!rows.length){box.append(e('p','ll-widget-empty',copy("No service tickets found for this period.")));return;}
     const counts=new Map();
     for(const row of rows){
       const key=String(row.status||'Unknown').replaceAll('_',' ');

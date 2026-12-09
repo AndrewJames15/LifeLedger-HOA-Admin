@@ -1,3 +1,5 @@
+import { copyAttribute } from './language.js';
+
 // Public verification page shares the admin's explicit light/dark preference.
 const KEY='lifeledger-hoa-admin-appearance-v1';
 const toggle=document.getElementById('themeToggle');
@@ -14,8 +16,8 @@ function apply(){
   document.documentElement.dataset.appearance=dark?'dark':'light';
   if(!toggle)return;
   toggle.setAttribute('aria-checked',String(dark));
-  toggle.setAttribute('aria-label',dark?'Enable light mode':'Enable dark mode');
-  toggle.title=dark?'Switch to light mode':'Switch to dark mode';
+  copyAttribute(toggle,'aria-label',dark?'Enable light mode':'Enable dark mode');
+  copyAttribute(toggle,'title',dark?'Switch to light mode':'Switch to dark mode');
 }
 toggle?.addEventListener('click',()=>{
   mode=mode==='dark'?'light':'dark';

@@ -1,15 +1,16 @@
+import { copy, copyAttribute, displayLocale, translate, writeCopy } from './language.js';
 import { gatePassUploadGroups } from './resident-uploads.js';
 import { createEmptyState, createListToolbar, createResultsSummary, readListState, sortListRows, writeListState } from './list-controls.js';
 /** LifeLedger HOA delivery and construction passes — admin module (vanilla JS).
  * Server RPCs own all mutations, authorization, fee snapshots, trip limits and audit.
  * No direct table writes, credential storage or hard-coded HOA rates.
  */
-const H=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
+const H=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)writeCopy(n,text);return n;};
 const val=(root,name)=>root.elements.namedItem(name)?.value?.trim()??'';
 const pesos=n=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(Number(n)||0);
-const stamp=n=>n?new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(new Date(n)):'—';
+const stamp=n=>n?new Intl.DateTimeFormat(displayLocale() || 'en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(new Date(n)):'—';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const routeNotice=(message,bad=false)=>{const node=document.getElementById('message');if(!node)return;node.hidden=false;node.textContent=message;node.classList.toggle('error',bad);};
+const routeNotice=(message,bad=false)=>{const node=document.getElementById('message');if(!node)return;node.hidden=false;writeCopy(node,message);node.classList.toggle('error',bad);};
 async function read(p){const {data,error,count}=await p;if(error)throw error;return {rows:data||[],count:count??0};}
 async function call(db,name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
 const btn=(label,fn,cls='secondary')=>{
@@ -34,7 +35,7 @@ function select(name,items,value=''){
 }
 const makeTable=(columns)=>{
  const wrap=H('div','table-wrap ll-delivery-table');const table=H('table');
- const thead=H('thead'),tr=H('tr');for(const c of columns)tr.append(H('th','',c));thead.append(tr);
+ const thead=H('thead'),tr=H('tr');for(const c of columns)tr.append(H('th','',copy(c)));thead.append(tr);
  table.append(thead);const body=H('tbody');table.append(body);wrap.append(table);return {wrap,body};
 };
 const td=(row,v)=>{const cell=H('td');if(v instanceof Node)cell.append(v);else cell.textContent=String(v??'—');row.append(cell);};
@@ -45,7 +46,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
  const root=document.getElementById('content');if(!root)return;
  root.replaceChildren();
  const heading=H('section','ll-delivery-head');heading.append(H('div','',''));
- heading.firstChild.append(H('h2','','Delivery & Construction Gate Pass'),H('p','muted','Temporary deliveries, Elf trucks, materials, contractor access and controlled gate trips.'));
+ heading.firstChild.append(H('h2','',copy("Delivery & Construction Gate Pass")),H('p','muted',copy("Temporary deliveries, Elf trucks, materials, contractor access and controlled gate trips.")));
  root.append(heading);
  const tabs=H('div','ll-delivery-nav');root.append(tabs);
  const page=H('div','ll-delivery-page');page.setAttribute('aria-live','polite');root.append(page);
@@ -56,7 +57,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   loadTab().catch(err=>fail(page,err,()=>loadTab()));};
  for(const [tab,title] of [['passes','Gate Passes'],['inside','Trucks Inside'],['payments','Delivery Payments'],['reports','Reports & Export'],
    ...(isAdmin?[['classes','Vehicle Classes & Fees'],['materials','Materials Catalog'],['rules','Rules & Blocked Dates']]:[])]){
-  const b=btn(title,()=>setTab(tab));b.dataset.view=tab;b.setAttribute('aria-selected',String(tab==='passes'));tabs.append(b);
+  const b=btn(copy(title),()=>setTab(tab));b.dataset.view=tab;b.setAttribute('aria-selected',String(tab==='passes'));tabs.append(b);
  }
  async function context(){
   const [classes,materials,rules,blocked,properties]=await Promise.all([
@@ -70,7 +71,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
  }
  const dialog=(title)=>{
   const modal=H('dialog','ll-delivery-dialog');modal.append(H('h3','',title));
-  const close=btn('Cancel',()=>modal.close());close.classList.add('ll-delivery-close');
+  const close=btn(copy("Cancel"),()=>modal.close());close.classList.add('ll-delivery-close');
   modal.append(close);document.body.append(modal);
   modal.addEventListener('close',()=>modal.remove());modal.showModal();return modal;
  };
@@ -86,7 +87,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
  }
  const nodeForm=()=>H('form','ll-delivery-form');
  const field=(form,text,el)=>{form.append(label(text,el));return el;};
- const formButton=(form,label='Save')=>{const b=H('button','',label);b.type='submit';form.append(b);};
+ const formButton=(form,label=copy('Save'))=>{const b=H('button','',label);b.type='submit';form.append(b);};
  const addNotice=(box,text)=>box.append(H('p','muted',text));
  const submitFee=(cls,trips,from,to,rows)=>{
   if(!cls)return null;
@@ -106,8 +107,8 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   const unit=input('unit','text',{required:true,maxLength:24,value:defaults?.unit||'pcs'});
   const note=input('notes','text',{maxLength:300,placeholder:'Specify Other material / notes'});
   item.addEventListener('change',()=>{const m=C.materials.find(x=>x.id===item.value);if(m)unit.value=m.default_unit;updateQuote?.();});
-  const del=btn('Remove',()=>{row.remove();updateQuote?.();},'secondary');
-  row.append(label('Material',item),label('Quantity',qty),label('Unit',unit),label('Notes',note),del);
+  const del=btn(copy("Remove"),()=>{row.remove();updateQuote?.();},'secondary');
+  row.append(label('Material',item),label(copy("Quantity"),qty),label('Unit',unit),label(copy("Notes"),note),del);
   container.append(row);
   const updateQuote=()=>container.dispatchEvent(new Event('change',{bubbles:true}));
   for(const control of [qty,unit,note])control.addEventListener('input',updateQuote);
@@ -122,7 +123,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   const props=field(form,'Requesting household',select('property_id',C.properties.map(p=>[p.id,`Block ${p.block} · Lot ${p.lot}`])));
   const requester=field(form,'Requester name',input('requester_name','text',{required:true,maxLength:120}));
   field(form,'Requester contact',input('requester_contact','tel',{required:true,maxLength:50}));
-  field(form,'Purpose',select('purpose',Object.entries(modes)));
+  field(form,copy("Purpose"),select('purpose',Object.entries(modes)));
   field(form,'Contractor / company',input('contractor_name','text',{required:true,maxLength:120}));
   field(form,'Contractor contact person',input('contact_person','text',{required:true,maxLength:120}));
   field(form,'Contractor contact number',input('contractor_contact','tel',{required:true,maxLength:50}));
@@ -177,7 +178,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
    'Load estimated':p.estimated_weight_kg+' kg','Total invoice':pesos(p.total_amount)})){
    const line=H('div','ll-detail-pair');line.append(H('strong','',label),H('span','',value));content.append(line);
   }
-  content.append(H('h4','','Materials'));
+  content.append(H('h4','',copy("Materials")));
   for(const m of p.materials_snapshot||[])content.append(H('p','ll-material-detail',`${m.name}: ${m.qty} ${m.unit}${m.notes?' — '+m.notes:''}`));
   const [trips,events]=await Promise.all([
    read(db.from('hoa_delivery_trips').select('id,entered_at,exited_at,entry_notes,exit_notes,damage_note').eq('pass_id',p.id).order('entered_at',{ascending:false})),
@@ -195,7 +196,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   const kind=select('kind',[['driver_id','Driver ID'],['orcr','Vehicle OR/CR'],['building_permit','Building / renovation permit'],
    ['hoa_approval','HOA approval'],['payment_proof','Payment proof']]);
   const file=input('file','file');file.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
-  upload.append(label('Document type',kind),label('Choose file',file),btn('Upload evidence',async()=>{
+  upload.append(label(copy("Document type"),kind),label('Choose file',file),btn(copy("Upload evidence"),async()=>{
    const selected=file.files?.[0];if(!selected)throw new Error('Select a file');
    const ext=selected.type==='application/pdf'?'pdf':selected.type==='image/png'?'png':selected.type==='image/jpeg'?'jpg':null;
    if(!ext||selected.size===0||selected.size>10*1024*1024)throw new Error('Use PDF/JPG/PNG, up to 10 MB');
@@ -215,7 +216,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   try{
    const q=await import('https://esm.sh/qrcode@1.5.4');
    const api=q.default||q;const src=await api.toDataURL(qr.token,{width:300,margin:2,errorCorrectionLevel:'M'});
-   const img=H('img');img.src=src;img.alt='Delivery pass QR code';slot.append(img);
+   const img=H('img');img.src=src;copyAttribute(img,"alt","Delivery pass QR code");slot.append(img);
   }catch{slot.append(H('p','warning','QR rendering unavailable. Pass code remains available above.'));}
   modal.insertBefore(btn('Print gate pass',()=>window.print()),modal.lastChild);
   await loadTab();
@@ -274,9 +275,9 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
     for(const p of visibleRows){const tr=H('tr');const acts=H('div','ll-actions');
      acts.append(btn('Details',()=>showPass(p),'secondary'));
      if(['pending','changes_requested'].includes(p.status)){
-      acts.append(btn('Approve',async()=>{const note=prompt('Approval note (optional)')||'';
+      acts.append(btn(copy("Approve"),async()=>{const note=prompt(translate("Approval note (optional)"))||'';
        await call(db,'hoa_delivery_review',{p_pass:p.id,p_action:'approved',p_reason:note});routeNotice('Gate pass approved.');await loadTab();}));
-      acts.append(btn('Reject',async()=>{const reason=prompt('Rejection reason (10+ characters)');if(reason===null)return;
+      acts.append(btn(copy("Reject"),async()=>{const reason=prompt('Rejection reason (10+ characters)');if(reason===null)return;
        await call(db,'hoa_delivery_review',{p_pass:p.id,p_action:'rejected',p_reason:reason});await loadTab();},'secondary'));
       acts.append(btn('Request changes',async()=>{const reason=prompt('What changes are needed? (10+ characters)');if(reason===null)return;
        await call(db,'hoa_delivery_review',{p_pass:p.id,p_action:'changes_requested',p_reason:reason});await loadTab();},'secondary'));
@@ -305,7 +306,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
       acts.append(btn('Settle deposit',async()=>{
         const type=prompt('Deposit action: refunded or deducted','refunded');if(type===null)return;
         if(!['refunded','deducted'].includes(type))throw new Error('Choose refunded or deducted');
-        const amount=prompt('Deposit amount to settle (PHP)',p.deposit_amount);if(amount===null)return;
+        const amount=prompt(translate("Deposit amount to settle (PHP)"),p.deposit_amount);if(amount===null)return;
         const reason=prompt('Receipt / damage inspection reason (10+ characters)');if(reason===null)return;
         await call(db,'hoa_delivery_set_deposit',{p_pass:p.id,p_action:type,p_amount:Number(amount),p_reason:reason});await loadTab();
       },'secondary'));
@@ -319,11 +320,11 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
      td(tr,`${stamp(p.valid_from)} → ${stamp(p.valid_until)}`);td(tr,pesos(p.total_amount));td(tr,statusBadge(p.status));td(tr,acts);table.body.append(tr);
     }
 
-    footer.replaceChildren(btn('Previous',()=>{pageNo=Math.max(0,pageNo-1);persistListState();return fetchList();},'secondary'),
-     H('span','',`Page ${pageNo+1} of ${Math.max(1,Math.ceil(total/20))}`),btn('Next',()=>{pageNo++;persistListState();return fetchList();},'secondary'),
+    footer.replaceChildren(btn(copy("Previous"),()=>{pageNo=Math.max(0,pageNo-1);persistListState();return fetchList();},'secondary'),
+     H('span','',`Page ${pageNo+1} of ${Math.max(1,Math.ceil(total/20))}`),btn(copy("Next"),()=>{pageNo++;persistListState();return fetchList();},'secondary'),
      btn('Export visible CSV',()=>exportCsv(shown),'secondary'));
     footer.firstChild.disabled=pageNo===0;footer.children[2].disabled=(pageNo+1)*20>=total;
-   }catch(err){table.wrap.hidden=true;result.replaceChildren(H('span','warning',err.message),btn('Retry',fetchList));}
+   }catch(err){table.wrap.hidden=true;result.replaceChildren(H('span','warning',err.message),btn(copy("Retry"),fetchList));}
   }
   await fetchList();
  }
@@ -335,8 +336,8 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   link.href=url;link.download='delivery-gate-passes.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function paymentForm(p){const modal=dialog('Submit payment claim — '+p.pass_no);const form=nodeForm();modal.insertBefore(form,modal.lastChild);
-  field(form,'Payment method',select('method',[['cash','Cash'],['bank','Bank transfer'],['gcash','GCash'],['maya','Maya']]));
-  field(form,'Official payment reference',input('reference','text',{required:true,maxLength:200}));
+  field(form,copy("Payment method"),select('method',[['cash','Cash'],['bank','Bank transfer'],['gcash','GCash'],['maya','Maya']]));
+  field(form,copy("Official payment reference"),input('reference','text',{required:true,maxLength:200}));
   const proof=field(form,'Proof of payment (optional PDF/JPG/PNG, max 10MB)',input('proof','file'));
   proof.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
   form.append(H('p','muted','Claims are not verified receipts. Staff must independently confirm funds before a gate pass can be used.'));
@@ -364,7 +365,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
    acts.append(btn('Verify received',async()=>{const note=prompt('Independent verification proof (10+ characters)');if(note===null)return;
     if(!confirm('Confirm funds actually received by HOA?'))return;
     await call(db,'hoa_delivery_review_payment',{p_claim:c.id,p_approved:true,p_note:note});await loadTab();}));
-   acts.append(btn('Reject claim',async()=>{const note=prompt('Reason for rejection (10+ characters)');if(note===null)return;
+   acts.append(btn(copy("Reject claim"),async()=>{const note=prompt('Reason for rejection (10+ characters)');if(note===null)return;
     await call(db,'hoa_delivery_review_payment',{p_claim:c.id,p_approved:false,p_note:note});await loadTab();},'secondary'));
    for(const value of [c.reference,c.method,stamp(c.created_at),acts])td(tr,value);t.body.append(tr);
   }
@@ -380,7 +381,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   const table=makeTable(['Gate pass','Plate','Class','Entered','Actions']);page.append(table.wrap);
   for(const t of rows||[]){const row=H('tr'),actions=H('div','ll-actions');
    actions.append(btn('Record exit',async()=>{
-    const note=prompt('Exit inspection note (optional)');if(note===null)return;
+    const note=prompt(translate("Exit inspection note (optional)"));if(note===null)return;
     const damage=prompt('Damage/spillage details (leave blank if none)');if(damage===null)return;
     if(!confirm('Vehicle has physically exited the subdivision?'))return;
     await call(db,'hoa_delivery_checkout',{p_trip:t.trip_id,p_notes:note,p_damage:damage});await loadTab();
@@ -462,7 +463,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   };
   page.append(btn('Add vehicle class',()=>edit(null)));
   const t=makeTable(['Vehicle class','Capacity kg','Fee/trip','Deposit','Status','Actions']);page.append(t.wrap);
-  for(const c of C.classes){const tr=H('tr'),actions=btn('Edit',()=>edit(c));
+  for(const c of C.classes){const tr=H('tr'),actions=btn(copy("Edit"),()=>edit(c));
    for(const v of [c.name,c.max_weight_kg,pesos(c.fee_per_trip),pesos(c.deposit_amount),statusBadge(c.active?'active':'inactive'),actions])td(tr,v);t.body.append(tr);
   }
  }
@@ -485,13 +486,13 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
   page.append(btn('Add material',()=>edit(null)));
   const t=makeTable(['Material','Unit','kg/unit','Extra fee','Flags','Actions']);page.append(t.wrap);
   for(const m of C.materials){const row=H('tr');for(const v of [m.name,m.default_unit,m.unit_weight_kg??'Unknown',pesos(m.extra_fee),
-   `${m.restricted?'Restricted ':''}${m.prohibited?'Prohibited ':''}${!m.active?'Inactive':''}`,btn('Edit',()=>edit(m))])td(row,v);t.body.append(row);}
+   `${m.restricted?'Restricted ':''}${m.prohibited?'Prohibited ':''}${!m.active?'Inactive':''}`,btn(copy("Edit"),()=>edit(m))])td(row,v);t.body.append(row);}
  }
- async function rulesSettings(){page.replaceChildren(H('h3','','Allowed days, hours, daily caps and blocked dates'));
+ async function rulesSettings(){page.replaceChildren(H('h3','',copy("Allowed days, hours, daily caps and blocked dates")));
   const r=C.rules;
   if(!r){
    page.append(H('p','muted','Set up the default delivery schedule to edit rules and block dates.'),
-    btn('Initialize default rules',async()=>{
+    btn(copy("Initialize default rules"),async()=>{
      const created=await call(db,'hoa_initialize_delivery_rules',{p_subdivision:subdivisionId});
      await loadTab();
      routeNotice(created?'Default delivery rules initialized.':'Delivery rules are already initialized.');
@@ -517,9 +518,9 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
    for(const key of ['require_deposit','manual_approval','allow_charge_account','allow_afterhours'])data[key]=form.elements.namedItem(key).checked;
    await call(db,'hoa_delivery_save_rules',{p_subdivision:subdivisionId,p_data:data});
   },'Rules saved and audited.');
-  page.append(H('h3','','Blocked dates'));
-  const dateForm=nodeForm();const day=field(dateForm,'Date',input('day','date',{required:true,min:today()}));
-  const reason=field(dateForm,'Reason',input('reason','text',{maxLength:250,required:true}));
+  page.append(H('h3','',copy("Blocked dates")));
+  const dateForm=nodeForm();const day=field(dateForm,copy("Date"),input('day','date',{required:true,min:today()}));
+  const reason=field(dateForm,copy("Reason"),input('reason','text',{maxLength:250,required:true}));
   reason.minLength=4;
   formButton(dateForm,'Block date');page.append(dateForm);
   formSubmit(dateForm,()=>call(db,'hoa_delivery_set_blocked_date',{
@@ -544,7 +545,7 @@ export async function renderDeliveryAdmin({db,subdivisionId,role='admin',uploadP
  await loadTab();
 }
 function fail(container,err,retry){
- container.replaceChildren(H('p','warning','Delivery pass records could not be loaded: '+(err.message||err)),btn('Retry',retry));
+ container.replaceChildren(H('p','warning','Delivery pass records could not be loaded: '+(err.message||err)),btn(copy("Retry"),retry));
 }
 
 // Read-only integration with existing HOA Dues page. No mutation of the

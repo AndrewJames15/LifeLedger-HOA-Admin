@@ -1,3 +1,4 @@
+import { copy, copyAttribute, displayLocale, translate, writeCopy } from './language.js';
 import { renderUploadPanel, supportingUploadGroups, vehicleUploadGroups, vehicleUploadPrefix } from './resident-uploads.js';
 import { FACILITY_CATALOG_FIELDS, facilityRateLabel, renderFacilityCatalog } from './facility-catalog.js';
 import { renderCommunityAnnouncements } from './community-announcements.js';
@@ -19,16 +20,16 @@ const SMS_CODE_PATTERN = /^\d{6}$/;
 const el = id => document.getElementById(id);
 const E = (tag, text='', className='') => {
   const e = document.createElement(tag);
-  if (text !== null && text !== undefined) e.textContent = String(text);
+  if (text !== null && text !== undefined) writeCopy(e, text);
   if (className) e.className = className;
   return e;
 };
 const action = (label,handler,className='secondary') => {
   const b=E('button',label,className);b.type='button';b.addEventListener('click',async()=>{
     if(b.disabled)return;
-    b.disabled=true;b.setAttribute('aria-busy','true');b.textContent=`${label}…`;
+    b.disabled=true;b.setAttribute('aria-busy','true');writeCopy(b,label,'…');
     try{await handler();}catch(err){notice(err.message,true);}
-    finally{b.disabled=false;b.removeAttribute('aria-busy');b.textContent=label;}
+    finally{b.disabled=false;b.removeAttribute('aria-busy');writeCopy(b,label);}
   });return b;
 };
 const field = (label,opts={}) => {
@@ -37,13 +38,14 @@ const field = (label,opts={}) => {
     const o=E('option',text);o.value=value;input.append(o);
   }
   if(opts.type)input.type=opts.type;
-  if(opts.placeholder)input.placeholder=opts.placeholder;
+  if(typeof opts.placeholder==='string')input.placeholder=opts.placeholder;
+  else if(opts.placeholder)copyAttribute(input,'placeholder',opts.placeholder);
   if(opts.required)input.required=true;
   if(opts.maxLength)input.maxLength=opts.maxLength;
   wrap.append(input);return {wrap,input};
 };
-const fmt = date => date ? new Date(date).toLocaleString() : '—';
-function notice(message,bad=false){const box=el('message');box.textContent=message;box.classList.toggle('error',bad);box.hidden=false;}
+const fmt = date => date ? new Date(date).toLocaleString(displayLocale()) : '—';
+function notice(message,bad=false){const box=el('message');writeCopy(box,message);box.classList.toggle('error',bad);box.hidden=false;}
 function clearNotice(){el('message').hidden=true;}
 el('dismissNotice')?.addEventListener('click', () => {
   clearNotice();
@@ -91,14 +93,14 @@ async function renderSecurePhotoReview(card,photos,{admin=false}={}){
  for(const photo of photos){
   const row=E('div',null,'row');
   row.append(E('span',`${photo.original_name} · ${photo.state} · ${photo.detected_mime||'unknown type'} · ${photo.actual_size_bytes?Math.round(photo.actual_size_bytes/1024)+' KB':'size pending'}`,'muted'));
-  if(photo.approved_bucket&&photo.approved_path&&photo.state==='approved')row.append(action('View approved image',()=>openApprovedImage(photo.approved_bucket,photo.approved_path),'outline'));
-  if(admin&&photo.state!=='revoked')row.append(action('Archive image',async()=>{
+  if(photo.approved_bucket&&photo.approved_path&&photo.state==='approved')row.append(action(copy("View approved image"),()=>openApprovedImage(photo.approved_bucket,photo.approved_path),'outline'));
+  if(admin&&photo.state!=='revoked')row.append(action(copy("Archive image"),async()=>{
    const reason=prompt('Why should this image be archived? Enter at least 10 characters.');
    if(reason===null)return;
    if(reason.trim().length<10)throw new Error('Archive reason must be at least 10 characters.');
    if(!confirm('Archive this image? It will no longer be available as an approved image.'))return;
    await rpc('hoa_archive_secure_photo',{p_upload_id:photo.upload_id,p_reason:reason.trim()});
-   notice('Secure image archived.');
+   notice(copy("Secure image archived."));
   },'danger'));
   list.append(row);
  }
@@ -158,10 +160,10 @@ function statBox(label,value){const s=E('div',null,'stat');s.append(E('strong',v
 function status(name){return E('span',name,'status '+String(name).toLowerCase());}
 function table(headers,rows){const box=E('div',null,'table-wrap'),t=E('table'),head=E('thead'),tr=E('tr');
  box.tabIndex=0;box.setAttribute('role','group');box.setAttribute('aria-label',headers.slice(0,2).join(' and ')+' table');
- for(const h of headers){const th=E('th',h);th.scope='col';tr.append(th);}head.append(tr);t.append(head);
+ for(const h of headers){const th=E('th',copy(h));th.scope='col';tr.append(th);}head.append(tr);t.append(head);
  const body=E('tbody');for(const row of rows){const r=E('tr');for(const content of row){const cell=E('td');
    if(content instanceof Node)cell.append(content);else cell.textContent=String(content??'—');r.append(cell);}body.append(r);}
- if(!rows.length){const empty=E('tr'),cell=E('td','No records found.','empty-state');cell.colSpan=Math.max(1,headers.length);empty.append(cell);body.append(empty);}
+ if(!rows.length){const empty=E('tr'),cell=E('td',copy("No records found."),'empty-state');cell.colSpan=Math.max(1,headers.length);empty.append(cell);body.append(empty);}
  t.append(body);box.append(t);return box;
 }
 function actions(...children){const a=E('div',null,'actions');a.append(...children);return a;}
@@ -181,8 +183,8 @@ function applyDisplay(){
  document.documentElement.dataset.appearance=dark?'dark':'light';
  if(!toggle)return;
  toggle.setAttribute('aria-checked',String(dark));
- toggle.setAttribute('aria-label',dark?'Enable light mode':'Enable dark mode');
- toggle.title=dark?'Switch to light mode':'Switch to dark mode';
+ copyAttribute(toggle,'aria-label',dark?'Enable light mode':'Enable dark mode');
+ copyAttribute(toggle,'title',dark?'Switch to light mode':'Switch to dark mode');
 }
 function saveDisplay(value){
  displayChoice=value;
@@ -223,7 +225,7 @@ function renderTour(){
  el('tourDescription').textContent=description;
  el('tourAction').textContent=instruction;
  el('tourBack').disabled=tourIndex===0;
- el('tourNext').textContent=tourIndex===steps.length-1?'Finish':'Next';
+ writeCopy(el('tourNext'),tourIndex===steps.length-1?copy("Finish"):copy("Next"));
 }
 function openTour(){el('userMenu').open=false;tourIndex=0;renderTour();el('tourModal').hidden=false;el('tourClose').focus();}
 function closeTour(){el('tourModal').hidden=true;if(user)localStorage.setItem(`lifeledger-hoa-guide-v1:${user.id}:${current?.role||'staff'}`,'1');}
@@ -297,7 +299,7 @@ async function submitMfaCode(factorId,code){
   enrollingFactor=null;
   hideMfaSecrets();
   await init();
-  notice('Two-factor authentication verified.');
+  notice(copy("Two-factor authentication verified."));
 }
 el('mfaStart').addEventListener('click',async()=>{
   const b=el('mfaStart');b.disabled=true;
@@ -415,7 +417,7 @@ async function init(){
   // Redirect flows create a new page; also reset pending UI for interrupted returns.
   el('googleSignIn').disabled=false;
   el('emailSignIn').disabled=false;
-  el('googleSignInLabel').textContent='Continue with Google';
+  writeCopy(el('googleSignInLabel'),copy("Continue with Google"));
   el('login').hidden=!!user;el('claim').hidden=!user||memberships.length>0;
   el('app').hidden=true;el('mfaGate').hidden=true;
   el('account').hidden=!user;
@@ -451,7 +453,12 @@ async function init(){
   if(currentTab==='audit'&&!isAdmin())currentTab='dashboard';
   if(['paymentMethods','paymentVerification'].includes(currentTab)&&!isAdmin())currentTab='dashboard';
   el('hoaName').textContent=COMMUNITY_NAME;
-  el('roleText').textContent=`Signed in as ${current.role}. All actions are checked by the server.`;
+  const roleText = el('roleText');
+  roleText.dataset.role = current.role;
+  const roles = { admin:'Administrator', secretary:'Secretary', committee:'Election Committee' };
+  writeCopy(roleText,copy('Signed in as {role}. All actions are checked by the server.', {
+    role: copy(roles[current.role] ?? current.role),
+  }));
   await openTab(currentTab);
   document.dispatchEvent(new CustomEvent('ll:hoa-context-ready'));
   if(!localStorage.getItem(`lifeledger-hoa-guide-v1:${user.id}:${current?.role||'staff'}`))openTour();
@@ -499,7 +506,7 @@ async function openTab(tab){
     else if(tab==='services')await hoaServiceAndFacilities();
     else if(tab==='reports')await reports();
     else if(tab==='audit')await auditTrail();
-  }catch(err){root.replaceChildren(E('h2','Unable to load section'));notice(err.message,true);}
+  }catch(err){root.replaceChildren(E('h2',copy("Unable to load section")));notice(err.message,true);}
 }
 async function dashboard(){
  const id=selectedId();
@@ -522,7 +529,7 @@ async function dashboard(){
 async function auditTrail(){
   const root=section('HOA audit trail','Security events, resident reviews, document actions, payment checks and gate operations. Only administrators can view these records.');
   if(!isAdmin()){
-    root.append(E('p','Administrator access required.','warning'));
+    root.append(E('p',copy("Administrator access required."),'warning'));
     return;
   }
   const id=selectedId();
@@ -533,7 +540,7 @@ async function auditTrail(){
   const toolbar=E('div',null,'audit-toolbar');
   const search=field('Filter by action',{placeholder:'e.g. resident_active, truck_revoked'});
   search.input.setAttribute('aria-label','Filter audit actions');
-  const exportBtn=action('Export visible rows (CSV)',()=>{
+  const exportBtn=action(copy("Export visible rows (CSV)"),()=>{
     const rows=currentFiltered();
     // Spreadsheet formulas must not be executable when the CSV is opened.
     const safeCell=value=>{
@@ -576,10 +583,10 @@ async function staff(){
  const id=selectedId();const root=section('Staff & security guards',`Manage staff for ${COMMUNITY_NAME}. New staff claim their invitation with their confirmed email.`);
  if(isAdmin()){
   const card=makeCard('Invite staff member','The invitation code is displayed ONCE. Send it privately to the specified email owner. Codes expire in 7 days.');
-  const email=field('Staff email',{type:'email',required:true,maxLength:254});
-  const role=field('Staff role',{tag:'select',options:[['secretary','Secretary'],['guard','Security guard']]});
+  const email=field(copy("Staff email"),{type:'email',required:true,maxLength:254});
+  const role=field(copy("Staff role"),{tag:'select',options:[['secretary',copy("Secretary")],['guard',copy("Security guard")]]});
   const form=E('form',null,'form-grid');form.append(email.wrap,role.wrap);
-  const submit=E('button','Create private invitation');submit.type='submit';form.append(submit);
+  const submit=E('button',copy("Create private invitation"));submit.type='submit';form.append(submit);
   form.addEventListener('submit',async ev=>{ev.preventDefault();submit.disabled=true;
     try{const data=await rpc('hoa_create_staff_invitation',{p_subdivision:id,p_email:email.input.value.trim(),p_role:role.input.value});
       await showCredential('Staff invitation',`For ${data.email} (${data.role}), expires ${fmt(data.expires_at)}.`,data.invitation_code,false);
@@ -587,21 +594,21 @@ async function staff(){
   });card.append(form);root.append(card);
  }
  const members=await query(db.from('hoa_memberships').select('id,user_id,full_name,role,status,created_at').eq('subdivision_id',id).in('role',['admin','secretary','guard']).order('created_at',{ascending:false}));
- root.append(E('h3','Current staff'));
+ root.append(E('h3',copy("Current staff")));
  root.append(table(['Person / Account','Role','Status','Action'],members.data.map(m=>{
-   const a=actions();if(isAdmin()&&['secretary','guard'].includes(m.role)&&m.status==='active')a.append(action('Suspend',async()=>{
+   const a=actions();if(isAdmin()&&['secretary','guard'].includes(m.role)&&m.status==='active')a.append(action(copy("Suspend"),async()=>{
      if(!confirm('Suspend this staff account immediately?'))return;
-     await rpc('hoa_suspend_staff',{p_membership:m.id});await staff();notice('Staff account suspended.');
+     await rpc('hoa_suspend_staff',{p_membership:m.id});await staff();notice(copy("Staff account suspended."));
    },'danger'));
    return [m.full_name||m.user_id.slice(0,8)+'…',m.role,status(m.status),a];
  })));
  if(isAdmin()){
-  const invites=await rpc('hoa_list_staff_invitations',{p_subdivision:id});root.append(E('h3','Staff invitations'));
+  const invites=await rpc('hoa_list_staff_invitations',{p_subdivision:id});root.append(E('h3',copy("Staff invitations")));
   root.append(table(['Email','Role','Created','Status','Action'],invites.map(i=>{
    const state=i.revoked_at?'revoked':i.claimed_at?'claimed':new Date(i.expires_at)<new Date()?'expired':'pending';
-   const a=actions();if(state==='pending')a.append(action('Cancel',async()=>{
+   const a=actions();if(state==='pending')a.append(action(copy("Cancel"),async()=>{
      if(!confirm('Cancel this pending staff invitation?'))return;
-     await rpc('hoa_cancel_staff_invitation',{p_invite:i.id});await staff();notice('Invitation cancelled.');
+     await rpc('hoa_cancel_staff_invitation',{p_invite:i.id});await staff();notice(copy("Invitation cancelled."));
    },'danger'));
    return [i.email,i.role,fmt(i.created_at),status(state),a];
   })));
@@ -646,7 +653,7 @@ async function trucks(){
   const a=actions();if(isAdmin()&&t.active){
     a.append(action('Replace QR',async()=>{if(!confirm(`Replace ${t.plate_number}'s QR? Its previously issued QR will stop working immediately.`))return;
       const result=await rpc('hoa_replace_truck_qr',{p_truck:t.id});await showCredential('Replacement truck QR',`Truck ${result.plate_number} — old QR is now invalid.`,result.qr_token,true);await trucks();}));
-    a.append(action('Revoke',async()=>{if(!confirm(`Permanently revoke ${t.plate_number}'s QR? Existing printouts will stop working.`))return;
+    a.append(action(copy("Revoke"),async()=>{if(!confirm(`Permanently revoke ${t.plate_number}'s QR? Existing printouts will stop working.`))return;
       await rpc('hoa_revoke_truck',{p_truck:t.id});await trucks();notice('Truck QR revoked.');},'danger'));
   }
   return [t.plate_number,t.description||'—',status(t.active?'active':'revoked'),a];
@@ -707,11 +714,11 @@ async function vehicles(){
  for(const v of pendingPayment){
    const card=makeCard(`${v.plate_number} · ${peso(v.fee_amount)}`,`Resident-submitted reference: ${v.payment_reference||'—'}. Verify the money actually arrived through official HOA channels.`);
    const note=field('Verification notes / rejection reason',{tag:'textarea'});
-   const yes=action('Payment received — approve',async()=>{
+   const yes=action(copy("Payment received — approve"),async()=>{
      if(!confirm('Have you independently confirmed this payment was received?'))return;
      await rpc('hoa_review_vehicle_payment',{p_vehicle:v.id,p_approved:true,p_note:note.input.value});await vehicles();notice('Payment verified. Admin may issue sticker.');
    });
-   const no=action('Reject payment claim',async()=>{
+   const no=action(copy("Reject payment claim"),async()=>{
      if(note.input.value.trim().length<10)throw new Error('Explain rejection in at least 10 characters.');
      await rpc('hoa_review_vehicle_payment',{p_vehicle:v.id,p_approved:false,p_note:note.input.value});await vehicles();notice('Payment claim rejected. Resident may resubmit.');
    },'danger');card.append(note.wrap,actions(yes,no));root.append(card);
@@ -777,7 +784,7 @@ async function visitors(){
   const used=entries.data.some(e=>e.pass_id===p.id);
   const state=p.status==='revoked'?'revoked':isInsidePass.has(p.id)?'inside':used?'used':new Date(p.valid_until)<new Date()?'expired':'issued';
   const buttons=actions();
-  if(p.status==='issued')buttons.append(action('Revoke',async()=>{
+  if(p.status==='issued')buttons.append(action(copy("Revoke"),async()=>{
     if(!confirm(`Revoke ${p.visitor_name}'s QR? The guard will no longer be able to accept it for entry.`))return;
     await rpc('hoa_revoke_visitor_pass',{p_pass:p.id});await visitors();notice('Visitor QR revoked.');
   },'danger'));
@@ -798,7 +805,7 @@ async function documents(){
   'Admins configure reusable blank PDF forms here. For each approved resident request, staff must separately upload a completed private PDF, then release it to that resident. An HOA clearance is not a government permit.');
  const receipts=E('details',null,'community-panel');
  const receiptContent=E('div');
- receipts.append(E('summary','Verified payment receipts'),receiptContent);
+ receipts.append(E('summary',copy("Verified payment receipts")),receiptContent);
  let receiptListLoaded=false;
  receipts.addEventListener('toggle',async()=>{
   if(!receipts.open||receiptListLoaded)return;
@@ -813,13 +820,13 @@ async function documents(){
  if(isAdmin()){
   const card=makeCard('Add a new document',
    'Enter the document name and optionally upload its PDF template. New types appear in the resident app automatically.');
-  const name=field('Document name',{required:true,maxLength:120}),
-        requirements=field('Requirements / instructions',{tag:'textarea'}),
-        fee=field('Fee (PHP)',{type:'number',required:true}),
+  const name=field(copy("Document name"),{required:true,maxLength:120}),
+        requirements=field(copy("Requirements / instructions"),{tag:'textarea'}),
+        fee=field(copy("Fee (PHP)"),{type:'number',required:true}),
         pdf=field('PDF form (optional, up to 10 MB)',{type:'file'});
   fee.input.min='0';fee.input.step='0.01';fee.input.value='0';pdf.input.accept='.pdf,application/pdf';
   const form=E('form',null,'form-grid ll-document-create-form'),
-        save=E('button','Add document'),
+        save=E('button',copy("Add document")),
         actionRow=E('div',null,'ll-document-action-row');
   save.type='submit';
   actionRow.append(save);
@@ -833,18 +840,18 @@ async function documents(){
      p_subdivision:id,p_name:name.input.value,p_requirements:requirements.input.value,p_fee:Number(fee.input.value)
     });
     if(file)await uploadDocumentTypePdf(id,typeId,file);
-    await documents();notice(file?'Document and PDF added.':'Document type added. You can attach a PDF later.');
+    await documents();notice(file?copy("Document and PDF added."):'Document type added. You can attach a PDF later.');
    }catch(err){
     await documents();
     notice(typeId?`Document type created, but its PDF could not be attached. Use Upload / Replace PDF to retry. ${err.message}`:err.message,true);
    }finally{save.disabled=false;}
   });card.append(form);root.append(card);
  }
- root.append(E('h3','Document types'));
+ root.append(E('h3',copy("Document types")));
  const archivedCount=types.data.filter(t=>!t.active).length;
  const archived=E('details',null,'community-panel');
  archived.append(E('summary',`Archived document types (${archivedCount})`));
- if(types.data.length===archivedCount)root.append(E('p','No active document types.','muted'));
+ if(types.data.length===archivedCount)root.append(E('p',copy("No active document types."),'muted'));
  for(const t of types.data){
   const card=makeCard(t.name,`Fee: ₱${Number(t.fee).toFixed(2)} · ${t.active?'Available to residents':'Archived'}`);
   card.append(status(t.active?'active':'archived'));
@@ -853,39 +860,39 @@ async function documents(){
   if(t.template_path){
    tools.append(action(`View PDF: ${t.template_filename||'HOA form'}`,()=>openDocumentTypePdf(t.template_path),'outline'));
    if(t.template_updated_at)card.append(E('p',`PDF updated ${fmt(t.template_updated_at)}`,'muted'));
-  }else card.append(E('p','No PDF template uploaded.','muted'));
+  }else card.append(E('p',copy("No PDF template uploaded."),'muted'));
   if(isAdmin()){
-   if(t.template_path)tools.append(action('Remove PDF template',async()=>{
+   if(t.template_path)tools.append(action(copy("Remove PDF template"),async()=>{
     if(!confirm(`Remove the PDF template for ${t.name}?`))return;
     const oldPath=await rpc('hoa_remove_document_template',{p_type:t.id});
     const cleanupFailed=await removeUnlinkedDocumentTemplate(oldPath);
     await openTab('documents');
-    notice(cleanupFailed?'PDF template unlinked. File cleanup failed.':'PDF template removed.',cleanupFailed);
+    notice(cleanupFailed?'PDF template unlinked. File cleanup failed.':copy("PDF template removed."),cleanupFailed);
    },'danger'));
-   tools.append(action(t.active?'Archive type':'Restore type',async()=>{
+   tools.append(action(t.active?copy("Archive type"):copy("Restore type"),async()=>{
     if(t.active&&!confirm(`Archive ${t.name} and close it to new resident requests?`))return;
     await rpc('hoa_set_document_type_active',{p_type:t.id,p_active:!t.active});
     await openTab('documents');
-    notice(t.active?'Document type archived.':'Document type restored.');
+    notice(t.active?copy("Document type archived."):copy("Document type restored."));
    },'outline'));
-   tools.append(action('Delete type',async()=>{
+   tools.append(action(copy("Delete type"),async()=>{
     if(!confirm(`Permanently delete ${t.name}? Only types without resident requests can be deleted.`))return;
     const oldPath=await rpc('hoa_delete_document_type',{p_type:t.id});
     const cleanupFailed=await removeUnlinkedDocumentTemplate(oldPath);
     await openTab('documents');
-    notice(cleanupFailed?'Document type deleted. PDF file cleanup failed.':'Document type deleted.',cleanupFailed);
+    notice(cleanupFailed?'Document type deleted. PDF file cleanup failed.':copy("Document type deleted."),cleanupFailed);
    },'danger'));
   }
   card.append(tools);
   if(isAdmin()){
-   const form=E('form',null,'form-grid ll-document-edit-form'),rename=field('Document name',{required:true,maxLength:120}),
-     instructions=field('Requirements / instructions',{tag:'textarea'}),amount=field('Fee (PHP)',{type:'number',required:true}),
-     active=field('Resident availability',{tag:'select',options:[['true','Active'],['false','Archived']]}),
-     upload=field('Upload / replace PDF template',{type:'file'});
+   const form=E('form',null,'form-grid ll-document-edit-form'),rename=field(copy("Document name"),{required:true,maxLength:120}),
+     instructions=field(copy("Requirements / instructions"),{tag:'textarea'}),amount=field(copy("Fee (PHP)"),{type:'number',required:true}),
+     active=field(copy("Resident availability"),{tag:'select',options:[['true',copy("Active")],['false',copy("Archived")]]}),
+     upload=field(copy("Upload / replace PDF template"),{type:'file'});
    rename.input.value=t.name;instructions.input.value=t.requirements||'';amount.input.value=t.fee;
    amount.input.min='0';amount.input.step='0.01';active.input.value=String(t.active);
    upload.input.accept='.pdf,application/pdf';
-   const save=E('button','Save document changes'),
+   const save=E('button',copy("Save document changes")),
          actionRow=E('div',null,'ll-document-action-row');
    save.type='submit';
    actionRow.append(save);
@@ -898,7 +905,7 @@ async function documents(){
        p_fee:Number(amount.input.value),p_active:active.input.value==='true'
      });
      if(file)await uploadDocumentTypePdf(id,t.id,file,t.template_path);
-     await documents();notice('Document changes saved.');
+     await documents();notice(copy("Document changes saved."));
     }catch(err){await documents();notice(`Could not finish document changes: ${err.message}`,true);}
     finally{save.disabled=false;}
    });
@@ -914,7 +921,7 @@ async function documents(){
    .in('user_id',[...new Set(requests.data.map(r=>r.resident_id))])),
  ]):[{data:[]},{data:[]}];
  const applicantNames=new Map(applicants.data.map(row=>[row.user_id,row.full_name]));
- root.append(E('h3',`Recent resident requests (${requests.data.length})`),action('Refresh Requests',()=>openTab('documents'),'outline'));
+ root.append(E('h3',`Recent resident requests (${requests.data.length})`),action(copy("Refresh Requests"),()=>openTab('documents'),'outline'));
  for(const r of requests.data){const type=types.data.find(t=>t.id===r.type_id);
   const card=makeCard(type?.name||'Document request',`Applicant: ${applicantNames.get(r.resident_id)||'Resident'} · ${fmt(r.created_at)}`);
   card.append(status(r.status),E('p',r.purpose));if(r.staff_note)card.append(E('p',`Staff note: ${r.staff_note}`,'muted'));
@@ -925,13 +932,13 @@ async function documents(){
   const finalPdf=issued.data.find(f=>f.request_id===r.id);
   if(finalPdf){
    card.append(E('p',`Completed PDF: ${finalPdf.filename} · Uploaded ${fmt(finalPdf.uploaded_at)}${finalPdf.released_at?` · Released ${fmt(finalPdf.released_at)}`:''}`,'muted'));
-   const tools=actions();tools.append(action('View completed PDF',()=>openIssuedDocumentPdf(finalPdf.object_path),'outline'));card.append(tools);
+   const tools=actions();tools.append(action(copy("View completed PDF"),()=>openIssuedDocumentPdf(finalPdf.object_path),'outline'));card.append(tools);
   }
   if(['approved','ready'].includes(r.status)){
    const form=E('form',null,'form-grid ll-document-upload-form');
    const pdf=field(finalPdf?'Replace completed PDF (before release)':'Upload completed PDF for this resident',{type:'file'});
    pdf.input.accept='.pdf,application/pdf';pdf.input.required=true;
-   const save=E('button',finalPdf?'Replace issued PDF':'Upload PDF · Mark ready'),
+   const save=E('button',finalPdf?copy("Replace issued PDF"):copy("Upload PDF · Mark ready")),
          actionRow=E('div',null,'ll-document-action-row');
    save.type='submit';
    actionRow.append(save);
@@ -949,13 +956,13 @@ async function documents(){
   const allowed={submitted:['reviewing','needs_info','approved','rejected'],reviewing:['needs_info','approved','rejected'],approved:[],ready:finalPdf?['released']:[]}[r.status]||[];
   if(allowed.length){const a=actions();for(const next of allowed)a.append(action(next==='released'?'Release completed PDF to resident':next.replace('_',' '),async()=>{
    if(next==='released'&&!confirm('Release the completed PDF to this resident? After release, this document cannot be replaced through this workflow.'))return;
-   const note=prompt(next==='needs_info'?'List requirements missing:':next==='rejected'?'Reason for rejection:':`Review note for ${next} (optional):`);
+   const note=prompt(next==='needs_info'?translate("List requirements missing:"):next==='rejected'?translate("Reason for rejection:"):`Review note for ${next} (optional):`);
    if(note===null)return;
    await rpc('hoa_review_document',{p_request:r.id,p_next_status:next,p_note:note});await documents();notice(`Request marked ${next}.`);
   },next==='rejected'?'danger':'secondary'));card.append(a);}
   root.append(card);
  }
- if(!requests.data.length)root.append(E('p','No requests yet.','muted'));
+ if(!requests.data.length)root.append(E('p',copy("No requests yet."),'muted'));
 }
 async function payments(){
  const id=selectedId(),root=section('HOA dues & payment reviews','Issue dues and verify payments made at the HOA office or through official payment channels.');
@@ -964,19 +971,19 @@ async function payments(){
   query(db.from('hoa_phases').select('id,name').eq('subdivision_id',id).order('name')),
   query(db.from('hoa_properties').select('id,phase_id,block,lot').eq('subdivision_id',id).limit(1000))]);
  if(isAdmin()){
-  const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field('Fee type',{required:true,maxLength:120});
-  const form=E('form',null,'form-grid'),save=E('button','Add fee type');save.type='submit';form.append(name.wrap,save);
-  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await openTab('payments');notice('Fee type added.');}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
+  const card=makeCard('Create a fee type','Examples: Maintenance Fee, Garbage Collection Fee.');const name=field(copy("Fee type"),{required:true,maxLength:120});
+  const form=E('form',null,'form-grid'),save=E('button',copy("Add fee type"));save.type='submit';form.append(name.wrap,save);
+  form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await rpc('hoa_add_fee_type',{p_subdivision:id,p_name:name.input.value});await openTab('payments');notice(copy("Fee type added."));}catch(err){notice(err.message,true);}finally{save.disabled=false;}});card.append(form);root.append(card);
  }
  const card=makeCard('Issue dues','Bills active, registered properties marked Occupied. A property receives one charge per fee type and due date.');
  const phasesWithAll=phases.data.map(({id,name})=>[id,name]);
  if(phasesWithAll.length)phasesWithAll.push(['all','All phases with eligible properties']);
  const phase=field('Phase',{tag:'select',required:true,options:phasesWithAll});
  const feeOptions=types.data.filter(x=>x.active).map(({id,name})=>[id,name]);
- const fee=field('Fee type',{tag:'select',required:true,options:feeOptions});
- const amount=field('Amount per property (PHP)',{type:'number',required:true}),due=field('Due date',{type:'date',required:true});
+ const fee=field(copy("Fee type"),{tag:'select',required:true,options:feeOptions});
+ const amount=field(copy("Amount per property (PHP)"),{type:'number',required:true}),due=field(copy("Due date"),{type:'date',required:true});
  amount.input.min='0';amount.input.max='1000000';amount.input.step='0.01';
- const form=E('form',null,'form-grid'),save=E('button','Issue charges');save.type='submit';save.disabled=!phases.data.length||!feeOptions.length;
+ const form=E('form',null,'form-grid'),save=E('button',copy("Issue charges"));save.type='submit';save.disabled=!phases.data.length||!feeOptions.length;
  form.append(phase.wrap,fee.wrap,amount.wrap,due.wrap,save);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(save.disabled)return;
@@ -999,11 +1006,11 @@ async function payments(){
  root.append(E('h3','Payment claims requiring verification'));
  for(const claim of claims.data){const c=makeCard(`Reference: ${claim.reference}`,`Submitted ${fmt(claim.created_at)} · Charge: ${claim.charge_id.slice(0,8)}…`);
   c.append(status(claim.status));if(claim.review_note)c.append(E('p',claim.review_note,'muted'));
-  if(claim.status==='pending')c.append(actions(action('Approve payment',async()=>{
+  if(claim.status==='pending')c.append(actions(action(copy("Approve payment"),async()=>{
     if(!confirm('Have you verified that the HOA received this payment against the office receipt or bank ledger?'))return;
     const note=prompt('Record the office receipt or bank ledger verification details. Leave out sensitive account numbers.');if(note===null)return;
     await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:true,p_note:note});await openTab('payments');notice('Payment verified and charge marked paid.');
-  }),action('Reject claim',async()=>{
+  }),action(copy("Reject claim"),async()=>{
     const note=prompt('Why was this payment not verified?');if(note===null)return;
     await rpc('hoa_review_payment_claim',{p_claim:claim.id,p_approved:false,p_note:note});await openTab('payments');notice('Claim rejected and charge marked unpaid.');
   },'danger')));
@@ -1031,7 +1038,7 @@ async function collections(){
  root.append(E('h3','Collection schedule'));
  root.append(table(['Phase','Day','Local time','Status','Actions'],schedules.data.map(s=>{
   const buttons=actions();
-  if(isAdmin())buttons.append(action(s.active?'Disable':'Enable',async()=>{
+  if(isAdmin())buttons.append(action(s.active?copy("Disable"):copy("Enable"),async()=>{
     if(!confirm(`${s.active?'Disable':'Enable'} this phase schedule?`))return;
     await rpc('hoa_set_collection_schedule_active',{p_schedule:s.id,p_active:!s.active});await collections();notice('Schedule updated.');
   }));
@@ -1057,7 +1064,7 @@ async function elections(){
   const card=makeCard('Create or edit an election notice','Drafts are not visible to residents. Announced notices are informational only. Enter the official notice text and date approved by the HOA.');
   const f=E('form',null,'form-grid ll-election-editor');const title=field('Election title',{required:true,maxLength:160});const date=field('Election date',{type:'date',required:true});
   const description=field('Election instructions / notice',{tag:'textarea',maxLength:2000});
-  const state=field('Notice status',{tag:'select',options:[['draft','Draft — staff only'],['announced','Announced — residents can view'],['cancelled','Cancelled']]});
+  const state=field('Notice status',{tag:'select',options:[['draft','Draft — staff only'],['announced','Announced — residents can view'],['cancelled',copy("Cancelled")]]});
   let editing=null;
   const save=E('button','Save election notice');save.type='submit';
   const reset=action('Clear editor',()=>{
@@ -1075,15 +1082,15 @@ async function elections(){
     await elections();notice(editing?'Election notice updated.':'Election notice created.');
    }catch(err){notice(err.message,true);}finally{save.disabled=false;}});
   card.append(f);root.append(card);
-  root.append(E('h3','Election notices'));
+  root.append(E('h3',copy("Election notices")));
   for(const e of electionList){
    const ecard=makeCard(`${e.title} · ${e.scheduled_on}`,`Status: ${e.status}. ${e.description||'No instructions recorded.'}`);
    const editor=action('Edit notice',()=>{editing=e.id;title.input.value=e.title;date.input.value=e.scheduled_on;
-      description.input.value=e.description;state.input.value=e.status;save.textContent='Save changes';card.scrollIntoView({block:'start'});});
+      description.input.value=e.description;state.input.value=e.status;writeCopy(save,copy("Save changes"));card.scrollIntoView({block:'start'});});
    ecard.append(editor);
    ecard.append(E('h3','Candidate records'));
    ecard.append(table(['Candidate','Position','Status','Profile','Edit'],candidates.filter(c=>c.election_id===e.id).map(c=>[
-    c.full_name,c.position,status(c.status),c.profile||'—',action('Edit',()=>populate(c))
+    c.full_name,c.position,status(c.status),c.profile||'—',action(copy("Edit"),()=>populate(c))
    ])));
    const candidateForm=E('form',null,'form-grid ll-election-editor ll-election-candidates');const full=field('Candidate name',{required:true,maxLength:150});
    const position=field('Position',{required:true,maxLength:100});const bio=field('Candidate profile',{tag:'textarea',maxLength:1500});
@@ -1317,14 +1324,14 @@ async function officers(){
   const start=field('Term began',{type:'date',required:true});const end=field('Term ended (blank for continuing term)',{type:'date'});
   const method=field('How position was filled',{tag:'select',options:[['elected','Elected'],['appointed','Appointed'],['interim','Interim']]});
   const source=field('Documentary source / reference',{placeholder:'HOA minutes, GIS, election report reference',maxLength:1000});
-  const notes=field('Notes',{tag:'textarea',maxLength:2000});
+  const notes=field(copy("Notes"),{tag:'textarea',maxLength:2000});
   const election=field('Related digital election notice (optional)',{tag:'select',options:[['','None / older election'],...events.map(x=>[x.id,`${x.title} (${x.scheduled_on})`])]});
   const publish=E('label',null,'check-row'),published=E('input');published.type='checkbox';
   publish.append(published,E('span','Publish to resident directory'));
   const reason=field('Correction reason (required when editing)',{placeholder:'Why was the existing history corrected?'});
   let editing=null;const save=E('button','Add historical officer');save.type='submit';
   form.append(name.wrap,position.wrap,start.wrap,end.wrap,method.wrap,source.wrap,notes.wrap,election.wrap,publish,reason.wrap,save,
-   action('Clear form',()=>{editing=null;form.reset();save.textContent='Add historical officer';}));
+   action(copy("Clear form"),()=>{editing=null;form.reset();save.textContent='Add historical officer';}));
   form.addEventListener('submit',async event=>{event.preventDefault();save.disabled=true;try{
      await rpc('hoa_upsert_officer_history',{p_subdivision:id,p_name:name.input.value.trim(),p_position:position.input.value.trim(),
       p_start:start.input.value,p_end:end.input.value||null,p_method:method.input.value,p_source:source.input.value.trim(),
@@ -1341,8 +1348,8 @@ async function officers(){
   root.append(table(['Name / role','Term','Method','Public status','Source','Version','Controls'],records.map(r=>{
     const options=actions();
     if(!r.archived_at){
-     options.append(action('Edit',()=>editRecord(r)));
-     options.append(action('Archive',async()=>{
+     options.append(action(copy("Edit"),()=>editRecord(r)));
+     options.append(action(copy("Archive"),async()=>{
        const why=prompt(`Archive ${r.full_name}? Enter a factual reason (at least 10 characters).`);
        if(why===null)return;
        if(why.trim().length<10)throw new Error('Archive reason must be at least 10 characters.');
@@ -1399,7 +1406,7 @@ async function billingExtension(){
     'Check the payment in the PayMongo Test Mode dashboard before marking it reconciled.');
    review.append(table(['Service','Reference','Quoted fee','PayMongo payment ID','Action'],reviews.map(row=>[
     names[row.service_kind],row.service_reference,money(row.quoted_fee),row.payment_id,
-    action('Mark reconciled',async()=>{
+    action(copy("Mark reconciled"),async()=>{
      const note=prompt('Describe how the test payment was reconciled in PayMongo.');
      if(note===null)return;
      await rpc('hoa_resolve_paymongo_service_review',{p_attempt:row.attempt_id,p_note:note});
@@ -1425,13 +1432,13 @@ async function billingExtension(){
  if(isAdmin()){
   const card=makeCard('Correct an unpaid charge','Only unpaid charges can be adjusted. Payment verifications and prior amounts are preserved.');
   const available=charges.data.filter(c=>c.status==='unpaid');
-  const charge=field('Unpaid charge',{tag:'select',options:available.map(c=>[c.id,`${propName(c.property_id)} · ${fees.data.find(t=>t.id===c.fee_type_id)?.name||'Fee'} · ${money(c.amount)} · ${c.due_date}`])});
-  const amount=field('Correct amount (PHP)',{type:'number',required:true});amount.input.min='0';amount.input.step='0.01';
-  const why=field('Reason (10+ characters)',{tag:'textarea',required:true});
-  const form=E('form',null,'form-grid'),submit=E('button','Record adjustment');submit.type='submit';submit.disabled=!available.length;
+  const charge=field(copy("Unpaid charge"),{tag:'select',options:available.map(c=>[c.id,`${propName(c.property_id)} · ${fees.data.find(t=>t.id===c.fee_type_id)?.name||'Fee'} · ${money(c.amount)} · ${c.due_date}`])});
+  const amount=field(copy("Correct amount (PHP)"),{type:'number',required:true});amount.input.min='0';amount.input.step='0.01';
+  const why=field(copy("Reason (10+ characters)"),{tag:'textarea',required:true});
+  const form=E('form',null,'form-grid'),submit=E('button',copy("Record adjustment"));submit.type='submit';submit.disabled=!available.length;
   form.append(charge.wrap,amount.wrap,why.wrap,submit);card.append(form);
   form.addEventListener('submit',async ev=>{ev.preventDefault();submit.disabled=true;try{
-   await rpc('hoa_adjust_unpaid_charge',{p_charge:charge.input.value,p_amount:Number(amount.input.value),p_reason:why.input.value});await openTab('payments');notice('Billing adjustment recorded.');
+   await rpc('hoa_adjust_unpaid_charge',{p_charge:charge.input.value,p_amount:Number(amount.input.value),p_reason:why.input.value});await openTab('payments');notice(copy("Billing adjustment recorded."));
   }catch(e){notice(e.message,true);}finally{submit.disabled=false;}});root.append(card);
  }
 }
@@ -1447,9 +1454,9 @@ const FACILITY_VERIFICATION_LABELS={
 };
 function facilityReservationLookup(subdivision){
  const card=makeCard('Verify a facility reservation','Enter the resident’s reservation reference to check approval and the scheduled times in Philippine time.');
- const reference=field('Reservation reference',{required:true,maxLength:24});
+ const reference=field(copy("Reservation reference"),{required:true,maxLength:24});
  reference.input.placeholder='FAC-123';
- const form=E('form',null,'form-grid'),submit=E('button','Verify reference');submit.type='submit';
+ const form=E('form',null,'form-grid'),submit=E('button',copy("Verify reference"));submit.type='submit';
  const result=E('div');result.setAttribute('aria-live','polite');
  form.append(reference.wrap,submit);
  card.append(form,result);
@@ -1496,7 +1503,7 @@ async function hoaServiceAndFacilities(){
   .eq('subdivision_id',id).eq('role','resident').in('user_id',residentIds)):{data:[]};
  const memberNames=new Map(members.data.map(member=>[member.user_id+'/'+member.property_id,member.full_name]));
  const ticketSection=E('section',null,'card service-ticket-section');
- const ticketHeading=E('h3','Maintenance & complaint tickets');
+ const ticketHeading=E('h3',copy("Maintenance & complaint tickets"));
  ticketHeading.id='serviceTicketsHeading';
  ticketSection.setAttribute('aria-labelledby',ticketHeading.id);
  const ticketHeader=E('div',null,'actions service-ticket-heading');
@@ -1504,7 +1511,7 @@ async function hoaServiceAndFacilities(){
   await openTab('services');
   el('serviceTicketsHeading')?.scrollIntoView({block:'start'});
  };
- ticketHeader.append(ticketHeading,action('Refresh tickets',refreshTickets,'outline'));
+ ticketHeader.append(ticketHeading,action(copy("Refresh tickets"),refreshTickets,'outline'));
  const ticketList=E('div');
  ticketSection.append(ticketHeader,ticketList);
  for(const t of tickets.data){const c=makeCard(`${t.category.toUpperCase()} · ${t.title}`,`${t.details} · ${fmt(t.created_at)}${t.location_details?' · '+t.location_details:''}`);
@@ -1515,23 +1522,23 @@ async function hoaServiceAndFacilities(){
    const uploader=E('input');uploader.type='file';uploader.accept='image/jpeg,image/png,application/pdf';
    uploader.setAttribute('aria-label',`Attach staff completion evidence to ${t.title}`);
    c.append(E('p','Staff may attach a completion photo/PDF as supporting evidence.','muted'),uploader);
-   c.append(action('Upload staff evidence',async()=>{
+   c.append(action(copy("Upload staff evidence"),async()=>{
     const file=uploader.files?.[0];if(!file)throw new Error('Choose a JPG, PNG or PDF first.');
     if(!['image/jpeg','image/png','application/pdf'].includes(file.type)||file.size>10*1024*1024||file.size===0)throw new Error('Supported files: JPG, PNG or PDF up to 10 MB.');
     const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
     const random=crypto.randomUUID();const path=`service/${id}/${user.id}/${t.id}/${random}.${ext}`;
     const {error:uploadError}=await db.storage.from('hoa-private').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
     const {error:metaError}=await db.from('hoa_private_attachments').insert({subdivision_id:id,uploader_id:user.id,kind:'service',reference_id:t.id,object_path:path,display_name:file.name.slice(0,200)});
-    if(metaError)throw metaError;await refreshTickets();notice('Private staff evidence added.');
+    if(metaError)throw metaError;await refreshTickets();notice(copy("Private staff evidence added."));
    }));
   }
   const workOrder=ordersByTicket.get(t.id);
   c.append(renderWorkOrder(communityUI(),t,workOrder,staffAccounts.data,user.id,refreshTickets));
-  if(t.status!=='closed'&&!workOrder)c.append(action('Update ticket',async()=>{
+  if(t.status!=='closed'&&!workOrder)c.append(action(copy("Update ticket"),async()=>{
    const state=prompt('Status: submitted, in_progress, resolved or closed',t.status);if(state===null)return;
    const priority=prompt('Priority: low, normal, high or urgent',t.priority);if(priority===null)return;
-   const note=prompt('Review note (5+ characters)');if(note===null)return;
-   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await refreshTickets();notice('Ticket updated.');
+   const note=prompt(translate("Review note (5+ characters)"));if(note===null)return;
+   await rpc('hoa_review_service_ticket',{p_ticket:t.id,p_status:state,p_priority:priority,p_staff_note:note});await refreshTickets();notice(copy("Ticket updated."));
   }));ticketList.append(c);
  }
  if(!tickets.data.length)ticketList.append(E('p','No maintenance or complaint tickets.','muted'));
@@ -1539,13 +1546,13 @@ async function hoaServiceAndFacilities(){
   subdivisionId:id, facilities:facilities.data, isAdmin:isAdmin(),
   saved:async message=>{await openTab('services');notice(message);},
  }));
- root.append(E('h3','Facility reservation approvals'));
+ root.append(E('h3',copy("Facility reservation approvals")));
  if(!bookings.length)root.append(E('p','No facility reservations are ready for review.','muted'));
  root.append(table(['Facility and resident','Reservation','Fee and payment','Status','Actions'],bookings.map(b=>{
   const facility=facilities.data.find(f=>f.id===b.facility_id);
   const applicant=E('div');
-  applicant.append(E('strong',facility?.name||'Facility'),
-   E('p',memberNames.get(b.resident_id+'/'+b.property_id)||'Verified resident','muted'));
+  applicant.append(E('strong',facility?.name||copy("Facility")),
+   E('p',memberNames.get(b.resident_id+'/'+b.property_id)||copy("Verified resident"),'muted'));
   if(b.hoa_properties)applicant.append(E('p','Block '+b.hoa_properties.block+', Lot '+b.hoa_properties.lot,'muted'));
   const reservation=E('div');reservation.append(E('strong',b.reservation_reference),
    E('p',facilityWindow(b)),E('p',b.rental_days+' '+(b.rental_days===1?'day':'days'),'muted'),E('p',b.purpose,'muted'));
@@ -1556,28 +1563,28 @@ async function hoaServiceAndFacilities(){
     ? Number(b.daily_rental_rate)*b.rental_days : null);
    if(total!=null)payment.append(E('p','Rental total '+money(total),'muted'));
   }
-  if(b.reservation_fee==null)payment.append(E('p','Legacy reservation','muted'));
-  else if(Number(b.reservation_fee)===0)payment.append(E('p','No reservation fee'));
+  if(b.reservation_fee==null)payment.append(E('p',copy("Legacy reservation"),'muted'));
+  else if(Number(b.reservation_fee)===0)payment.append(E('p',copy("No reservation fee")));
   else {
    payment.append(E('strong',money(b.reservation_fee)+' ('+b.reservation_fee_percent+'%)'),
-    E('p',b.payment_method_name||'Payment method not recorded'),E('p','Payment reference '+(b.payment_reference||'—')),
-    E('p',b.payment_date?'Paid '+b.payment_date:'Payment date not recorded','muted'));
+    E('p',b.payment_method_name||copy("Payment method not recorded")),E('p','Payment reference '+(b.payment_reference||'—')),
+    E('p',b.payment_date?'Paid '+b.payment_date:copy("Payment date not recorded"),'muted'));
    if(b.payment_verified_at)payment.append(E('p','Verified '+fmt(b.payment_verified_at),'muted'));
   }
   const result=E('div');result.append(status(b.status));if(b.review_note)result.append(E('p',b.review_note,'muted'));
   const acts=actions(),feeRequired=Number(b.reservation_fee)>0;
   const verifyPayment=feeRequired&&!b.payment_verified_at;
   if(b.status==='pending'&&(!feeRequired||isAdmin())){
-   acts.append(action(verifyPayment?'Verify payment and approve':'Approve',async()=>{
+   acts.append(action(verifyPayment?copy("Verify payment and approve"):copy("Approve"),async()=>{
     if(verifyPayment&&!confirm('Have you independently confirmed receipt of '+money(b.reservation_fee)+' for this booking?'))return;
-    const note=prompt('Approval note');if(note===null)return;
+    const note=prompt(translate("Approval note"));if(note===null)return;
     await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'approved',p_note:note,p_payment_verified:feeRequired});
-    await openTab('services');notice('Reservation approved.');
+    await openTab('services');notice(copy("Reservation approved."));
    }));
-   acts.append(action('Reject',async()=>{
-    const note=prompt('Rejection reason');if(note===null)return;
+   acts.append(action(copy("Reject"),async()=>{
+    const note=prompt(translate("Rejection reason"));if(note===null)return;
     await rpc('hoa_review_facility_request',{p_booking:b.id,p_status:'rejected',p_note:note,p_payment_verified:false});
-    await openTab('services');notice('Reservation rejected.');
+    await openTab('services');notice(copy("Reservation rejected."));
    },'danger'));
   }else if(b.status==='pending')acts.append(E('p','An administrator verifies paid reservations.','muted'));
   return [applicant,reservation,payment,result,acts];
@@ -1604,9 +1611,9 @@ async function guardAdminExtension(){
   query(db.from('hoa_guard_shifts').select('id,guard_id,started_at,ended_at,handover_notes').eq('subdivision_id',id).order('started_at',{ascending:false}).limit(100)),
   query(db.from('hoa_guard_incidents').select('id,kind,details,occurred_at,reported_by').eq('subdivision_id',id).order('occurred_at',{ascending:false}).limit(100))
  ]);
- root.append(E('h3','Guard shift and handover log'));
+ root.append(E('h3',copy("Guard shift and handover log")));
  root.append(table(['Guard account','Started','Ended','Handover'],shifts.data.map(s=>[s.guard_id.slice(0,8),fmt(s.started_at),fmt(s.ended_at),s.handover_notes||'On duty'])));
- root.append(E('h3','Guard incident reports'));
+ root.append(E('h3',copy("Guard incident reports")));
  root.append(table(['Category','Details','Reported','Guard account','Evidence'],incidents.data.map(i=>[
   i.kind,i.details,fmt(i.occurred_at),i.reported_by.slice(0,8),
   operationPhotoPanel(communityUI(),id,'incident_evidence',i.id,'Incident photos')
@@ -1759,7 +1766,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeUserMen
 el('adminProfile').addEventListener('click',()=>{
  closeUserMenu();
  el('profileEmail').textContent=user?.email||'—';
- el('profileRole').textContent=current?.role||'Authentication pending';
+ writeCopy(el('profileRole'),current?.role||copy("Authentication pending"));
  el('profileSubdivision').textContent=COMMUNITY_NAME;
  el('profileModal').hidden=false;el('profileClose').focus();
 });
@@ -1778,9 +1785,9 @@ function renderSecurityPhoneStatus(){
  el('securityPhoneCode').value='';
  el('securityPhoneCodeWrap').hidden=true;
  el('securityPhoneVerify').hidden=true;
- el('securityPhoneStatus').textContent=user?.phone_confirmed_at
+ writeCopy(el('securityPhoneStatus'),user?.phone_confirmed_at
    ? `Verified phone: ${phone}`
-   : phone ? `Phone added but verification is incomplete: ${phone}` : 'No verified phone number';
+   : phone ? `Phone added but verification is incomplete: ${phone}` : copy("No verified phone number"));
  securityPhoneFeedback('');
 }
 el('adminSecurity').addEventListener('click',()=>{closeUserMenu();el('securityFeedback').hidden=true;el('securityModal').hidden=false;renderSecurityPhoneStatus();el('securityCurrent').focus();});
@@ -1795,7 +1802,7 @@ el('securityForm').addEventListener('submit',async e=>{
   // Enforce "Require current password" in Supabase Auth server settings.
   const {error}=await db.auth.updateUser({current_password:current,password:newPassword});
   if(error)throw error;
-  el('securityForm').reset();el('securityFeedback').hidden=true;el('securityModal').hidden=true;notice('Password changed successfully.');
+  el('securityForm').reset();el('securityFeedback').hidden=true;el('securityModal').hidden=true;notice(copy("Password changed successfully."));
  }catch(err){el('securityFeedback').hidden=false;el('securityFeedback').textContent=err.message;}finally{save.disabled=false;}
 });
 el('securityPhoneSend').addEventListener('click',async()=>{
@@ -1856,7 +1863,7 @@ if(oauthError){
 el('googleSignIn').addEventListener('click',async()=>{
  clearNotice();el('authProviderFeedback').hidden=true;
  const button=el('googleSignIn'),label=el('googleSignInLabel');
- button.disabled=true;el('emailSignIn').disabled=true;label.textContent='Connecting to Google…';
+ button.disabled=true;el('emailSignIn').disabled=true;writeCopy(label,copy("Connecting to Google…"));
  try{
   markGooglePending();
   const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href}});
@@ -1866,13 +1873,13 @@ el('googleSignIn').addEventListener('click',async()=>{
   clearGooglePending();
   el('authProviderFeedback').textContent=err.message||'Google sign-in failed. Check your connection and retry.';
   el('authProviderFeedback').hidden=false;
-  button.disabled=false;el('emailSignIn').disabled=false;label.textContent='Continue with Google';
+  button.disabled=false;el('emailSignIn').disabled=false;writeCopy(label,copy("Continue with Google"));
  }
 });
 el('recoveryCancel').addEventListener('click',async()=>{
  const button=el('recoveryCancel');button.disabled=true;
  try{const {error}=await db.auth.signOut({scope:'global'});if(error)throw error;
-  el('recoveryForm').reset();el('recoveryModal').hidden=true;await init();notice('Password recovery canceled.');
+  el('recoveryForm').reset();el('recoveryModal').hidden=true;await init();notice(copy("Password recovery canceled."));
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
 });
 
@@ -1907,7 +1914,7 @@ el('adminSmsVerify').addEventListener('click',async()=>{
 el('loginForm').addEventListener('submit',async ev=>{
  ev.preventDefault();clearNotice();el('authProviderFeedback').hidden=true;
  const button=el('emailSignIn');button.disabled=true;el('googleSignIn').disabled=true;
- const original=button.textContent;button.textContent='Signing in…';
+ const original=button.textContent;writeCopy(button,copy("Signing in…"));
  try{
   const {error}=await db.auth.signInWithPassword({email:el('email').value,password:el('password').value});
   if(error)throw error;
@@ -1921,7 +1928,7 @@ el('signOut').addEventListener('click',async()=>{
   const {error}=await db.auth.signOut({scope:'global'});
   if(error)throw error;
   clearGooglePending();
-  await init();notice('Signed out successfully.');
+  await init();notice(copy("Signed out successfully."));
  }catch(err){notice(err.message,true);}finally{button.disabled=false;}
 });
 el('claimForm').addEventListener('submit',async ev=>{

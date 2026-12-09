@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 const VEHICLE_GROUPS = [
   { title: 'Vehicle Documents', types: [
     ['vehicle_photo', 'Vehicle and Plate Photo'],
@@ -24,7 +25,7 @@ const uploadedAt = new Intl.DateTimeFormat('en-PH', {
 });
 const E = (tag, text, className) => {
   const element = document.createElement(tag);
-  if (text) element.textContent = text;
+  if (text) writeCopy(element, text);
   if (className) element.className = className;
   return element;
 };
@@ -99,7 +100,7 @@ export function renderUploadPanel({ title, loadGroups, openFile, signPhoto }) {
     const item = E('div', null, 'll-upload-record');
     item.append(E('strong', file.label));
     if (!file.path) {
-      item.append(E('p', 'No file attached.', 'muted'));
+      item.append(E('p', copy("No file attached."), 'muted'));
       return item;
     }
     if (file.name && file.name !== file.label) item.append(E('p', file.name, 'muted'));
@@ -107,20 +108,20 @@ export function renderUploadPanel({ title, loadGroups, openFile, signPhoto }) {
     const preview = E('div');
     const error = E('p', null, 'muted');
     error.setAttribute('role', 'alert');
-    const report = problem => { error.textContent = problem?.message || 'The file could not be opened.'; };
+    const report = problem => { writeCopy(error,problem?.message || copy("The file could not be opened.")); };
     const controls = E('div', null, 'actions');
-    const open = button('Open File', async () => {
+    const open = button(copy("Open File"), async () => {
       error.textContent = '';
       await openFile(file.path);
     }, report);
     open.setAttribute('aria-label', 'Open ' + file.label);
     controls.append(open);
     if (/\.(jpe?g|png)$/i.test(file.path)) {
-      const show = button('Preview Photo', async () => {
+      const show = button(copy("Preview Photo"), async () => {
         error.textContent = '';
         if (preview.hasChildNodes()) {
           preview.replaceChildren();
-          show.textContent = 'Preview Photo';
+          writeCopy(show,copy("Preview Photo"));
           return;
         }
         const url = await signPhoto(file.path);
@@ -131,12 +132,12 @@ export function renderUploadPanel({ title, loadGroups, openFile, signPhoto }) {
         image.decoding = 'async';
         image.addEventListener('error', () => {
           preview.replaceChildren();
-          show.textContent = 'Preview Photo';
+          writeCopy(show,copy("Preview Photo"));
           report(new Error('Photo preview unavailable. Use Open File to try again.'));
         }, { once: true });
         image.src = url;
         preview.append(image);
-        show.textContent = 'Hide Preview';
+        writeCopy(show,copy("Hide Preview"));
       }, report);
       controls.append(show);
     }
@@ -148,7 +149,7 @@ export function renderUploadPanel({ title, loadGroups, openFile, signPhoto }) {
     const request = ++revision;
     refresh.disabled = true;
     list.replaceChildren();
-    status.textContent = 'Loading uploads…';
+    writeCopy(status,copy("Loading uploads…"));
     try {
       const groups = await loadGroups();
       if (!panel.open || request !== revision) return;
@@ -166,7 +167,7 @@ export function renderUploadPanel({ title, loadGroups, openFile, signPhoto }) {
     }
   }
 
-  const refresh = E('button', 'Refresh Uploads', 'outline');
+  const refresh = E('button', copy("Refresh Uploads"), 'outline');
   refresh.type = 'button';
   refresh.addEventListener('click', refreshUploads);
   panel.append(summary, refresh, status, list);

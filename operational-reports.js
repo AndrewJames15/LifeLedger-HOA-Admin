@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 import { communityPage, csvText, downloadFile, words } from './community-list.js';
 
 const config = {
@@ -151,12 +152,12 @@ export async function collectOperationalReport(ui,subdivision,{from,through}) {
 
 export function renderOperationalReports(ui, root, subdivision) {
   const { E, field, table, action } = ui;
-  const report = field('Report', { tag: 'select', options: Object.entries(config)
+  const report = field(copy("Report"), { tag: 'select', options: Object.entries(config)
     .filter(([key])=>key!=='activity'||ui.isAdmin()).map(([key, [label]]) => [key, label]) });
-  const from = field('From date', { type: 'date' });
-  const through = field('Through date', { type: 'date' });
-  const search = field('Search records', { type: 'search' });
-  const sort = field('Sort by date', { tag: 'select', options: [['desc','Newest first'],['asc','Oldest first']] });
+  const from = field(copy("From date"), { type: 'date' });
+  const through = field(copy("Through date"), { type: 'date' });
+  const search = field(copy("Search records"), { type: 'search' });
+  const sort = field(copy("Sort by date"), { tag: 'select', options: [['desc',copy("Newest first")],['asc',copy("Oldest first")]] });
   function request() {
     const options=reportOptions(report.input.value);
     const chosen = {...options,start:options.date?from.input.value:'',end:options.date?through.input.value:'',
@@ -174,8 +175,8 @@ export function renderOperationalReports(ui, root, subdivision) {
   }
   report.input.addEventListener('change',updateSearch);
   updateSearch();
-  root.append(E('h3','Detailed HOA reports'), E('p','Date filters use Philippine time. CSV includes all rows matching the current filters.','muted'));
-  root.append(action('Export filtered CSV',async () => {
+  root.append(E('h3',copy("Detailed HOA reports")), E('p','Date filters use Philippine time. CSV includes all rows matching the current filters.','muted'));
+  root.append(action(copy("Export filtered CSV"),async () => {
     const options=request(), keys=keysFor(options);
     const rows=[keys.map(heading)];
     for(let offset=0;;offset+=250) {

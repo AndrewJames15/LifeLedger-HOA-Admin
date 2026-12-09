@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 import { communityPage, words } from './community-list.js';
 import { privateEvidence } from './community-residents.js';
 import { renderCommunityReceipts } from './community-billing.js';
@@ -20,7 +21,7 @@ function propertyPanel(ui,label,read) {
   panel.addEventListener('toggle',async()=>{
     if(!panel.open||initialized)return;
     initialized=true;
-    view.replaceChildren(ui.E('p','Loading…','muted'));
+    view.replaceChildren(ui.E('p',copy("Loading…"),'muted'));
     try{await read(view);}
     catch(error){initialized=false;view.replaceChildren(ui.E('p',error.message,'error'));}
   });
@@ -63,8 +64,8 @@ async function householdPanel(ui,root,id,p) {
   const canEdit=isAdmin()&&!p.archived_at, current=household.data.filter(x=>x.status==='current');
   const editor=E('div'), refresh=()=>householdPanel(ui,root,id,p);
   const tag=E('p',current.length+' current household member(s)'+(settings?.occupancy_limit?' · Limit '+settings.occupancy_limit:''),'muted');
-  root.replaceChildren(editor,E('h3','Verified property owners'));
-  if(canEdit)root.append(action('Verify an owner',()=>editOwner(null,'create'),'outline'));
+  root.replaceChildren(editor,E('h3',copy("Verified property owners")));
+  if(canEdit)root.append(action(copy("Verify an owner"),()=>editOwner(null,'create'),'outline'));
   if(!owners.data.length)root.append(E('p','No verified owners are recorded.','muted'));
   for(const owner of owners.data){
     const card=makeCard(owner.owner_name,words(owner.status)+' · Verified '+fmt(owner.verified_at));
@@ -74,9 +75,9 @@ async function householdPanel(ui,root,id,p) {
     if(!proof&&owner.evidence_reference)card.append(E('p','Recorded evidence: '+owner.evidence_reference,'muted'));
     if(canEdit&&owner.status==='verified'){
       const buttons=E('div',null,'actions');
-      buttons.append(action('Edit owner',()=>editOwner(owner,'edit'),'outline'),
-        action('Transfer ownership',()=>editOwner(owner,'transfer'),'outline'),
-        action('Archive owner',async()=>{
+      buttons.append(action(copy("Edit owner"),()=>editOwner(owner,'edit'),'outline'),
+        action(copy("Transfer ownership"),()=>editOwner(owner,'transfer'),'outline'),
+        action(copy("Archive owner"),async()=>{
           const reason=window.prompt('Enter an ownership archive reason of at least 10 characters.');
           if(!reason?.trim()||!window.confirm('Archive this owner record?'))return;
           await rpc('hoa_save_community_owner',{p_action:'archive',p_property:p.id,p_owner:owner.id,p_revision:owner.revision,
@@ -84,22 +85,22 @@ async function householdPanel(ui,root,id,p) {
           await refresh();notice('Owner archived.');
         },'outline'));
       card.append(buttons);
-    }else if(canEdit)card.append(action('Restore owner',()=>editOwner(owner,'restore'),'outline'));
+    }else if(canEdit)card.append(action(copy("Restore owner"),()=>editOwner(owner,'restore'),'outline'));
     root.append(card);
   }
 
   function editOwner(owner,mode) {
     const card=makeCard(mode==='transfer'?'Transfer verified ownership':owner?'Update owner evidence':'Verify a property owner');
-    const name=field('Owner name',{required:true,maxLength:160}), phone=field('Contact number',{type:'tel',maxLength:30});
-    const evidence=field('Existing ownership proof',{tag:'select',options:[['','Upload evidence'],...proofs.data.map(f=>[f.id,f.display_name])]});
-    const file=field('Upload proof of ownership',{type:'file'}), reason=field('Review reason',{tag:'textarea',required:true,maxLength:1000});
+    const name=field(copy("Owner name"),{required:true,maxLength:160}), phone=field(copy("Contact number"),{type:'tel',maxLength:30});
+    const evidence=field(copy("Existing ownership proof"),{tag:'select',options:[['',copy("Upload evidence")],...proofs.data.map(f=>[f.id,f.display_name])]});
+    const file=field(copy("Upload proof of ownership"),{type:'file'}), reason=field(copy("Review reason"),{tag:'textarea',required:true,maxLength:1000});
     reason.input.minLength=10;file.input.accept='.pdf,.jpg,.jpeg,.png';
     if(owner&&mode!=='transfer'){
       name.input.value=owner.owner_name;phone.input.value=owner.contact_phone||'';
       evidence.input.value=proofs.data.find(f=>f.object_path===owner.evidence_reference)?.id||'';
     }
-    const form=E('form',null,'form-grid'), submit=E('button',mode==='transfer'?'Confirm transfer':'Save verified owner');
-    submit.type='submit';form.append(name.wrap,phone.wrap,evidence.wrap,file.wrap,reason.wrap,submit,action('Cancel',()=>editor.replaceChildren(),'secondary'));
+    const form=E('form',null,'form-grid'), submit=E('button',mode==='transfer'?copy("Confirm transfer"):copy("Save verified owner"));
+    submit.type='submit';form.append(name.wrap,phone.wrap,evidence.wrap,file.wrap,reason.wrap,submit,action(copy("Cancel"),()=>editor.replaceChildren(),'secondary'));
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(submit.disabled)return;
@@ -115,24 +116,24 @@ async function householdPanel(ui,root,id,p) {
         if(!proof)throw new Error('Select or upload proof of ownership.');
         await rpc('hoa_save_community_owner',{p_action:mode,p_property:p.id,p_owner:owner?.id||null,p_revision:owner?.revision||null,
           p_name:name.input.value.trim(),p_phone:phone.input.value.trim()||null,p_evidence:proof,p_reason:reason.input.value.trim()});
-        await refresh();notice('Owner record saved.');
+        await refresh();notice(copy("Owner record saved."));
       }catch(error){notice(error.message,true);}finally{submit.disabled=false;}
     });
     card.append(form);editor.replaceChildren(card);card.scrollIntoView({block:'nearest'});name.input.focus();
   }
 
-  root.append(E('h3','Household'),tag);
+  root.append(E('h3',copy("Household")),tag);
   if(canEdit){
-    const primary=field('Primary household contact',{tag:'select',options:[['','Choose a member'],...current.map(m=>[m.id,m.full_name])]});
-    const limit=field('Occupancy limit',{type:'number'});limit.input.min='1';limit.input.max='100';limit.input.step='1';
+    const primary=field(copy("Primary household contact"),{tag:'select',options:[['',copy("Choose a member")],...current.map(m=>[m.id,m.full_name])]});
+    const limit=field(copy("Occupancy limit"),{type:'number'});limit.input.min='1';limit.input.max='100';limit.input.step='1';
     primary.input.value=settings?.primary_contact||'';limit.input.value=settings?.occupancy_limit??'';
     const form=E('form',null,'form-grid');
-    form.append(primary.wrap,limit.wrap,action('Save household settings',async()=>{
+    form.append(primary.wrap,limit.wrap,action(copy("Save household settings"),async()=>{
       if(!limit.input.reportValidity())return;
       await rpc('hoa_set_community_household',{p_property:p.id,p_primary:primary.input.value||null,
         p_limit:limit.input.value?Number(limit.input.value):null,p_expected:settings?.updated_at||null});
-      await refresh();notice('Household settings saved.');
-    }),action('Add member',()=>editMember(null),'outline'));
+      await refresh();notice(copy("Household settings saved."));
+    }),action(copy("Add member"),()=>editMember(null),'outline'));
     root.append(form);
   }
   const memberAction=async(m,mode)=>{
@@ -146,15 +147,15 @@ async function householdPanel(ui,root,id,p) {
   };
   if(household.data.length)root.append(table(['Member','Occupancy role','Relationship','Status','Actions'],household.data.map(m=>{
     const controls=E('div',null,'actions');
-    if(canEdit&&m.status==='current')controls.append(action('Edit',()=>editMember(m),'outline'),
-      action('Record move-out',()=>memberAction(m,'depart'),'outline'));
-    if(canEdit&&m.status!=='archived')controls.append(action('Archive',()=>memberAction(m,'archive'),'outline'));
-    if(canEdit&&m.status!=='current')controls.append(action('Restore',()=>memberAction(m,'restore'),'outline'));
+    if(canEdit&&m.status==='current')controls.append(action(copy("Edit"),()=>editMember(m),'outline'),
+      action(copy("Record move-out"),()=>memberAction(m,'depart'),'outline'));
+    if(canEdit&&m.status!=='archived')controls.append(action(copy("Archive"),()=>memberAction(m,'archive'),'outline'));
+    if(canEdit&&m.status!=='current')controls.append(action(copy("Restore"),()=>memberAction(m,'restore'),'outline'));
     return [m.full_name+(settings?.primary_contact===m.id?' · Primary contact':''),words(m.occupancy_role),words(m.relationship),words(m.status),controls];
   })));
   else root.append(E('p','No household members are recorded.','muted'));
   const tenants=(affiliations||[]).filter(row=>row.property_id===p.id);
-  if(tenants.length)root.append(E('h3','Tenant affiliations'),table(['Tenant','Status','Move-in','Move-out'],
+  if(tenants.length)root.append(E('h3',copy("Tenant affiliations")),table(['Tenant','Status','Move-in','Move-out'],
     tenants.map(t=>[t.tenant_name,words(t.status),t.move_in_date||'—',t.move_out_date||'—'])));
   root.append(propertyPanel(ui,'Ownership and household history',async view=>{
     const [o,h]=await Promise.all([
@@ -170,21 +171,21 @@ async function householdPanel(ui,root,id,p) {
 
   function editMember(member) {
     const card=makeCard(member?'Edit household member':'Add household member');
-    const name=field('Full name',{required:true,maxLength:160}), role=field('Occupancy role',{tag:'select',options:roles.map(x=>[x,words(x)])});
-    const relationship=field('Relationship',{tag:'select',options:relationships.map(x=>[x,words(x)])});
-    const move=field('Move-in date',{type:'date'}), reason=field('Reason',{tag:'textarea',required:true,maxLength:1000});
+    const name=field(copy("Full name"),{required:true,maxLength:160}), role=field(copy("Occupancy role"),{tag:'select',options:roles.map(x=>[x,words(x)])});
+    const relationship=field(copy("Relationship"),{tag:'select',options:relationships.map(x=>[x,words(x)])});
+    const move=field(copy("Move-in date"),{type:'date'}), reason=field(copy("Reason"),{tag:'textarea',required:true,maxLength:1000});
     reason.input.minLength=10;
     name.input.value=member?.full_name||'';role.input.value=member?.occupancy_role||'other';
     relationship.input.value=member?.relationship||'other_occupant';move.input.value=member?.moved_in_on||'';
-    const form=E('form',null,'form-grid'),save=E('button','Save household member');save.type='submit';
-    form.append(name.wrap,role.wrap,relationship.wrap,move.wrap,reason.wrap,save,action('Cancel',()=>editor.replaceChildren(),'outline'));
+    const form=E('form',null,'form-grid'),save=E('button',copy("Save household member"));save.type='submit';
+    form.append(name.wrap,role.wrap,relationship.wrap,move.wrap,reason.wrap,save,action(copy("Cancel"),()=>editor.replaceChildren(),'outline'));
     form.addEventListener('submit',async event=>{
       event.preventDefault();save.disabled=true;
       try{
         await rpc('hoa_save_community_household_member',{p_action:member?'edit':'create',p_property:p.id,p_member:member?.id||null,
           p_revision:member?.revision||null,p_name:name.input.value.trim(),p_relationship:relationship.input.value,p_role:role.input.value,
           p_membership:member?.membership_id||null,p_moved_in:move.input.value||null,p_moved_out:null,p_reason:reason.input.value.trim()});
-        await refresh();notice('Household member saved.');
+        await refresh();notice(copy("Household member saved."));
       }catch(error){notice(error.message,true);}finally{save.disabled=false;}
     });
     card.append(form);editor.replaceChildren(card);card.scrollIntoView({block:'nearest'});name.input.focus();
@@ -193,12 +194,12 @@ async function householdPanel(ui,root,id,p) {
 
 export async function renderCommunityProperties(ui,root,id,phases,reopen) {
   const {E,db,rpc,query,field,action,table,detailPanel,makeCard,fmt,isAdmin,notice}=ui;
-  const search=field('Search properties',{type:'search',placeholder:'Block, lot, or phase'});
-  const lifecycle=field('Lifecycle',{tag:'select',options:[['active','Active'],['archived','Archived'],['','All properties']]});
-  const phase=field('Phase',{tag:'select',options:[['','All phases'],...phases.map(x=>[x.id,x.name])]});
-  const sort=field('Sort properties',{tag:'select',options:[['','Block'],['lot','Lot'],['occupancy','Occupancy']]});
-  const order=field('Direction',{tag:'select',options:[['asc','Ascending'],['desc','Descending']]});
-  const view=field('List view',{tag:'select',options:[['cards','Cards'],['table','Table']]});
+  const search=field(copy("Search properties"),{type:'search',placeholder:copy("Block, lot, or phase")});
+  const lifecycle=field('Lifecycle',{tag:'select',options:[['active',copy("Active")],['archived',copy("Archived")],['',copy("All properties")]]});
+  const phase=field('Phase',{tag:'select',options:[['',copy("All phases")],...phases.map(x=>[x.id,x.name])]});
+  const sort=field(copy("Sort properties"),{tag:'select',options:[['','Block'],['lot','Lot'],['occupancy',copy("Occupancy")]]});
+  const order=field(copy("Direction"),{tag:'select',options:[['asc',copy("Ascending")],['desc',copy("Descending")]]});
+  const view=field(copy("List view"),{tag:'select',options:[['cards',copy("Cards")],['table',copy("Table")]]});
   view.input.value=localStorage.getItem('ll-community-property-view')||'cards';
   view.input.addEventListener('change',()=>localStorage.setItem('ll-community-property-view',view.input.value));
   function label(p){return 'Block '+p.block+', Lot '+p.lot;}
@@ -215,7 +216,7 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
     render:async(target,data)=>{
       if(view.input.value==='table'){
         target.append(table(['Property','Phase','Occupancy','Status','Actions'],data.rows.map(p=>[
-          label(p),p.phase||'—',words(p.occupancy),p.archived_at?'Archived':'Active',action('Open property',()=>viewProperty(p),'outline')
+          label(p),p.phase||'—',words(p.occupancy),p.archived_at?'Archived':'Active',action(copy("Open property"),()=>viewProperty(p),'outline')
         ])));
         return;
       }
@@ -229,7 +230,7 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
           const img=E('img',null,'community-property-cover');img.src=covers.get(p.cover_path);img.alt='Property photo for '+label(p);
           img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';card.prepend(img);
         }
-        card.append(action('Open property',()=>viewProperty(p),'outline'));grid.append(card);
+        card.append(action(copy("Open property"),()=>viewProperty(p),'outline'));grid.append(card);
       }
       target.append(grid);
     }
@@ -238,23 +239,23 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
   function viewProperty(p) {
     const archived=Boolean(p.archived_at), canEdit=isAdmin()&&!archived;
     const overview=makeCard(label(p),[p.phase,words(p.occupancy),archived?'Archived':'Active'].filter(Boolean).join(' · '));
-    const back=action('Back to properties',reopen,'outline');
+    const back=action(copy("Back to properties"),reopen,'outline');
     root.replaceChildren(back,E('h2',label(p)),overview);
-    if(isAdmin())overview.append(action(archived?'Restore property':'Archive property',()=>lifecycleAction(p,archived?'restore':'archive'),archived?'outline':'danger'));
+    if(isAdmin())overview.append(action(archived?copy("Restore property"):copy("Archive property"),()=>lifecycleAction(p,archived?'restore':'archive'),archived?'outline':'danger'));
     overview.append(detailPanel('Property details',[['Phase',p.phase||'—'],['Occupancy',words(p.occupancy)],['Archived',fmt(p.archived_at)]]));
     if(canEdit){
-      const occupancy=field('Occupancy status',{tag:'select',options:[['unverified','Unverified'],['occupied','Occupied'],['vacant','Vacant']]});
+      const occupancy=field(copy("Occupancy status"),{tag:'select',options:[['unverified',copy("Unverified")],['occupied',copy("Occupied")],['vacant',copy("Vacant")]]});
       occupancy.input.value=p.occupancy;
       const reason=field('Occupancy review reason',{required:true,maxLength:2000});reason.input.minLength=10;
       overview.append(propertyPanel(ui,'Change verified occupancy',async target=>{
-        target.replaceChildren(occupancy.wrap,reason.wrap,action('Save occupancy',async()=>{
+        target.replaceChildren(occupancy.wrap,reason.wrap,action(copy("Save occupancy"),async()=>{
           if(!reason.input.reportValidity())return;
           await rpc('hoa_change_occupancy_checked',{p_property:p.id,p_status:occupancy.input.value,
             p_expected_updated_at:p.occupancy_updated_at,p_reason:reason.input.value.trim()});
           p.occupancy=occupancy.input.value;
           const updated=await query(db.from('hoa_property_occupancy').select('updated_at').eq('property_id',p.id));
           p.occupancy_updated_at=updated.data[0]?.updated_at||null;
-          viewProperty(p);notice('Occupancy updated.');
+          viewProperty(p);notice(copy("Occupancy updated."));
         },'outline'));
       }));
     }
@@ -278,8 +279,8 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
     root.append(propertyPanel(ui,'Documents and payments',async target=>{
       const proofs=await query(db.from('hoa_private_attachments').select('object_path,display_name,uploaded_at')
         .eq('subdivision_id',id).eq('kind','owner_proof').eq('reference_id',p.id).order('uploaded_at',{ascending:false}));
-      target.replaceChildren(E('h3','Ownership proof'),...proofs.data.map(file=>privateEvidence(ui,file)));
-      if(!proofs.data.length)target.append(E('p','No ownership proof is linked.','muted'));
+      target.replaceChildren(E('h3',copy("Ownership proof")),...proofs.data.map(file=>privateEvidence(ui,file)));
+      if(!proofs.data.length)target.append(E('p',copy("No ownership proof is linked."),'muted'));
       await renderCommunityReceipts(ui,target,id,p.id);
     }));
     root.append(propertyPanel(ui,'Corrections and archive history',async target=>{
@@ -289,9 +290,9 @@ export async function renderCommunityProperties(ui,root,id,phases,reopen) {
         query(db.from('hoa_property_lifecycle_history').select('action,reason,actor_id,created_at')
           .eq('subdivision_id',id).eq('property_id',p.id).order('created_at',{ascending:false}).limit(100))
       ]);
-      target.replaceChildren(E('h3','Address changes'),table(['Previous','Corrected','Reason','When'],corrections.data.map(c=>[
+      target.replaceChildren(E('h3',copy("Address changes")),table(['Previous','Corrected','Reason','When'],corrections.data.map(c=>[
         'Block '+c.old_block+', Lot '+c.old_lot,'Block '+c.new_block+', Lot '+c.new_lot,c.reason,fmt(c.created_at)
-      ])),E('h3','Archive and restore'),table(['Action','Reason','When'],history.data.map(h=>[words(h.action),h.reason,fmt(h.created_at)])));
+      ])),E('h3',copy("Archive and restore")),table(['Action','Reason','When'],history.data.map(h=>[words(h.action),h.reason,fmt(h.created_at)])));
       if(canEdit)target.append(action('Open resident correction requests',()=>ui.openTab('members'),'outline'));
     }));
   }

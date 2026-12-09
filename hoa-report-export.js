@@ -1,3 +1,4 @@
+import { copy } from './language.js';
 import { csvText, downloadFile } from './community-list.js';
 import { collectOperationalReport } from './operational-reports.js?v=report-export';
 import { buildHoaReportPdf } from './hoa-report-pdf.js';
@@ -56,14 +57,14 @@ function reportPreview(ui,report) {
     let offset=0;
     const pageSize=12;
     const controls=E('div',null,'actions');
-    const previous=E('button','Previous rows','outline'),next=E('button','Next rows','outline');
+    const previous=E('button',copy("Previous rows"),'outline'),next=E('button',copy("Next rows"),'outline');
     previous.type=next.type='button';
     const pageStatus=E('span',null,'muted');
     pageStatus.setAttribute('role','status');
     controls.append(previous,pageStatus,next);
     function renderPage(){
       if(!count){
-        display.replaceChildren(E('p','No records for this section.','muted'));
+        display.replaceChildren(E('p',copy("No records for this section."),'muted'));
         return;
       }
       const slice=section.rows.slice(offset,offset+pageSize).map(row=>row.map(value=>value??'—'));
@@ -106,19 +107,19 @@ export function renderHoaReportExport(ui,root,{subdivision,community,author,acco
   const {E,field,rpc}=ui;
   const card=E('section',null,'card hoa-report-export');
   card.id='hoaReportExport';
-  const title=E('h3','Export HOA report');
+  const title=E('h3',copy("Export HOA report"));
   title.id='hoaReportExportHeading';
   card.setAttribute('aria-labelledby',title.id);
   const form=E('form',null,'form-grid');
-  const from=field('Period start',{type:'date',required:true});
-  const through=field('Period end',{type:'date',required:true});
+  const from=field(copy("Period start"),{type:'date',required:true});
+  const through=field(copy("Period end"),{type:'date',required:true});
   through.input.value=dayFormat.format(new Date());
   from.input.value=through.input.value.slice(0,7)+'-01';
-  const preview=E('button','Preview report','outline');
+  const preview=E('button',copy("Preview report"),'outline');
   preview.type='submit';
   form.append(from.wrap,through.wrap,preview);
   const buttons=E('div',null,'actions');
-  const pdf=E('button','Export PDF'),csv=E('button','Export CSV','outline');
+  const pdf=E('button',copy("Export PDF")),csv=E('button',copy("Export CSV"),'outline');
   pdf.type=csv.type='button';
   buttons.append(pdf,csv);
   const feedback=E('p',null,'muted');

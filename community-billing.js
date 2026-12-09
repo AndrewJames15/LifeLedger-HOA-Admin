@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { communityPage, downloadFile } from './community-list.js';
 
 const ages=[
@@ -10,13 +11,13 @@ const unitLabel=row=>[row.phase,'Block '+row.block+', Lot '+row.lot].filter(Bool
 function openOfficePayment(ui,subdivision,row) {
   const {E,field,action,money,rpc,notice,openTab}=ui;
   const dialog=E('dialog',null,'ll-delivery-dialog ll-office-payment-dialog');
-  const title=E('h3','Record cash payment');
+  const title=E('h3',copy("Record cash payment"));
   title.id='officeCashPaymentTitle';
   dialog.setAttribute('aria-labelledby',title.id);
   const form=E('form',null,'stack');
-  const payer=field('Payer name',{required:true,maxLength:120});
-  const reference=field('Office payment reference',{required:true,maxLength:200});
-  const cash=field('Cash received (PHP)',{type:'number',required:true});
+  const payer=field(copy("Payer name"),{required:true,maxLength:120});
+  const reference=field(copy("Office payment reference"),{required:true,maxLength:200});
+  const cash=field(copy("Cash received (PHP)"),{type:'number',required:true});
   cash.input.min=String(row.amount);
   cash.input.max='9999999999.99';
   cash.input.step='0.01';
@@ -32,7 +33,7 @@ function openOfficePayment(ui,subdivision,row) {
   const controls=E('div',null,'actions');
   const save=E('button','Record payment and issue receipt');
   save.type='submit';
-  const cancel=action('Cancel',()=>dialog.close(),'outline');
+  const cancel=action(copy("Cancel"),()=>dialog.close(),'outline');
   controls.append(save,cancel);
   form.append(payer.wrap,reference.wrap,cash.wrap,change,feedback,controls);
   dialog.append(title,E('p',unitLabel(row)+' · '+row.fee+' · Due '+row.due_date),
@@ -62,14 +63,14 @@ function openOfficePayment(ui,subdivision,row) {
       saving=false;
       save.disabled=cancel.disabled=false;
     }
-    title.textContent='Cash payment recorded';
+    writeCopy(title,copy("Cash payment recorded"));
     const summary=E('p','Receipt '+receipt.receipt_number+' · Paid '+money(receipt.amount)
       +' · Change '+money(receipt.change));
     summary.setAttribute('role','status');
     const receiptActions=E('div',null,'actions');
-    const print=action('Open printable receipt',()=>openCommunityReceipt(ui,receipt.receipt_id));
-    receiptActions.append(print,action('Download PDF',()=>downloadCommunityReceipt(ui,receipt.receipt_id),'outline'),
-      action('Done',()=>dialog.close(),'outline'));
+    const print=action(copy("Open printable receipt"),()=>openCommunityReceipt(ui,receipt.receipt_id));
+    receiptActions.append(print,action(copy("Download PDF"),()=>downloadCommunityReceipt(ui,receipt.receipt_id),'outline'),
+      action(copy("Done"),()=>dialog.close(),'outline'));
     dialog.replaceChildren(title,summary,receiptActions);
     print.focus();
     await openTab('payments');
@@ -81,14 +82,14 @@ function openOfficePayment(ui,subdivision,row) {
 
 export async function renderCommunityCharges(ui,root,id,phases) {
   const { E,field,rpc,table,money }=ui;
-  const search=field('Search dues',{type:'search',maxLength:120,placeholder:'Name, email, phone, property, or fee'});
-  const age=field('Overdue severity',{tag:'select',options:[['','All statuses'],...ages]});
-  const phase=field('Phase',{tag:'select',options:[['','All phases'],...phases.map(p=>[p.id,p.name])]});
+  const search=field(copy("Search dues"),{type:'search',maxLength:120,placeholder:'Name, email, phone, property, or fee'});
+  const age=field(copy("Overdue severity"),{tag:'select',options:[['',copy("All statuses")],...ages]});
+  const phase=field('Phase',{tag:'select',options:[['',copy("All phases")],...phases.map(p=>[p.id,p.name])]});
   const legend=E('div',null,'community-legend');
   for(const [key,label] of ages)legend.append(E('span',label,'age-badge age-'+key));
   const total=E('p','','muted');
   total.setAttribute('aria-live','polite');
-  root.append(E('h3','Charges and overdue balances'),legend,total);
+  root.append(E('h3',copy("Charges and overdue balances")),legend,total);
   const list=communityPage(ui,root,{
     filters:[search,age,phase],noun:'charges',
     load:async page=>{
@@ -102,11 +103,11 @@ export async function renderCommunityCharges(ui,root,id,phases) {
       target.append(table(['Property','Fee','Charge','Outstanding','Due date','Status','Actions'],data.rows.map(row=>{
         const state=E('div',null,'community-status-stack');
         state.append(E('span',ageLabel.get(row.severity)||row.status,'age-badge age-'+row.severity));
-        if(row.status==='pending_verification')state.append(E('span','Payment proof under review','muted'));
+        if(row.status==='pending_verification')state.append(E('span',copy("Payment proof under review"),'muted'));
         return [
           unitLabel(row),row.fee,money(row.amount),money(row.outstanding),row.due_date,state,
           row.status==='unpaid'&&Number(row.amount)>0
-            ?ui.action('Record cash payment',()=>openOfficePayment(ui,id,row),'outline'):'—'
+            ?ui.action(copy("Record cash payment"),()=>openOfficePayment(ui,id,row),'outline'):'—'
         ];
       })));
     }
@@ -116,17 +117,17 @@ export async function renderCommunityCharges(ui,root,id,phases) {
 
 export async function renderBillingActivity(ui,root,id) {
   const {E,field,rpc,table,fmt,money,action}=ui;
-  const search=field('Search receipts and adjustments',{
+  const search=field(copy("Search receipts and adjustments"),{
     type:'search',maxLength:120,placeholder:'Resident, property, fee, or reference',
   });
-  const kind=field('Record type',{tag:'select',options:[
-    ['','All records'],['receipt','Verified receipts'],['adjustment','Billing adjustments'],
+  const kind=field(copy("Record type"),{tag:'select',options:[
+    ['',copy("All records")],['receipt',copy("Verified receipts")],['adjustment',copy("Billing adjustments")],
   ]});
-  const from=field('Recorded from',{type:'date'});
-  const through=field('Recorded through',{type:'date'});
-  const sort=field('Sort activity',{tag:'select',options:[
-    ['newest','Newest first'],['oldest','Oldest first'],['highest','Highest amount'],
-    ['lowest','Lowest amount'],['resident','Resident name'],
+  const from=field(copy("Recorded from"),{type:'date'});
+  const through=field(copy("Recorded through"),{type:'date'});
+  const sort=field(copy("Sort activity"),{tag:'select',options:[
+    ['newest',copy("Newest first")],['oldest',copy("Oldest first")],['highest',copy("Highest amount")],
+    ['lowest',copy("Lowest amount")],['resident',copy("Resident name")],
   ]});
   root.append(E('h3','Verified receipts & billing adjustments'));
   const list=communityPage(ui,root,{
@@ -139,11 +140,11 @@ export async function renderBillingActivity(ui,root,id) {
       data.rows.map(row=>{
         const receipt=row.kind==='receipt';
         const record=E('div',null,'community-status-stack');
-        record.append(E('strong',receipt?'Verified receipt':'Billing adjustment'));
+        record.append(E('strong',receipt?copy("Verified receipt"):copy("Billing adjustment")));
         if(row.receipt_number)record.append(E('span',row.receipt_number,'muted'));
         const details=E('div',null,'community-status-stack');
         if(receipt){
-          details.append(E('strong',money(row.amount)),E('span',row.payment_method||'Payment method not recorded','muted'));
+          details.append(E('strong',money(row.amount)),E('span',row.payment_method||copy("Payment method not recorded"),'muted'));
           if(row.office_payer_name)details.append(E('span','Payer '+row.office_payer_name));
           if(row.payment_reference)details.append(E('span','Reference '+row.payment_reference));
           if(row.paid_at)details.append(E('span','Paid '+fmt(row.paid_at),'muted'));
@@ -155,8 +156,8 @@ export async function renderBillingActivity(ui,root,id) {
         }
         const controls=E('div',null,'community-status-stack');
         if(receipt&&row.receipt_number){
-          controls.append(action('Download PDF',()=>downloadCommunityReceipt(ui,row.id),'outline'));
-          if(row.cash_received!=null)controls.append(action('Open printable receipt',()=>openCommunityReceipt(ui,row.id),'outline'));
+          controls.append(action(copy("Download PDF"),()=>downloadCommunityReceipt(ui,row.id),'outline'));
+          if(row.cash_received!=null)controls.append(action(copy("Open printable receipt"),()=>openCommunityReceipt(ui,row.id),'outline'));
         }
         return [record,row.resident_name||'Name not recorded',unitLabel(row),row.fee,details,fmt(row.recorded_at),
           controls.childElementCount?controls:'—'];
@@ -217,8 +218,8 @@ async function openCommunityReceipt(ui,id) {
 
 export async function renderCommunityReceipts(ui,root,id,property=null) {
   const { E,db,query,field,table,fmt,money }=ui;
-  const search=field('Find receipt number',{type:'search'});
-  root.append(E('h3','Verified payment receipts'));
+  const search=field(copy("Find receipt number"),{type:'search'});
+  root.append(E('h3',copy("Verified payment receipts")));
   const list=communityPage(ui,root,{
     filters:[search],noun:'verified receipts',
     load:async page=>{
@@ -232,7 +233,7 @@ export async function renderCommunityReceipts(ui,root,id,property=null) {
     },
     render:(target,data)=>target.append(table(['Receipt','Issued','Amount','Download'],data.rows.map(row=>[
       row.receipt_number+(row.verification_source==='paymongo_test'?' · Test':''),
-      fmt(row.issued_at),money(row.amount),ui.action('Download PDF',()=>downloadCommunityReceipt(ui,row.id),'outline')
+      fmt(row.issued_at),money(row.amount),ui.action(copy("Download PDF"),()=>downloadCommunityReceipt(ui,row.id),'outline')
     ])))
   });
   await list.refresh();

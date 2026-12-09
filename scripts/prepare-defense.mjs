@@ -9,6 +9,8 @@ const files = [
   'index.html',
   'verify.html',
   'styles.css',
+  'language.js',
+  'filipino.js',
   'main.js',
   'launcher.js',
   'operations-home.js',

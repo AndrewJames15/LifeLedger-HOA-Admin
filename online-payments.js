@@ -1,10 +1,11 @@
+import { copy, copyAttribute, writeCopy } from './language.js';
 import { createEmptyState, createListToolbar, createResultsSummary, filterListRows, readListState, sortListRows, writeListState } from './list-controls.js';
 /** LifeLedger HOA online QR payment administration.
  * Extends existing HOA Dues; all writes go through audited Supabase RPCs.
  * This module deliberately does not change existing manual payment flows.
  */
 const $=id=>document.getElementById(id);
-const el=(tag,cls='',text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x;};
+const el=(tag,cls='',text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)writeCopy(x,text);return x;};
 const pesos=n=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(Number(n)||0);
 const manila=t=>t?new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(new Date(t)):'—';
 const toast=(message,bad=false)=>{const x=$('message');if(x){x.textContent=message;x.hidden=false;x.classList.toggle('error',bad);}else console[bad?'error':'info'](message);};
@@ -21,7 +22,7 @@ function table(cols){const wrap=el('div','table-wrap ll-online-table');const t=e
 function td(tr,v){const c=el('td');if(v instanceof Node)c.append(v);else c.textContent=v??'—';tr.append(c);return c;}
 function badge(text){return el('span','status ll-online-status ll-online-'+String(text).replace(/[^a-z_]/g,''),String(text).replaceAll('_',' '));}
 function exportCSV(name,rows){const escape=v=>'"'+String(v??'').replaceAll('"','""')+'"';const csv='\ufeff'+rows.map(r=>r.map(escape).join(',')).join('\r\n');const href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=el('a');link.href=href;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(href),2000);}
-function modal(title){const dialog=el('dialog','ll-online-modal');const head=el('div','ll-online-modal-title');head.append(el('h3','',title));const close=button('×',()=>dialog.close(),'secondary');close.setAttribute('aria-label','Close');head.append(close);dialog.append(head);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();return dialog;}
+function modal(title){const dialog=el('dialog','ll-online-modal');const head=el('div','ll-online-modal-title');head.append(el('h3','',title));const close=button('×',()=>dialog.close(),'secondary');copyAttribute(close,"aria-label","Close");head.append(close);dialog.append(head);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();return dialog;}
 async function signed(db,bucket,path){if(!path)return null;const {data,error}=await db.storage.from(bucket).createSignedUrl(path,120);if(error)throw error;return data.signedUrl;}
 async function metadataFreeQR(file){
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>3*1024*1024)throw new Error('Choose PNG, JPEG or WebP under 3 MB');
@@ -33,8 +34,8 @@ async function metadataFreeQR(file){
   if(!blob||blob.size>3*1024*1024)throw new Error('QR image too large after processing');return blob;
  }finally{bitmap.close();}
 }
-function skeleton(root){root.replaceChildren(el('div','ll-online-skeleton','Loading payment records…'));}
-function failure(root,error,retry){root.replaceChildren(el('p','ll-online-error',error.message||String(error)),button('Retry',retry));}
+function skeleton(root){root.replaceChildren(el('div','ll-online-skeleton',copy("Loading payment records…")));}
+function failure(root,error,retry){root.replaceChildren(el('p','ll-online-error',error.message||String(error)),button(copy("Retry"),retry));}
 function header(root,title,subtitle){const h=el('div','ll-online-heading');const x=el('div');x.append(el('h2','',title),el('p','muted',subtitle));h.append(x);root.append(h);return h;}
 const TYPES=[['bank','Bank transfer'],['gcash','GCash'],['maya','Maya'],['ewallet','Other e-wallet'],['cash','Cash / over-the-counter'],['other','Other']];
 const nowISO=()=>new Date().toISOString();
@@ -44,7 +45,7 @@ export async function renderPaymentMethods({db,subdivisionId,role}){
  if(role!=='admin'){root.append(el('p','muted','Only HOA administrators with MFA can manage payment accounts.'));return;}
  const list=el('div','ll-online-list');root.append(list);let methods=[];
  const refresh=async()=>{skeleton(list);try{methods=(await read(db.from('hoa_online_payment_methods').select('*').eq('subdivision_id',subdivisionId).order('sort_order').order('name'))).rows;renderList();}catch(e){failure(list,e,refresh);}};
- const newMethod=button('Add payment method',()=>openEditor(null),'');h.append(newMethod);
+ const newMethod=button(copy("Add payment method"),()=>openEditor(null),'');h.append(newMethod);
  async function openEditor(original){
   const dlg=modal(original?'Edit payment method':'Add payment method');
   const form=el('form','ll-online-form');
@@ -67,8 +68,8 @@ export async function renderPaymentMethods({db,subdivisionId,role}){
   }
   form.append(control('Change reason (minimum 10 characters)',textarea('reason',original?'Updated HOA payment account':'Initial account setup')));
   const message=el('p','ll-online-inline','For account-number or recipient changes, reconfirm the details with HOA officials before saving. Your MFA session is required.');form.append(message);
-  const actions=el('div','ll-online-actions'),save=el('button','','Save payment method');save.type='submit';
-  actions.append(save,button('Cancel',()=>dlg.close()));form.append(actions);
+  const actions=el('div','ll-online-actions'),save=el('button','',copy("Save payment method"));save.type='submit';
+  actions.append(save,button(copy("Cancel"),()=>dlg.close()));form.append(actions);
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(save.disabled)return;const data=Object.fromEntries(new FormData(form));
    data.active=form.elements.namedItem('active').checked;
@@ -90,18 +91,18 @@ export async function renderPaymentMethods({db,subdivisionId,role}){
    const rows=(await read(db.from('hoa_online_method_revisions').select('changed_at,actor_id,reason,old_values,new_values').eq('method_id',method.id).order('changed_at',{ascending:false}).limit(60))).rows;
    box.replaceChildren();for(const r of rows){const d=el('details'),summary=el('summary','',manila(r.changed_at)+' · '+r.reason);
     d.append(summary,el('pre','',JSON.stringify({old:r.old_values,new:r.new_values},null,2)));box.append(d);
-   }if(!rows.length)box.append(el('p','muted','No revisions recorded.'));
+   }if(!rows.length)box.append(el('p','muted',copy("No revisions recorded.")));
   }catch(e){failure(box,e,()=>openHistory(method));}
  }
  async function uploadQR(method){
   const dlg=modal('QR image — '+method.name);const box=el('div','ll-online-qr-holder');dlg.append(box);
-  if(method.qr_path){try{const url=await signed(db,'hoa-online-qr',method.qr_path);const img=el('img','ll-online-qr-image');img.src=url;img.alt='Current HOA payment QR';box.append(img);}catch(e){box.append(el('p','ll-online-error',e.message));}}
+  if(method.qr_path){try{const url=await signed(db,'hoa-online-qr',method.qr_path);const img=el('img','ll-online-qr-image');img.src=url;copyAttribute(img,"alt","Current HOA payment QR");box.append(img);}catch(e){box.append(el('p','ll-online-error',e.message));}}
   else box.append(el('p','muted','No QR image uploaded. Cash-only methods may use instructions without one.'));
   const file=input('qr','file','',{accept:'image/png,image/jpeg,image/webp'});
   dlg.append(control('Replace QR image',file));
   dlg.append(el('p','muted','The selected image is rebuilt as PNG to remove metadata before secure upload. The previous QR remains in revision history.'));
   const msg=el('p','ll-online-inline','');dlg.append(msg);
-  const upload=button('Upload and save QR',async()=>{
+  const upload=button(copy("Upload and save QR"),async()=>{
    if(!file.files?.length)throw new Error('Choose an image first');
    if(!confirm('Confirm the payment QR is for the approved HOA account, not a personal account. Continue?'))return;
    const blob=await metadataFreeQR(file.files[0]);const name=crypto.randomUUID()+'.png';
@@ -110,7 +111,7 @@ export async function renderPaymentMethods({db,subdivisionId,role}){
    await rpc(db,'hoa_online_set_method_qr',{p_id:method.id,p_path:path,p_expected_version:method.version,p_reason:'Official HOA QR image replaced after verification'});
    dlg.close();toast('QR image saved and logged.');await refresh();
   },'');dlg.append(upload);
-  if(method.qr_path)dlg.append(button('Remove QR image',async()=>{
+  if(method.qr_path)dlg.append(button(copy("Remove QR image"),async()=>{
    if(!confirm('Remove this QR from the active account? Old payments remain unchanged.'))return;
    await rpc(db,'hoa_online_set_method_qr',{p_id:method.id,p_path:null,p_expected_version:method.version,p_reason:'QR image intentionally removed by administrator'});
    dlg.close();toast('QR removed; previous image preserved in revision history.');await refresh();
@@ -124,15 +125,15 @@ export async function renderPaymentMethods({db,subdivisionId,role}){
    card.append(el('p','muted',m.provider+' · '+(m.account_name||'Cash instructions')+' · '+(m.account_number||'No number')));
    card.append(el('p','muted','Type: '+m.method_type+' · Order '+m.sort_order+(m.is_default?' · Preferred':'')));
    const actions=el('div','ll-online-actions');
-   if(!m.archived_at){actions.append(button('Edit',()=>openEditor(m)),button('QR',()=>uploadQR(m)));}
-   actions.append(button('History',()=>openHistory(m)));
-   if(!m.archived_at)actions.append(button('Archive',async()=>{
+   if(!m.archived_at){actions.append(button(copy("Edit"),()=>openEditor(m)),button('QR',()=>uploadQR(m)));}
+   actions.append(button(copy("History"),()=>openHistory(m)));
+   if(!m.archived_at)actions.append(button(copy("Archive"),async()=>{
     const reason=prompt('Why archive this payment method? (10+ characters)');if(reason===null)return;
     if(!confirm('Archive '+m.name+'? Residents will no longer see it. Past claims retain a snapshot.'))return;
     await rpc(db,'hoa_online_archive_method',{p_id:m.id,p_expected_version:m.version,p_reason:reason});
     toast('Method archived, not deleted.');await refresh();
    },'danger'));
-   if(m.archived_at)actions.append(button('Restore inactive',async()=>{
+   if(m.archived_at)actions.append(button(copy("Restore inactive"),async()=>{
     const reason=prompt('Reason for restoring this payment method (10+ characters)');if(reason===null)return;
     if(!confirm('Restore '+m.name+' as INACTIVE? An administrator must review the account before activating.'))return;
     await rpc(db,'hoa_online_restore_method',{p_id:m.id,p_expected_version:m.version,p_reason:reason});
@@ -152,9 +153,9 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
  const listState=readListState({key:'paymentVerification',defaults:listDefaults});
  let page=Math.max(0,Number.parseInt(listState.page,10)||0),rows=[],total=0;
  const list=el('div','ll-online-list');
- const previous=button('‹ Previous',()=>{page=Math.max(0,page-1);persistListState();return refresh();});
- const next=button('Next ›',()=>{page+=1;persistListState();return refresh();});
- const exportButton=button('Export this page',()=>exportRows());
+ const previous=button(copy("‹ Previous"),()=>{page=Math.max(0,page-1);persistListState();return refresh();});
+ const next=button(copy("Next ›"),()=>{page+=1;persistListState();return refresh();});
+ const exportButton=button(copy("Export this page"),()=>exportRows());
  const toolbar=createListToolbar({
   initial:listState,
   search:{key:'q',label:'Search submissions',placeholder:'Search sender, reference or ID'},
@@ -221,11 +222,11 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
   if(s.paid_amount!==s.requested_amount)info.append(el('p','ll-online-error','Amount does not match the charge. Approval is blocked server-side.'));
   const evidence=el('div','ll-online-proof-list');grid.append(evidence);skeleton(evidence);
   try{const files=(await read(db.from('hoa_online_payment_evidence').select('id,object_path,filename,client_sha256,created_at').eq('submission_id',s.id).order('created_at',{ascending:false}).limit(5))).rows;
-   evidence.replaceChildren();if(!files.length)evidence.append(el('p','ll-online-error','No receipt files attached.'));
+   evidence.replaceChildren();if(!files.length)evidence.append(el('p','ll-online-error',copy("No receipt files attached.")));
    for(const f of files){const url=await signed(db,'hoa-online-proofs',f.object_path);const item=el('div','ll-online-proof');
     if(/\.pdf$/i.test(f.object_path)){item.append(el('p','',f.filename));}
     else{const img=el('img','ll-online-proof-image');img.src=url;img.alt='Resident-provided receipt: '+f.filename;item.append(img);}
-    const anchor=el('a','','Open proof (temporary link)');anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';item.append(anchor);
+    const anchor=el('a','',copy("Open proof (temporary link)"));anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';item.append(anchor);
     item.append(el('small','muted',`Client file hash: ${f.client_sha256||'not supplied'} (not independently verified)`));evidence.append(item);
    }
   }catch(e){failure(evidence,e,()=>review(s));}
@@ -234,7 +235,7 @@ export async function renderPaymentVerification({db,subdivisionId,role}){
       // Window is opened synchronously to avoid popup blockers; use browser Print > Save as PDF.
       const win=window.open('about:blank','_blank');
       if(!win)throw new Error('Allow a print popup for this HOA receipt');
-      win.document.body.textContent='Loading verified receipt…';
+      writeCopy(win.document.body,copy("Loading verified receipt…"));
       try{
         const r=(await read(db.from('hoa_payment_receipts')
           .select('receipt_number,amount,issued_at,property_id,verified_by')

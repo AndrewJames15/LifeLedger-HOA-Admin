@@ -1,3 +1,4 @@
+import { copy, copyAttribute, writeCopy } from './language.js';
 /**
  * Shared record-list controls for the Admin web app.
  *
@@ -22,7 +23,7 @@ function appendLabel(root, label, control) {
   const wrapper = document.createElement('label');
   wrapper.className = 'll-list-control';
   const text = document.createElement('span');
-  text.textContent = label;
+  writeCopy(text, copy(label));
   wrapper.append(text, control);
   root.append(wrapper);
   return wrapper;
@@ -102,8 +103,8 @@ export function createListToolbar({
     const input = document.createElement('input');
     input.type = 'search';
     input.value = state[search.key || 'q'] || '';
-    input.placeholder = search.placeholder || 'Search records';
-    input.setAttribute('aria-label', search.label || 'Search records');
+    copyAttribute(input, 'placeholder', search.placeholder || 'Search records');
+    copyAttribute(input, 'aria-label', search.label || 'Search records');
     input.addEventListener('input', () => {
       state[search.key || 'q'] = input.value;
       emit();
@@ -122,7 +123,7 @@ export function createListToolbar({
       select.append(item);
     }
     select.value = state[filter.key] ?? filter.options?.[0]?.[0] ?? '';
-    select.setAttribute('aria-label', filter.label);
+    copyAttribute(select, 'aria-label', filter.label);
     select.addEventListener('change', () => {
       state[filter.key] = select.value;
       emit();
@@ -137,11 +138,11 @@ export function createListToolbar({
       const [value, label] = optionPair(option);
       const item = document.createElement('option');
       item.value = value;
-      item.textContent = label;
+      writeCopy(item, copy(label));
       select.append(item);
     }
     select.value = state[sort.key] ?? sort.options?.[0]?.[0] ?? '';
-    select.setAttribute('aria-label', sort.label);
+    copyAttribute(select, 'aria-label', sort.label);
     select.addEventListener('change', () => {
       state[sort.key] = select.value;
       emit();
@@ -156,11 +157,11 @@ export function createListToolbar({
       const [value, label] = optionPair(option);
       const item = document.createElement('option');
       item.value = value;
-      item.textContent = label;
+      writeCopy(item, copy(label));
       select.append(item);
     }
     select.value = state[directions.key] ?? directions.options?.[0]?.[0] ?? 'asc';
-    select.setAttribute('aria-label', directions.label);
+    copyAttribute(select, 'aria-label', directions.label);
     select.addEventListener('change', () => {
       state[directions.key] = select.value;
       emit();
@@ -173,7 +174,7 @@ export function createListToolbar({
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'secondary ll-list-reset';
-    reset.textContent = 'Clear';
+    writeCopy(reset,copy("Clear"));
     reset.addEventListener('click', () => {
       for (const [key, control] of controls) {
         const defaults = initial[key];
@@ -235,14 +236,14 @@ export function createPagination({
 } = {}) {
   const root = document.createElement('nav');
   root.className = 'll-pagination';
-  root.setAttribute('aria-label', 'Pagination');
+  copyAttribute(root,"aria-label","Pagination");
   const previous = document.createElement('button');
   const next = document.createElement('button');
   const label = document.createElement('span');
   previous.type = next.type = 'button';
   previous.className = next.className = 'secondary';
-  previous.textContent = 'Previous';
-  next.textContent = 'Next';
+  writeCopy(previous,copy("Previous"));
+  writeCopy(next,copy("Next"));
   const render = () => {
     const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
     previous.disabled = page <= 0;

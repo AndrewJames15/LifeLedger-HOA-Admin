@@ -1,3 +1,4 @@
+import { copy, writeCopy } from './language.js';
 import { communityPage, csvText, downloadFile, words } from './community-list.js';
 import { appendResidentProfile } from './resident-profile-detail.js';
 import { sectionActionGroup } from './section-actions.js';
@@ -15,17 +16,17 @@ export function privateEvidence(ui,file,label=file.display_name) {
     return data.signedUrl;
   }
   const buttons=E('div',null,'actions');
-  buttons.append(action('Download',async()=>{
+  buttons.append(action(copy("Download"),async()=>{
     const href=await fileUrl(true);
     const link=E('a');
     link.href=href;link.referrerPolicy='no-referrer';link.rel='noopener noreferrer';link.click();
   },'outline'));
   if(mime){
-    const open=E('button','Preview','outline');
+    const open=E('button',copy("Preview"),'outline');
     open.type='button';open.setAttribute('aria-expanded','false');
     open.addEventListener('click',async()=>{
       if(preview.childElementCount){
-        preview.replaceChildren();open.textContent='Preview';open.setAttribute('aria-expanded','false');
+        preview.replaceChildren();writeCopy(open,copy("Preview"));open.setAttribute('aria-expanded','false');
         return;
       }
       open.disabled=true;open.setAttribute('aria-busy','true');
@@ -37,7 +38,7 @@ export function privateEvidence(ui,file,label=file.display_name) {
         if(mime==='application/pdf'){element.title=label;element.setAttribute('sandbox','allow-same-origin');}
         else element.alt=label;
         element.src=src;preview.append(element);
-        open.textContent='Hide preview';open.setAttribute('aria-expanded','true');
+        writeCopy(open,copy("Hide preview"));open.setAttribute('aria-expanded','true');
       }catch(error){ui.notice(error.message,true);}
       finally{open.disabled=false;open.removeAttribute('aria-busy');}
     });
@@ -54,10 +55,10 @@ function lazyDetails(ui,label,load) {
   panel.addEventListener('toggle',async()=>{
     if(!panel.open||requested)return;
     requested=true;
-    body.replaceChildren(ui.E('p','Loading…','muted'));
+    body.replaceChildren(ui.E('p',copy("Loading…"),'muted'));
     try{await load(body);}
     catch(error){
-      body.replaceChildren(ui.E('p',error.message,'error'),ui.action('Retry',async()=>{
+      body.replaceChildren(ui.E('p',error.message,'error'),ui.action(copy("Retry"),async()=>{
         await load(body);requested=true;
       },'outline'));
     }
@@ -70,12 +71,12 @@ const statusOptions=[['','All statuses'],['pending','Pending'],['active','Active
 function residentHistory(ui,id) {
   const {E,field,rpc,table,fmt}=ui;
   const panel=lazyDetails(ui,'Verification history',async body=>{
-    const search=field('Search history',{type:'search'});
-    const status=field('Decision',{tag:'select',options:statusOptions});
-    const reviewer=field('Reviewer',{tag:'select',options:[['','All reviewers']]});
-    const from=field('Reviewed from',{type:'date'}), to=field('Reviewed through',{type:'date'});
-    const file=field('Evidence type',{tag:'select',options:[['','All evidence'],['pdf','PDF'],['image','Image'],['other','Other']]});
-    const sort=field('Sort history',{tag:'select',options:[['','Latest reviewed'],['oldest','Oldest reviewed'],['submitted','Latest submitted'],['name','Resident'],['status','Decision']]});
+    const search=field(copy("Search history"),{type:'search'});
+    const status=field(copy("Decision"),{tag:'select',options:statusOptions});
+    const reviewer=field(copy("Reviewer"),{tag:'select',options:[['',copy("All reviewers")]]});
+    const from=field(copy("Reviewed from"),{type:'date'}), to=field(copy("Reviewed through"),{type:'date'});
+    const file=field(copy("Evidence type"),{tag:'select',options:[['',copy("All evidence")],['pdf','PDF'],['image',copy("Image")],['other',copy("Other")]]});
+    const sort=field(copy("Sort history"),{tag:'select',options:[['',copy("Latest reviewed")],['oldest',copy("Oldest reviewed")],['submitted',copy("Latest submitted")],['name',copy("Resident")],['status',copy("Decision")]]});
     const staff=await ui.query(ui.db.from('hoa_memberships').select('user_id,full_name,role')
       .eq('subdivision_id',id).in('role',['admin','secretary']).order('full_name'));
     for(const item of new Map(staff.data.map(row=>[row.user_id,row])).values()){
@@ -89,7 +90,7 @@ function residentHistory(ui,id) {
     const values=r=>[r.resident,r.email,r.property,fmt(r.applied_at),fmt(r.created_at),r.previous_status,
       r.new_status,r.reviewer||'Archived staff record',r.reason,(r.file_types||[]).join(', ')];
     const columns=['Resident','Email','Property','Submitted','Reviewed','Previous status','Decision','Reviewer','Reason','Evidence types'];
-    const exportButton=ui.action('Export filtered CSV',async()=>{
+    const exportButton=ui.action(copy("Export filtered CSV"),async()=>{
       const filters=args();
       const first=await rpc('hoa_community_verification_history',{...filters,p_page:0});
       const records=[...first.rows];
@@ -128,13 +129,13 @@ export function communityRequestCard(ui,row,id,refresh) {
         .eq('request_id',row.id).order('occurred_at'))
     ]);
     target.replaceChildren(...files.data.map(file=>privateEvidence(ui,file)));
-    if(!files.data.length)target.append(E('p','No supporting files yet.','muted'));
+    if(!files.data.length)target.append(E('p',copy("No supporting files yet."),'muted'));
     target.append(detailPanel('Decision history',history.data.map(h=>[
       words(h.action)+' · '+fmt(h.occurred_at),h.reason
     ])));
   }));
   if(!['needs_info','submitted'].includes(row.status))return card;
-  const reason=field('Decision note',{tag:'textarea',required:true,maxLength:1000});
+  const reason=field(copy("Decision note"),{tag:'textarea',required:true,maxLength:1000});
   reason.input.minLength=10;
   const controls=E('div',null,'actions');
   const location=E('div');
@@ -145,11 +146,11 @@ export function communityRequestCard(ui,row,id,refresh) {
       const point=mapInputs?.values();
       await rpc('hoa_review_community_request',{p_request:row.id,p_action:mode,p_note:reason.input.value.trim(),
         ...(mode==='approve'&&point?point:{})});
-      await refresh();notice('Request updated.');
+      await refresh();notice(copy("Request updated."));
     },kind);
   }
   if(row.kind==='property_address'&&ui.isAdmin()){
-    card.append(action('Review corrected location',async()=>{
+    card.append(action(copy("Review corrected location"),async()=>{
       if(mapInputs){location.querySelector('input')?.focus();return;}
       const {propertyMapInputs}=await import('./community-property-map.js');
       mapInputs=propertyMapInputs(ui,null);
@@ -177,8 +178,8 @@ export async function renderCommunityResidents(ui,root,id) {
     }catch{requestBadge.hidden=true;}
   }
   const queue=lazyDetails(ui,'Community requests',async target=>{
-    const status=field('Request status',{tag:'select',options:[['','All requests'],['submitted','Submitted'],['needs_info','Needs information'],['approved','Approved'],['rejected','Rejected']]});
-    const kind=field('Request type',{tag:'select',options:[['','All types'],...Object.entries(requestKinds)]});
+    const status=field(copy("Request status"),{tag:'select',options:[['',copy("All requests")],['submitted',copy("Submitted")],['needs_info',copy("Needs information")],['approved',copy("Approved")],['rejected',copy("Rejected")]]});
+    const kind=field(copy("Request type"),{tag:'select',options:[['',copy("All types")],...Object.entries(requestKinds)]});
     const requests=communityPage(ui,target,{
       filters:[status,kind],noun:'community requests',
       load:async page=>{
@@ -191,7 +192,7 @@ export async function renderCommunityResidents(ui,root,id) {
       },
       render:(out,data)=>out.append(...data.rows.map(row=>{
         const c=communityRequestCard(ui,row,id,()=>Promise.all([requests.refresh(),refreshRequestBadge()]));
-        c.prepend(E('p',row.hoa_memberships?.full_name||'Resident','muted'));
+        c.prepend(E('p',row.hoa_memberships?.full_name||copy("Resident"),'muted'));
         return c;
       }))
     });
@@ -203,9 +204,9 @@ export async function renderCommunityResidents(ui,root,id) {
     {label:'Verification History',icon:'check',panel:residentHistory(ui,id)},
   ]));
   refreshRequestBadge();
-  const search=field('Search residents',{type:'search',placeholder:'Name, email, phone, or property'});
-  const status=field('Resident status',{tag:'select',options:statusOptions});
-  const sort=field('Sort residents',{tag:'select',options:[['','Newest application'],['oldest','Oldest application'],['name','Resident name'],['status','Status'],['property','Property']]});
+  const search=field(copy("Search residents"),{type:'search',placeholder:copy("Name, email, phone, or property")});
+  const status=field(copy("Resident status"),{tag:'select',options:statusOptions});
+  const sort=field(copy("Sort residents"),{tag:'select',options:[['',copy("Newest application")],['oldest',copy("Oldest application")],['name',copy("Resident name")],['status',copy("Status")],['property',copy("Property")]]});
   const list=communityPage(ui,root,{
     filters:[{...search,key:'q'},{...status,key:'status'},{...sort,key:'sort'}],stateKey:'residents',noun:'residents',
     load:page=>rpc('hoa_community_resident_page',{p_subdivision:id,p_search:search.input.value||null,
@@ -221,7 +222,7 @@ export async function renderCommunityResidents(ui,root,id) {
           const fields=method==='hoa_review_resident'?{p_membership:r.id,p_status:next,p_verification_note:note.trim()}
             :{p_membership:r.id,p_reason:note.trim()};
           await rpc(method,fields);
-          await list.refresh();notice('Resident status updated.');
+          await list.refresh();notice(copy("Resident status updated."));
         };
         const details=lazyDetails(ui,'Resident details and verification files',async out=>{
           const [files,photos,requests]=await Promise.all([
@@ -245,18 +246,18 @@ export async function renderCommunityResidents(ui,root,id) {
         card.append(details);
         const controls=E('div',null,'actions');
         if(r.status==='pending'){
-          const approve=action('Approve',()=>review('active','hoa_review_resident'));approve.disabled=Boolean(r.archived_at);
-          controls.append(approve,action('Reject',()=>review('rejected','hoa_review_resident'),'danger'),
-            action('Request more info',async()=>{
+          const approve=action(copy("Approve"),()=>review('active','hoa_review_resident'));approve.disabled=Boolean(r.archived_at);
+          controls.append(approve,action(copy("Reject"),()=>review('rejected','hoa_review_resident'),'danger'),
+            action(copy("Request more info"),async()=>{
               const reason=window.prompt('Tell the resident what evidence is required (at least 10 characters).');
               if(!reason?.trim())return;
               await rpc('hoa_open_community_request',{p_membership:r.id,p_kind:'verification_evidence',p_reason:reason.trim()});
-              await list.refresh();notice('Evidence request sent.');
+              await list.refresh();notice(copy("Evidence request sent."));
             },'outline'));
         }
-        if(r.status==='rejected')controls.append(action('Reconsider',()=>review('pending','hoa_reconsider_resident'),'outline'));
-        if(r.status==='active'&&isAdmin())controls.append(action('Suspend verification',()=>review('suspended','hoa_revoke_resident_verification'),'danger'));
-        if(r.status==='suspended'&&isAdmin())controls.append(action('Reactivate verification',()=>review('active','hoa_reactivate_resident'),'outline'));
+        if(r.status==='rejected')controls.append(action(copy("Reconsider"),()=>review('pending','hoa_reconsider_resident'),'outline'));
+        if(r.status==='active'&&isAdmin())controls.append(action(copy("Suspend verification"),()=>review('suspended','hoa_revoke_resident_verification'),'danger'));
+        if(r.status==='suspended'&&isAdmin())controls.append(action(copy("Reactivate verification"),()=>review('active','hoa_reactivate_resident'),'outline'));
         if(controls.childElementCount)card.append(controls);
         target.append(card);
       }
